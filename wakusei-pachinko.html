@@ -152,10 +152,13 @@ const pins = [], rails = [], walls = [], pockets = [];
 // 皿：物理の計算はどの皿も同じ大きさで行い、画面に出すときだけsize倍する（一番上は小さく、下の3枚は大きい）
 const DISH = {r:43, ring:26, hole:7.6, y:[186,236,287,338], size:[.74,1.5,1.5,1.5], squash:Math.sin(20*Math.PI/180), win:[1,0,0,3]};
 const GATE = 148;                                  // 入口の高さ
-pockets.push({x:180,y:GATE+12,w:10.5,type:"gate"}, {x:74,y:338,w:9.5,type:"side"}, {x:286,y:338,w:9.5,type:"side"}, {x:180,y:LOWBOX,w:11,type:"low"});
+pockets.push({x:74,y:338,w:9.5,type:"side"}, {x:286,y:338,w:9.5,type:"side"}, {x:180,y:LOWBOX,w:11,type:"low"});
 // 皿をかこむ塔：上は細く、途中から左右に張り出す
 const TOWER = [[167,GATE],[144,GATE+20],[144,196],[97,222],[103,350],[126,376]];
 for (let i=1;i<TOWER.length;i++) { const [a,b] = TOWER[i-1], [c,d] = TOWER[i]; walls.push([a,b,c,d],[W-a,b,W-c,d]); }
+// 垂直の壁の、扉のすき間（y172〜192）だけをあける。扉はそこへ閉じる
+for (const x of [144, W-144]) { const i = walls.findIndex(w => w[0]===x && w[2]===x && w[1]===GATE+20 && w[3]===196); walls.splice(i,1, [x,GATE+20,x,172], [x,192,x,196]); }
+walls.push([167,GATE,180,141],[180,141,193,GATE]);      // 上は山の形にふさぐ（玉はここから入らない）
 walls.push([126,376,W-126,376]);
 const RUBBER = [CX+Math.cos(.7)*RO, TOP-Math.sin(.7)*RO, CX+Math.cos(.7)*(RO-20), TOP-Math.sin(.7)*(RO-20)];   // 右上の返しゴム
 walls.push(RUBBER);
@@ -279,10 +282,10 @@ function ride(b, dt){                      // レールの中：まっすぐ上�
 const door = {t:0, o:0};                   // tは残り秒数、oは開きぐあい（0で閉、1で全開）
 // 扉は左右に1枚ずつ（皿の左右のふちから出る）。閉じると中央で屋根の形になり、開くと左右へ倒れる
 // 扉は左右に1枚ずつ。付け根は皿の左右の垂直の壁（x=144と216）の上。閉じると中央で屋根の形になり、開くと左右へ倒れる
-const DOOR_Y = 168, DOOR_LEN = 47, DOOR_XL = 144, DOOR_XR = 216;   // 付け根の高さ（垂直の壁の上のかど）、扉の長さ、左右の付け根のx
+const DOOR_Y = 192, DOOR_LEN = 20, DOOR_XL = 144, DOOR_XR = 216;   // つがい（下のかど）の高さ、扉の長さ、左右のつがいのx
 function wings(){
-  const o = door.o;                                    // 0で閉、1で開
-  const aL = -.6 + o*(-2.24+.6), aR = -2.54 + o*(-.9+2.54);      // 左の扉の角度（閉は-0.6、開は-2.24）、右の扉（閉は-2.54、開は-0.9）。閉じると中央で重なる
+  const o = door.o, k = o*Math.PI/3;                   // 0で閉（垂直）、1で開（60度まで外へ倒れる）
+  const aL = -Math.PI/2 - k, aR = -Math.PI/2 + k;
   return [[DOOR_XL,DOOR_Y, DOOR_XL+Math.cos(aL)*DOOR_LEN, DOOR_Y+Math.sin(aL)*DOOR_LEN],
           [DOOR_XR,DOOR_Y, DOOR_XR+Math.cos(aR)*DOOR_LEN, DOOR_Y+Math.sin(aR)*DOOR_LEN]];
 }
@@ -322,7 +325,8 @@ function fall(b, dt){                      // 釘の間を落ちる
   }
   for (const w of walls) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }          // 壁とゴム
   for (const w of rails) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R+PIN); }      // 釘の坂
-  if (Math.abs(b.y-GATE) < 32) for (const w of wings()) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }      // 入口の扉
+  if (b.y > 160 && b.y < 205) for (const w of wings()) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }      // 入口の扉
+  if (door.o > .5 && b.y > 172 && b.y < 192 && ((b.vx > 0 && b.x > 139 && b.x < 149) || (b.vx < 0 && b.x > 211 && b.x < 221))) { tone(660,0,.12,.06); enter(b, 0); return; }   // 開いた扉から、側面の入り口へ入った玉は皿へ
   for (const p of pockets) if (p.type === "gate" ? b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5 : Math.abs(b.x-p.x) < p.w && b.y > p.y+1 && b.y < p.y+11) {      // 1と2は、箱の中までしっかり入ったら当たり
     if (PAY[p.type]) gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
     if (p.type === "gate") enter(b, 0); else { b.dead = true; openDoor(OPEN[p.type]); }
