@@ -108,7 +108,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <button type="button" id="cashYes"></button><button class="sub" type="button" id="cashHalf"></button><button class="sub" type="button" id="cashNo">閉じる</button></dialog>
 <dialog id="soundBox"><h2>音の設定</h2><p>音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
 <dialog id="leave" class="sheet"><h2>退店しますか？</h2><p id="leaveText"></p>
-  <button type="button" id="leaveCash">換金して退店する</button><button class="sub" type="button" id="leaveYes"></button><button class="sub" type="button" id="leaveNo">続ける</button></dialog>
+  <div class="two"><button class="sub" type="button" id="leaveNo">キャンセル</button><button type="button" id="leaveYes">メニューに戻る</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
 
 <script>
@@ -596,11 +596,10 @@ $("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); fit(); go("pach
 $("goJob").onclick = () => { wake(); go("job"); }; $("goShop").onclick = () => { wake(); go("shop"); }; $("goRanch").onclick = () => { wake(); go("ranch"); };
 const goBack = () => go(mode === "job" || mode === "shop" ? "ranch" : "menu"); $("toMenu").onclick = goBack;
 function askLeave(){                       // 退店の確認
-  stop(); $("leaveText").textContent = have ? `持ち玉が${have.toLocaleString()}玉（${yen(have*bet())}分）あります。` : "所持金は保存されています。";
-  $("leaveCash").hidden = !have; $("leaveYes").textContent = have ? "玉を残して退店する" : "退店する"; if (!$("leave").open) $("leave").showModal(); }
+  stop(); $("leaveText").textContent = have ? `持ち玉が${have.toLocaleString()}玉（${yen(have*bet())}分）あります。取っておくので、次に続きから打てます。` : "所持金は保存されています。";
+  if (!$("leave").open) $("leave").showModal(); }
 $("home").onclick = askLeave;
 $("leaveNo").onclick = () => $("leave").close(); $("leave").addEventListener("close", () => { if (mode === "pachi") guard(); });
-$("leaveCash").onclick = () => { exchange(); go("menu"); $("leave").close(); };
 $("leaveYes").onclick = () => { save(); go("menu"); $("leave").close(); };
 addEventListener("popstate", () => { if (guarded() || mode === "menu") return; mode === "pachi" ? askLeave() : goBack(); });
 $("how").onclick = () => { stop(); $("help").showModal(); };
