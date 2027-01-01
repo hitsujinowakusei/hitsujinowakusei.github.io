@@ -49,7 +49,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <button class="chip" id="how" type="button">遊び方</button><button class="chip" id="mute" type="button">音 あり</button>
   </div>
   <div id="ctl">
-    <div class="row"><label for="power">強さ</label><input id="power" type="range" min="0" max="100" value="30"></div>
+    <div class="row"><label for="power">強さ</label><input id="power" type="range" min="0" max="100" value="20"></div>
     <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
       <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
     <div class="row"><div id="purse">所持金<b id="money"></b>最高 <span id="best"></span></div><button id="fire" type="button">打つ</button></div>
@@ -80,26 +80,28 @@ const DISH = {r:43, ring:26, hole:7.6, y:[226,277,328,379], tilt:[-.16,.16,-.16,
 pockets.push({x:180,y:186,w:10.5,type:"gate"},
   {x:82,y:322,w:8,type:"side"},{x:284,y:322,w:8,type:"side"},{x:98,y:404,w:8,type:"low"},{x:264,y:404,w:8,type:"low"});
 walls.push([167,184,130,208],[193,184,230,208],[130,208,130,412],[230,208,230,412],[130,412,180,432],[230,412,180,432]);   // 皿をかこむ壁
-function inside(x, y, m){                          // ふちからmより内側か
-  const a = x < CX ? RI-m : RO-m, dx = x-CX;
-  return y < TOP ? Math.hypot(dx, y-TOP) < a : y < LOW ? Math.abs(dx) < a : Math.hypot(dx/a, (y-LOW)/(DEEP-m)) < 1;
-}
 const RUBBER = [CX+Math.cos(.7)*RO, TOP-Math.sin(.7)*RO, CX+Math.cos(.7)*(RO-20), TOP-Math.sin(.7)*(RO-20)];   // 右上の返しゴム
 walls.push(RUBBER);
 function near(w, x, y){                            // 線の上で、点に一番近い場所
   const dx = w[2]-w[0], dy = w[3]-w[1], t = Math.max(0, Math.min(1, ((x-w[0])*dx + (y-w[1])*dy)/(dx*dx+dy*dy)));
   return [w[0]+dx*t, w[1]+dy*t];
 }
-function addPin(x, y){
-  if (walls.some(w => { const [a,b] = near(w,x,y); return Math.hypot(x-a,y-b) < R*2+PIN+2; })) return;      // 玉がはさまる場所には打たない
-  if (!inside(x,y,15) || pockets.some(p => Math.abs(x-p.x) < p.w+9 && y > p.y-16 && y < p.y+22)) return;
-  if (y > 176 && Math.abs(x-CX) < (y > 206 ? 64 : 22+(y-176))) return;
-  if (Math.hypot(Math.abs(x-CX)-14, y-172) < 18) return;                              // 入口の釘の近くはあける
-  pins.push([x,y]);
-}
-for (let j=0;j<5;j++) for (let i=-7;i<=7;i++) addPin(CX + i*26 + (j%2)*13, 92 + j*20);      // 上の釘
-for (let j=0;j<11;j++) for (let i=-7;i<=7;i++) addPin(CX + i*26 + (j%2)*13, 196 + j*25);     // 左右の釘
-pins.push([166,172],[194,172]);                                         // 入口の両わきの釘
+// 釘の配置：1本ずつ役目を決めて打つ。上半分は左右で役目がちがう
+const one  = (x, y) => pins.push([x,y]);                       // 1本だけ打つ
+const nail = (x, y) => { one(x,y); one(W-x,y); };              // 左右に1本ずつ（鏡うつし）
+const line = (x1, y1, x2, y2, n) => { for (let i=0;i<n;i++) one(x1+(x2-x1)*i/(n-1), y1+(y2-y1)*i/(n-1)); };   // n本の列。玉が転がる坂になる
+const row  = (x1, y1, x2, y2, n) => { line(x1,y1,x2,y2,n); line(W-x1,y1,W-x2,y2,n); };
+one(CX,88); line(150,97, 161,92, 2); line(199,92, 210,97, 2);  // 天釘：玉が左右に分かれる
+line(80,134, 109,147, 4); one(138,156);                        // 左は「入口へ続く道」。途中のすき間で、こぼれることもある
+one(170,172); one(190,172);                                    // 命釘：入口の幅を決める。1違うだけで入りやすさが変わる
+line(212,150, 266,172, 7);                                     // 右は「外へ流れる道」。打ちすぎると、こちらに落ちる
+line(250,84, 252,108, 3);                                      // 戻し釘：強く打った玉が、真ん中へ戻るのを止める
+one(124,118); one(62,118); one(54,146); one(236,118); one(290,128); one(304,158); one(282,150);   // 玉をばらけさせる釘
+row(33,212, 58,228, 4); row(125,222, 104,234, 3);              // よろい釘：こぼれた玉を、風車へ集める
+row(44,276, 54,284, 2); row(122,272, 112,280, 2); nail(70,300); nail(94,300);                     // 脇の入賞口のまわり
+nail(50,330); nail(114,334); nail(64,352); nail(84,366); nail(108,358);
+row(58,378, 67,384, 2); nail(128,378);                         // 下の入賞口のまわり
+const mills = [[82,260],[W-82,260],[106,104],[W-106,104]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
 const holeAt = (d,i) => { const a = Math.PI/2 + i*2*Math.PI/HOLES[d] + d*.4; return [Math.cos(a)*DISH.ring, Math.sin(a)*DISH.ring]; };
 function view(d, x, y){                            // 皿の上の位置を、ななめから見た画面の位置に直す
   const t = DISH.tilt[d], v = y*DISH.squash;
@@ -154,6 +156,7 @@ function fall(b, dt){                      // 釘の間を落ちる
   b.still = Math.hypot(b.vx,b.vy) < 25 ? (b.still || 0) + dt : 0;                    // どこかで止まったら、軽くはじく
   if (b.still > .4) { b.still = 0; b.vx += (Math.random()-.5)*120; b.vy -= 70; }
   for (const p of pins) if (Math.abs(p[1]-b.y) < R+PIN) hitPoint(b, p[0], p[1], R+PIN);
+  for (const m of mills) if (Math.hypot(b.x-m.x, b.y-m.y) < R+7) { m.w += ((b.x-m.x)*b.vy - (b.y-m.y)*b.vx)*.012; hitPoint(b, m.x, m.y, R+7); b.vx += (Math.random()-.5)*50; }      // 風車：当たると回る
   for (const w of walls) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }          // 壁とゴム
   for (const p of pockets) if (b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5) {
     gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
@@ -243,11 +246,17 @@ function resize(){
   for (const [x,y] of pins) { circle(c,x,y,PIN,"#d5deef"); circle(c,x-.6,y-.6,.9,"#fff"); }
   update();
 }
+function windmill(m, dt){
+  m.w *= Math.exp(-1.2*dt); m.a += m.w*dt;
+  for (let i=0;i<4;i++) { const q = m.a+i*Math.PI/2; g.fillStyle = i%2 ? "#ffd75e" : "#ff6b6b"; g.beginPath(); g.moveTo(m.x,m.y); g.arc(m.x,m.y,7.5,q,q+.95); g.fill(); }
+  circle(g,m.x,m.y,2.2,"#fff");
+}
 function ball(x, y){
   circle(g, x, y, R, "#8f9bb3"); circle(g, x-.6, y-.6, R-1, "#d3dbe8"); circle(g, x-2, y-2.2, 2, "#fff");
 }
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
+  for (const m of mills) windmill(m, dt);
   for (const b of balls) b.dish < 0 ? ball(b.x,b.y) : ball(...view(b.dish,b.x,b.y-3));
   if (flash > 0 || noteT > 0) LAMPS.forEach(([x,y],i) => { if ((i + Math.floor(performance.now()/120)) % 2) circle(g,x,y,7,"#fff27a"); });
   for (const p of pops) { p.t -= dt; label(g, p.s, Math.max(40,Math.min(W-40,p.x)), p.y-(1-p.t)*24, p.big ? 20 : 12, "#ffe78a"); } pops = pops.filter(p => p.t > 0);
