@@ -134,7 +134,7 @@ const RATES = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
 const PAY = {gate:0, side:1, low:1, jackpot:100};   // もらえる玉の数
 const OPEN = {side:1.2, low:2.4}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
 const LEND = 50;                          // 一度に借りる玉の数
-const KEEP = 1/3, RUSH = 30;               // 一番下の皿の抽選で「継続」が出る確率と、もこもこラッシュで打てる無料の玉の数
+const KEEP = 1/3, RUSH = 110;              // 一番下の皿の抽選で「継続」が出る確率と、もこもこラッシュで打てる無料の玉の数
 const FULL = 200, WIDE = 6;               // メーターが満タンになる玉の数と、そのとき扉が開く秒数
 const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
@@ -149,10 +149,10 @@ const CX = 180, TOP = 226, LOW = 280, RO = 169, RI = 153, DEEP = 162;   // ROは
 const GL = {ax: CX-RI-1, ay: LOW, bx: CX-RI-1, by: LOW+DEEP-13, fx: CX-17, fy: LOW+DEEP};   // 左の下のガイド：真ん中（LOW）から下は鉛直の直線、そのあと出口（OUT）へ少し下る床。描くのも当たりも、この点を使う
 const GR = {ax: CX+RI+1, ay: LOW, bx: CX+RI+1, by: LOW+DEEP-13, fx: CX+17, fy: LOW+DEEP};   // 右の下のガイド：左と同じく、真ん中から下は鉛直、そのあと出口へ少し下る床
 const EXIT = Math.PI*.25;                          // レールの出口の角度（左から45度）
-const LOWBOX = 414, GUARD = 312;
+const LOWBOX = 414;
 const pins = [], rails = [], walls = [], pockets = [];
 // 皿：物理の計算はどの皿も同じ大きさで行い、画面に出すときだけsize倍する（一番上は小さく、下の3枚は大きい）
-const DISH = {r:43, ring:26, hole:7.6, y:[186,236,287,338], size:[.74,1.5,1.5,1.5], squash:Math.sin(20*Math.PI/180), win:[1,0,0,3]};
+const DISH = {r:43, ring:26, hole:3.8, y:[186,236,287,338], size:[.74,1.5,1.5,1.5], squash:Math.sin(20*Math.PI/180), win:[1,0,0,3]};
 const GATE = 148;                                  // 入口の高さ
 pockets.push({x:74,y:338,w:9.5,type:"side"}, {x:286,y:338,w:9.5,type:"side"}, {x:180,y:LOWBOX,w:11,type:"low"});
 // 皿をかこむ塔：上は細く、途中から左右に張り出す
@@ -179,12 +179,17 @@ one(CX,94); line(146,108, 163,98, 2); line(197,98, 214,108, 2);          // 天�
 slope(129,119, 149,131, 3);                                    // 左は「入口へ続く道」
 slope(214,124, 238,138, 3);                                    // 右は「外へ流れる道」
 line(246,92, 248,114, 3);                                      // 戻し釘：強く打った玉が、真ん中へ戻るのを止める
+// 三枚ばね：天釘の下に、左右と真ん中の3枚の板。玉をはね分ける（ふさいだ入り口の真上）
+const springs = [[160,120,168,114], [W-160,120,W-168,114], [CX,108,CX,120]];
+for (const s of springs) slope(...s, 2);
+nail(122,154); nail(118,182); nail(76,206);      // すきまを埋める釘：左の中ほどが、スカスカだった
 arc(128,-62,-47); arc(128,45,62); arc(104,-66,-52); arc(104,52,66);      // ふちに沿った列
 arc(138,-92,-78); arc(138,78,92);
 nail(50,238); nail(84,246);                          // よろい釘：こぼれた玉を、風車へ集める
 slope(31,284, 43,294, 2); slope(W-31,284, W-43,294, 2); nail(82,288); 
-nail(74,GUARD);                      // 「1」の穴のまわり。真上の釘が、入りすぎを防ぐ
-
+// 「1」の箱へ玉を集める坂と、下の坂を「2」の箱まで伸ばした所（戻りを合わせるため）
+slope(60,321, 67.5,334, 3); slope(W-60,321, W-67.5,334, 3); slope(88,321, 80.5,334, 3); slope(W-88,321, W-80.5,334, 3);
+slope(151,400, 173,411, 3); slope(W-151,400, W-173,411, 3);
 slope(88,378, 116,389, 4); slope(W-88,378, W-116,389, 4); slope(135,393, 151,400, 2); slope(W-135,393, W-151,400, 2);                       // 「2」の穴へ続く坂
 for (const p of pockets) if (p.type !== "gate") {              // 「1」「2」の箱：左右のふちと底は固く、上の口からしか入れない
   const a = p.x-p.w-PIN, b = p.x+p.w+PIN; rails.push([a,p.y-3,a,p.y+11], [b,p.y-3,b,p.y+11], [a,p.y+11,b,p.y+11]); }
@@ -370,7 +375,7 @@ function hitPoint(b, x, y, r){             // 点にぶつかったら、外向�
 // 横の扉から入った玉は、扉の出口（皿のふち）から、皿の中心へなめらかにすべり込む
 function enterSide(b){
   const s = b.side; b.dish = 0; b.life = 0; b.slide = null;
-  b.x = s*40; b.y = -16; b.vx = -s*74; b.vy = 30;
+  b.x = s*40; b.y = -16; b.vx = -s*(45 + Math.random()*70); b.vy = Math.random()*70 - 20;      // 毎回ちがう勢いにする（同じだと、毎回同じ穴に入って当たらない）
 }
 function enter(b, d){                      // 皿に入る。1段目はふちのどこかから、2段目からはすべり台の出口から回り始める
   const a = d ? -.1 : Math.random()*2*Math.PI, r = d ? 31 : 36, v = (d ? 120 + Math.random()*130 : 150 + Math.random()*70) * (Math.random() < .5 ? -1 : 1);
@@ -501,7 +506,7 @@ function resize(){
     const side = c.createLinearGradient(CX-rr,0,CX+rr,0); side.addColorStop(0,lo); side.addColorStop(.35,hi); side.addColorStop(1,lo);
     c.fillStyle = side; c.beginPath(); c.moveTo(CX-rr,y); c.bezierCurveTo(CX-rr*.95,y+rr*.28, CX-rr*.55,y+rr*.47, CX,y+rr*.47); c.bezierCurveTo(CX+rr*.55,y+rr*.47, CX+rr*.95,y+rr*.28, CX+rr,y); c.fill();   // 皿の胴（横から見える丸み）
     oval(CX, y+1.5, rr, lo); oval(CX, y, rr, "#fff"); oval(CX, y, rr-1.2, hi); oval(CX, y+.8, rr-4, lo); oval(CX, y+1.8, rr-5, hi); oval(CX, y+1, 14*z, "#ffffff30");      // ふちと、皿の中
-    for (let i=0;i<HOLES[d];i++) { const [hx,hy] = view(d, ...holeAt(d,i)), win = i === DISH.win[d], h = d ? 9.5 : 6;
+    for (let i=0;i<HOLES[d];i++) { const [hx,hy] = view(d, ...holeAt(d,i)), win = i === DISH.win[d], h = d ? 4.75 : 3;
       if (win) oval(hx,hy,h+3,"#ffe45e"); oval(hx,hy,h, win ? "#7a5200" : "#0a1329"); }
   });
   DISH.y.forEach((y,d) => { const t = [...PASS, PAY.jackpot][d]+"倍", z = [9.5,15,13,13][d], x = CX+[-17,-3,0,-4][d], yy = y+[1,1,1,.5][d];      // 皿の中の倍数。穴に重ならない場所に書く
@@ -516,6 +521,8 @@ function resize(){
     label(c, p.type === "low" ? "2" : "1", p.x, p.y+4, 13, "#ffd6ea");      // 箱の正面に数字
   }
   for (const [x,y] of pins) { circle(c,x,y,PIN,"#d5deef"); circle(c,x-.6,y-.6,.9,"#fff"); }
+  c.strokeStyle = "#ffd95c"; c.lineWidth = 2.6; c.lineCap = "round";      // 三枚ばね：見た目も当たり判定と同じ板の形にする
+  for (const [x1,y1,x2,y2] of springs) { c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); }
   update();
 }
 function windmill(m){                       // 三つまたの羽根
