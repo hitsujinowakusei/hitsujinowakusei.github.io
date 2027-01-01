@@ -409,6 +409,14 @@ function drawMeter(){                      // 右下のメーター
   const x = 329, y = 444, v = meter/FULL; circle(g,x,y,20,"#0c0912"); g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = "#43325c"; g.beginPath(); g.arc(x,y,16,0,7); g.stroke();
   if (v > 0) { g.strokeStyle = v > .85 ? "#ff6b8f" : "#ffd34d"; g.beginPath(); g.arc(x,y,16,-Math.PI/2,-Math.PI/2+v*Math.PI*2); g.stroke(); } label(g, Math.floor(v*100)+"%", x, y+.5, 9.5, "#fff"); label(g, "扉全開", x, y-27, 9, "#ffe78a");
 }
+const RUSH_STEPS = 20;                     // ラッシュメーターの段数（右がわ）
+function drawRushMeter(){                  // 右がわの縦のメーター：もこもこラッシュの残り玉数。下が黄色、上が赤
+  const x0 = 351, w = 7, top = 120, bottom = 430, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
+  for (let i=0;i<RUSH_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(RUSH_STEPS-1), col = on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#0c0912";
+    g.fillStyle = col; g.fillRect(x0, y+.5, w, seg-1); }
+  g.strokeStyle = "#43325c"; g.lineWidth = 1; g.strokeRect(x0-.5, top-.5, w+1, bottom-top+1);
+  label(g, "ラッシュ", x0+w/2-10, top-8, 7, "#ffe78a");
+}
 function glide(b, dt){                     // 穴に沈む（0.2秒）→ すべり台を転がる（0.6秒）→ 次の皿へ
   b.slide.t += dt;
   if (b.slide.out ? b.slide.t > .2 : b.slide.t > .8) b.slide.out ? b.dead = true : enter(b, b.dish+1);
@@ -481,7 +489,7 @@ function ball(x, y, z = 1){                // zは大きさ（穴に沈むとき
 }
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
-  drawTray(dt); if (rush > 0) drawRush(); drawMeter();
+  drawTray(dt); if (rush > 0) drawRush(); drawMeter(); drawRushMeter();
   for (const m of mills) windmill(m);
   for (const [wide,col] of [[7,"#7a5200"],[4.4,door.t > 0 ? "#fff27a" : "#ff8fc7"]]) for (const w of wings()) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
   if (door.t > 0) { const w = Math.min(1, door.t/OPEN_MAX)*60; g.fillStyle = "#fff3"; g.fillRect(150,166,60,4); g.fillStyle = "#fff27a"; g.fillRect(180-w/2,166,w,4); }      // 扉が閉まるまでの残り時間
