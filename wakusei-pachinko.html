@@ -438,24 +438,13 @@ function drawMeter(){                      // 右下のメーター
   if (v > 0) { g.strokeStyle = v > .85 ? "#ff6b8f" : "#ffd34d"; g.beginPath(); g.arc(x,y,16,-Math.PI/2,-Math.PI/2+v*Math.PI*2); g.stroke(); } label(g, Math.floor(v*100)+"%", x, y+.5, 9.5, "#fff"); label(g, "扉全開", x, y-27, 9, "#ffe78a");
 }
 const RUSH_STEPS = 20;                     // ラッシュゲージの段数
-function drawRushMeter(){                  // 右の枠線とガイドの間に立てたゲージ。下は縦、上は右の枠線に沿って赤い返しゴムまで。太さは隙間に合わせる。金の枠つき
-  const r0 = RI+3, r1 = RO-2, rm = (r0+r1)/2, bottom = LOW+DEEP-26;
-  const RUBA = Math.atan2(RUBBER[1]-TOP, RUBBER[0]-CX);   // 返しゴムの角度（負の値）
-  const Lv = bottom-TOP, Lt = Lv + rm*Math.abs(RUBA), N = RUSH_STEPS;
-  const lit = Math.min(N, Math.ceil(rush/RUSH*N));
-  // 道のりs（0が下の端）から、内側(o=false)か外側(o=true)の点を求める
-  const pt = (s, o) => s <= Lv ? [o ? CX+r1 : CX+r0, bottom-s] : (a => [CX+(o?r1:r0)*Math.cos(a), TOP+(o?r1:r0)*Math.sin(a)])(-(s-Lv)/rm);
-  const strip = (sa, sb) => { const P = []; for (const s of [sa, (sa+sb)/2, sb]) P.push(pt(s,false)); for (const s of [sb, (sa+sb)/2, sa]) P.push(pt(s,true)); return P; };
-  const fillP = (P, col) => { g.beginPath(); P.forEach((q,i) => i ? g.lineTo(q[0],q[1]) : g.moveTo(q[0],q[1])); g.closePath(); g.fillStyle = col; g.fill(); };
-  fillP(strip(0, Lt), "#0c0912");
-  for (let i=0;i<N;i++) {                  // 下が黄色、上が赤
-    const t = i/(N-1), col = i < lit ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#1f1830";
-    fillP(strip(i*Lt/N+.6, (i+1)*Lt/N-.6), col);
-  }
-  const outline = strip(0, Lt);
-  g.beginPath(); outline.forEach((q,i) => i ? g.lineTo(q[0],q[1]) : g.moveTo(q[0],q[1])); g.closePath();
-  g.strokeStyle = "#7a5200"; g.lineWidth = 3; g.stroke();
-  g.strokeStyle = "#ffd34d"; g.lineWidth = 1.4; g.stroke();
+function drawRushMeter(){                  // 右の枠線とガイドの間に立てたゲージ。まっすぐ縦に、枠線に当たらない上端まで。太さは隙間に合わせる。金の枠つき
+  const x0 = CX+RI+3, x1 = CX+RO-5, top = TOP-8, bottom = LOW+DEEP-26, w = x1-x0, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
+  g.fillStyle = "#0c0912"; g.fillRect(x0, top, w, bottom-top);
+  for (let i=0;i<RUSH_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(RUSH_STEPS-1), col = on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#1f1830";   // 下が黄色、上が赤
+    g.fillStyle = col; g.fillRect(x0+1, y+.5, w-2, seg-1); }
+  g.strokeStyle = "#7a5200"; g.lineWidth = 3; g.strokeRect(x0, top, w, bottom-top);
+  g.strokeStyle = "#ffd34d"; g.lineWidth = 1.4; g.strokeRect(x0, top, w, bottom-top);
 }
 function glide(b, dt){                     // 穴に沈む（0.2秒）→ すべり台を転がる（0.6秒）→ 次の皿へ
   b.slide.t += dt;
