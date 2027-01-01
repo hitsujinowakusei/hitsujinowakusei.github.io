@@ -353,7 +353,7 @@ function roll(b, dt){                      // 惑星の上：くぼんだ輪に�
   const v = Math.hypot(b.vx,b.vy);
   if (v < 14) { b.vx *= 1.05; b.vy *= 1.05; }                       // 止まりきる前に少し押す
   for (let i=0;i<HOLES[b.dish];i++) { const [hx,hy] = holeAt(b.dish,i);
-    if (v < 62 && Math.hypot(b.x-hx,b.y-hy) < DISH.hole-2) return drop(b, i === DISH.win[b.dish]); }
+    if (v < 62 && (b.dish < 3 || b.life > 10) && Math.hypot(b.x-hx,b.y-hy) < DISH.hole-2) return drop(b, i === DISH.win[b.dish]); }   // 100倍の皿は、玉が入るのを10秒まで待つ
   if (b.life > 15) drop(b, false);
 }
 function lottery(rest = .5){ if (!bonus.left) newSpin(rest); bonus.left++; update(); }      // 抽選を始める
@@ -496,12 +496,20 @@ function draw(dt){
   for (const m of mills) windmill(m);
   for (const [wide,col] of [[7,"#7a5200"],[4.4,door.t > 0 ? "#fff27a" : "#ff8fc7"]]) for (const w of wings()) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
   if (door.t > 0) { const w = Math.min(1, door.t/OPEN_MAX)*60; g.fillStyle = "#fff3"; g.fillRect(150,166,60,4); g.fillStyle = "#fff27a"; g.fillRect(180-w/2,166,w,4); }      // 扉が閉まるまでの残り時間
-  // 100倍のとき：盤面を少し暗くして、玉のまわりだけを明るく照らす（スポットライト）
+  // 100倍のとき：盤面を少し暗くして、上の光源から玉へ光の線を引く（スポットライト）
   spotAmt = Math.max(0, Math.min(1, spotAmt + dt*(RATES[rate] === 100 && mode === "pachi" ? 3 : -3)));
   if (spotAmt > 0) {
     g.fillStyle = `rgba(2,3,12,${.5*spotAmt})`; g.fillRect(0,0,W,H);
     g.save(); g.globalCompositeOperation = "lighter";      // 明るさを足して、玉のまわりを光らせる
-    for (const [x,y] of ballSpots()) { const gr = g.createRadialGradient(x,y,0,x,y,34); gr.addColorStop(0,`rgba(255,244,200,${.85*spotAmt})`); gr.addColorStop(.4,`rgba(255,220,120,${.35*spotAmt})`); gr.addColorStop(1,"rgba(255,220,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x,y,34,0,7); g.fill(); }
+    for (const [x,y] of ballSpots()) {
+      // 上の光源（懐中電灯・UFOのような点）から玉へ、細い光の線を引く。根もとは細く、玉のところは太い
+      const sx = 180, sy = -30, dx = x-sx, dy = y-sy, len = Math.hypot(dx,dy) || 1, nx = -dy/len, ny = dx/len;
+      const bw = 7, tw = .8;
+      const beam = g.createLinearGradient(sx,sy,x,y); beam.addColorStop(0,`rgba(255,250,220,${.05*spotAmt})`); beam.addColorStop(.6,`rgba(255,240,190,${.45*spotAmt})`); beam.addColorStop(1,`rgba(255,255,240,${.9*spotAmt})`);
+      g.fillStyle = beam; g.beginPath(); g.moveTo(sx+nx*tw, sy+ny*tw); g.lineTo(x+nx*bw, y+ny*bw); g.lineTo(x-nx*bw, y-ny*bw); g.lineTo(sx-nx*tw, sy-ny*tw); g.closePath(); g.fill();
+      // 玉のまわりのほのかな光
+      const gr = g.createRadialGradient(x,y,0,x,y,12); gr.addColorStop(0,`rgba(255,250,220,${.8*spotAmt})`); gr.addColorStop(1,"rgba(255,250,220,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x,y,12,0,7); g.fill();
+    }
     g.restore();
   }
   for (const b of balls) {
