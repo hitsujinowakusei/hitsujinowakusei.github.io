@@ -26,7 +26,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 .chip[hidden]{display:none}
 #ctl{position:absolute;left:0;right:0;top:130cqw;bottom:0;padding:2.2cqw 4cqw 0;display:grid;grid-template-columns:minmax(0,1fr);gap:1.5cqw;align-content:start;background:#1c1527;border-top:1.2cqw solid #ffd75e;border-radius:7cqw 7cqw 0 0}
 .row{display:flex;gap:2cqw;align-items:stretch}
-#power{height:4.6cqw;flex:1;min-width:0;accent-color:#ffd34d;margin:0}
+.pwrap{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}#power{height:4.6cqw;width:100%;min-width:0;accent-color:#ffd34d;margin:0}.ticks{position:absolute;left:2.4cqw;right:2.4cqw;top:100%;height:1.6cqw;margin-top:-.6cqw;pointer-events:none}.ticks i{position:absolute;top:0;bottom:0;width:.4cqw;margin-left:-.2cqw;background:#edf2fc;opacity:.75}
 .row label{line-height:1.2;font-size:3.8cqw;font-weight:700;align-self:center}
 .row>button{background:#43325c;border-radius:2.4cqw;font-size:5.4cqw;width:11cqw;height:8.2cqw}
 .row>#max{font-size:3.8cqw;width:14cqw}
@@ -88,7 +88,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <button class="chip" id="how" type="button" aria-label="遊び方">？</button><button class="chip" id="soundBtn" type="button">音</button>
   </div>
   <div id="ctl">
-    <div class="row"><label for="power">強さ</label><input id="power" type="range" min="0" max="100" value="20" list="powerTicks"><datalist id="powerTicks"><option value="0"></option><option value="8"></option><option value="17"></option><option value="25"></option><option value="33"></option><option value="42"></option><option value="50"></option><option value="58"></option><option value="67"></option><option value="75"></option><option value="83"></option><option value="92"></option><option value="100"></option></datalist></div>
+    <div class="row"><label for="power">強さ</label><span class="pwrap"><input id="power" type="range" min="0" max="100" value="20"><span class="ticks" aria-hidden="true"><i style="left:0%"></i><i style="left:8%"></i><i style="left:17%"></i><i style="left:25%"></i><i style="left:33%"></i><i style="left:42%"></i><i style="left:50%"></i><i style="left:58%"></i><i style="left:67%"></i><i style="left:75%"></i><i style="left:83%"></i><i style="left:92%"></i><i style="left:100%"></i></span></span></div>
     <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
       <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
     <div class="row"><div id="purse">持ち玉<b id="have"></b><small id="since"></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
