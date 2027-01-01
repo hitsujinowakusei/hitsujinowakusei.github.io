@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;font-weight:800;-webki
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
 #app{position:relative;margin:auto;height:100%;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);container-type:inline-size;background:#1c1527}
-#board{display:block;width:100cqw;height:136cqw}
+#board{display:block;width:calc(100cqw * 376 / 360);height:136cqw}   /* 右に16ぶん広げ、ラッシュメーターの場所にする */
 #top{position:absolute;left:2.5cqw;right:2.5cqw;top:2cqw;display:flex;gap:2cqw;align-items:center}
 .chip{background:#43325c;color:#edf2fc;border-radius:2.2cqw;padding:1.4cqw 2.8cqw;font-size:3.7cqw;font-weight:700;text-decoration:none}
 .chip[hidden]{display:none}
@@ -422,11 +422,13 @@ function drawMeter(){                      // 右下のメーター
   if (v > 0) { g.strokeStyle = v > .85 ? "#ff6b8f" : "#ffd34d"; g.beginPath(); g.arc(x,y,16,-Math.PI/2,-Math.PI/2+v*Math.PI*2); g.stroke(); } label(g, Math.floor(v*100)+"%", x, y+.5, 9.5, "#fff"); label(g, "扉全開", x, y-27, 9, "#ffe78a");
 }
 const RUSH_STEPS = 20;                     // ラッシュメーターの段数（右がわ）
+const RUSH_ROOM = 16;                      // 盤面の右がわにあける幅（ラッシュメーターの場所。盤面の大きさは変えない）
 function drawRushMeter(){                  // 右がわの縦のメーター：もこもこラッシュの残り玉数。下が黄色、上が赤
-  const x0 = 343, w = 5, top = 345, bottom = 412, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
+  const x0 = W+4, w = 7, top = 120, bottom = 430, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
   for (let i=0;i<RUSH_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(RUSH_STEPS-1), col = on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#0c0912";
     g.fillStyle = col; g.fillRect(x0, y+.5, w, seg-1); }
   g.strokeStyle = "#43325c"; g.lineWidth = 1; g.strokeRect(x0-.5, top-.5, w+1, bottom-top+1);
+  label(g, "ラッシュ", x0+w/2-10, top-8, 7, "#ffe78a");
 }
 function glide(b, dt){                     // 穴に沈む（0.2秒）→ すべり台を転がる（0.6秒）→ 次の皿へ
   b.slide.t += dt;
@@ -443,8 +445,8 @@ for (const a of [.72,.84,.96,1.08]) for (const sx of [-1,1]) LAMPS.push([CX+sx*M
 function circle(c,x,y,r,col){ c.fillStyle = col; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
 function label(c,s,x,y,size,col){ c.font = `800 ${size}px "Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(s,x,y); }
 function resize(){
-  const d = Math.min(devicePixelRatio || 1, 3); k = cv.clientWidth*d/W;
-  cv.width = back.width = Math.round(W*k); cv.height = back.height = Math.round(H*k);
+  const d = Math.min(devicePixelRatio || 1, 3); k = cv.clientWidth*d/(W+RUSH_ROOM);
+  cv.width = back.width = Math.round((W+RUSH_ROOM)*k); cv.height = back.height = Math.round(H*k);
   const c = back.getContext("2d"); c.setTransform(k,0,0,k,0,0);
   const shape = (ro, ri) => { c.beginPath(); c.arc(CX,TOP,ro,-Math.PI/2,0); c.lineTo(CX+ro,LOW); c.ellipse(CX,LOW,ro,DEEP+ro-RO,0,0,Math.PI/2); c.ellipse(CX,LOW,ri,DEEP+ro-RO,0,Math.PI/2,Math.PI); c.lineTo(CX-ri,TOP); c.arc(CX,TOP,ri,Math.PI,Math.PI*1.5); c.closePath(); };
   const body = c.createLinearGradient(0,0,W,0); body.addColorStop(0,"#15101f"); body.addColorStop(.5,"#3a2c4d"); body.addColorStop(1,"#15101f");
