@@ -76,7 +76,7 @@ const W = 360, H = 490, R = 6, PIN = 2.2;          // Rは玉の半径、PINは�
 const CX = 180, TOP = 214, LOW = 330, RO = 169, RI = 153, DEEP = 150;   // ROは外がわ、RIはレールの内がわの半径
 const EXIT = Math.PI*.25;                          // レールの出口の角度（左から45度）
 const pins = [], walls = [], pockets = [];
-const DISH = {r:43, ring:26, hole:7.6, y:[226,277,328,379], tilt:[-.16,.16,-.16,.16], squash:.56, win:[1,2,0,2]};
+const DISH = {r:43, ring:26, hole:7.6, y:[226,277,328,379], squash:Math.sin(20*Math.PI/180), win:[1,0,0,2]};
 pockets.push({x:180,y:186,w:10.5,type:"gate"},
   {x:82,y:322,w:8,type:"side"},{x:284,y:322,w:8,type:"side"},{x:98,y:404,w:8,type:"low"},{x:264,y:404,w:8,type:"low"});
 walls.push([167,184,130,208],[193,184,230,208],[130,208,130,412],[230,208,230,412],[130,412,180,432],[230,412,180,432]);   // 皿をかこむ壁
@@ -103,9 +103,8 @@ nail(50,330); nail(114,334); nail(64,352); nail(84,366); nail(108,358);
 row(58,378, 67,384, 2); nail(128,378);                         // 下の入賞口のまわり
 const mills = [[82,260],[W-82,260],[106,104],[W-106,104]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
 const holeAt = (d,i) => { const a = Math.PI/2 + i*2*Math.PI/HOLES[d] + d*.4; return [Math.cos(a)*DISH.ring, Math.sin(a)*DISH.ring]; };
-function view(d, x, y){                            // 皿の上の位置を、ななめから見た画面の位置に直す
-  const t = DISH.tilt[d], v = y*DISH.squash;
-  return [CX + x*Math.cos(t) - v*Math.sin(t), DISH.y[d] + x*Math.sin(t) + v*Math.cos(t)];
+function view(d, x, y){                            // 皿の上の位置を、手前の20度上から見た画面の位置に直す（奥行きがsin20度＝約0.34倍に縮む）
+  return [CX + x, DISH.y[d] + y*DISH.squash];
 }
 
 /* ---------- 3. 状態と保存 ---------- */
@@ -192,7 +191,7 @@ function roll(b, dt){                      // 惑星の上：くぼんだ輪に�
   b.vx += (pull*b.x/r - .55*b.vx)*dt; b.vy += (pull*b.y/r - .55*b.vy)*dt;
   const vr = (b.vx*b.x + b.vy*b.y)/r; b.vx -= vr*b.x/r*3*dt; b.vy -= vr*b.y/r*3*dt;
   b.x += b.vx*dt; b.y += b.vy*dt;
-  b.vy += 14*dt; b.vx += DISH.tilt[b.dish]*60*dt;                    // 皿のかたむきで、低いほうへ流れる
+  b.vy += 14*dt;                                                    // 少しだけ、手前へ流れる
   const v = Math.hypot(b.vx,b.vy);
   if (v < 14) { b.vx *= 1.05; b.vy *= 1.05; }                       // 止まりきる前に少し押す
   for (let i=0;i<HOLES[b.dish];i++) { const [hx,hy] = holeAt(b.dish,i);
@@ -232,12 +231,15 @@ function resize(){
   c.lineJoin = "round"; c.fillStyle = "#0a1329"; c.strokeStyle = "#ffd34d"; c.lineWidth = 3; c.beginPath();
   c.moveTo(167,184); for (const [x,y] of [[130,208],[130,412],[180,432],[230,412],[230,208],[193,184]]) c.lineTo(x,y); c.fill(); c.stroke();
   const COL = [["#3ecf78","#1d7a43"],["#4da3ff","#1f5fa8"],["#c583ff","#7440a8"],["#ff9a5a","#a8531f"]];
-  DISH.y.forEach((y,d) => {                                        // ななめから見た4つの皿
-    const oval = (rad, dy, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(CX, y+dy, rad, rad*DISH.squash, DISH.tilt[d], 0, 7); c.fill(); };
-    oval(DISH.r, 7, COL[d][1]); oval(DISH.r, 0, COL[d][0]); oval(DISH.r-4, 1, COL[d][1]); oval(DISH.r-5, 2.5, COL[d][0]); oval(DISH.ring+9, 2, "rgba(0,0,0,.18)"); oval(DISH.ring-10, 1, COL[d][0]);
-    for (let i=0;i<HOLES[d];i++) { const [u,v] = holeAt(d,i), [hx,hy] = view(d,u,v), win = i === DISH.win[d];
-      const hole = (rad, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(hx,hy,rad,rad*.66,DISH.tilt[d],0,7); c.fill(); };
-      if (win) hole(DISH.hole+2.8,"#ffe45e"); hole(DISH.hole, win ? "#7a5200" : "#0a1329"); }
+  DISH.y.forEach((y,d) => {                                        // 手前から見た4つの皿
+    const q = DISH.squash, rr = DISH.r, [hi,lo] = COL[d];
+    const oval = (x, yy, rad, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, yy, rad, rad*q, 0, 0, 7); c.fill(); };
+    oval(CX, y+22, 17, "#0009"); c.fillStyle = lo; c.fillRect(CX-14, y+15, 28, 6); oval(CX, y+21, 14, lo);                   // 皿の足
+    const side = c.createLinearGradient(CX-rr,0,CX+rr,0); side.addColorStop(0,lo); side.addColorStop(.35,hi); side.addColorStop(1,lo);
+    c.fillStyle = side; c.beginPath(); c.moveTo(CX-rr,y); c.bezierCurveTo(CX-rr+3,y+14, CX-24,y+22, CX,y+22); c.bezierCurveTo(CX+24,y+22, CX+rr-3,y+14, CX+rr,y); c.fill();   // 皿の胴（横から見える丸み）
+    oval(CX, y+1.5, rr, lo); oval(CX, y, rr, "#fff"); oval(CX, y, rr-1.2, hi); oval(CX, y+.8, rr-4, lo); oval(CX, y+1.8, rr-5, hi); oval(CX, y+1, DISH.ring-12, "#ffffff30");      // ふちと、皿の中
+    for (let i=0;i<HOLES[d];i++) { const [hx,hy] = view(d, ...holeAt(d,i)), win = i === DISH.win[d];
+      if (win) oval(hx,hy,DISH.hole+3,"#ffe45e"); oval(hx,hy,DISH.hole, win ? "#7a5200" : "#0a1329"); }
   });
   for (const p of pockets) {                                       // 入賞口
     c.fillStyle = p.type === "gate" ? "#ffd34d" : "#ff8fc7"; c.fillRect(p.x-p.w-2,p.y-3,3,12); c.fillRect(p.x+p.w-1,p.y-3,3,12); c.fillRect(p.x-p.w-2,p.y+7,p.w*2+4,3);
@@ -257,7 +259,7 @@ function ball(x, y){
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
   for (const m of mills) windmill(m, dt);
-  for (const b of balls) b.dish < 0 ? ball(b.x,b.y) : ball(...view(b.dish,b.x,b.y-3));
+  for (const b of balls) if (b.dish < 0) ball(b.x,b.y); else { const [x,y] = view(b.dish,b.x,b.y); ball(x, y-4); }
   if (flash > 0 || noteT > 0) LAMPS.forEach(([x,y],i) => { if ((i + Math.floor(performance.now()/120)) % 2) circle(g,x,y,7,"#fff27a"); });
   for (const p of pops) { p.t -= dt; label(g, p.s, Math.max(40,Math.min(W-40,p.x)), p.y-(1-p.t)*24, p.big ? 20 : 12, "#ffe78a"); } pops = pops.filter(p => p.t > 0);
   if (flash > 0) { flash -= dt; g.globalAlpha = .25+.25*Math.sin(flash*12); g.fillStyle = "#ffd34d"; g.fillRect(0,0,W,H); g.globalAlpha = 1; }
