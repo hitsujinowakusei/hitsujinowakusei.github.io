@@ -96,12 +96,13 @@ line(80,134, 109,147, 4); one(138,156);                        // 左は「入�
 one(170,172); one(190,172);                                    // 命釘：入口の幅を決める。1違うだけで入りやすさが変わる
 line(212,150, 266,172, 7);                                     // 右は「外へ流れる道」。打ちすぎると、こちらに落ちる
 line(250,84, 252,108, 3);                                      // 戻し釘：強く打った玉が、真ん中へ戻るのを止める
-one(124,118); one(62,118); one(54,146); one(236,118); one(290,128); one(304,158); one(282,150);   // 玉をばらけさせる釘
+one(129,123); one(62,118); one(54,146); one(236,118); one(302,122); one(306,160);   // 玉をばらけさせる釘
 row(33,212, 58,228, 4); row(125,222, 104,234, 3);              // よろい釘：こぼれた玉を、風車へ集める
 row(44,276, 54,284, 2); row(122,272, 112,280, 2); nail(70,300); nail(94,300);                     // 脇の入賞口のまわり
 nail(50,330); nail(114,334); nail(64,352); nail(84,366); nail(108,358);
 row(58,378, 67,384, 2); nail(128,378);                         // 下の入賞口のまわり
-const mills = [[82,260],[W-82,260],[106,104],[W-106,104]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
+const mills = [[82,260],[W-82,260],[106,104],[272,138]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));
+const BLADE = 12;                         // 羽根の長さ     // 風車
 const holeAt = (d,i) => { const a = Math.PI/2 + i*2*Math.PI/HOLES[d] + d*.4; return [Math.cos(a)*DISH.ring, Math.sin(a)*DISH.ring]; };
 function view(d, x, y){                            // 皿の上の位置を、手前の20度上から見た画面の位置に直す（奥行きがsin20度＝約0.34倍に縮む）
   return [CX + x, DISH.y[d] + y*DISH.squash];
@@ -138,7 +139,9 @@ function ride(b, dt){                      // レールの中：まっすぐ上�
   b.x = CX - Math.cos(a)*r; b.y = TOP - Math.sin(a)*r;
   if (a > EXIT+.05) { b.vx = Math.sin(a)*b.v; b.vy = -Math.cos(a)*b.v; b.rail = -1; }
 }
+function spin(m, dt){ m.w *= Math.exp(-1.2*dt); m.a += m.w*dt; }      // 風車は、少しずつゆっくりになる
 function step(dt){                         // dt秒だけ進める
+  mills.forEach(m => spin(m, dt));
   if (firing && (wait -= dt) <= 0) {
     wait = INTERVAL; fit();
     if (bet() <= money) { money -= bet(); shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }
@@ -155,7 +158,11 @@ function fall(b, dt){                      // 釘の間を落ちる
   b.still = Math.hypot(b.vx,b.vy) < 25 ? (b.still || 0) + dt : 0;                    // どこかで止まったら、軽くはじく
   if (b.still > .4) { b.still = 0; b.vx += (Math.random()-.5)*120; b.vy -= 70; }
   for (const p of pins) if (Math.abs(p[1]-b.y) < R+PIN) hitPoint(b, p[0], p[1], R+PIN);
-  for (const m of mills) if (Math.hypot(b.x-m.x, b.y-m.y) < R+7) { m.w += ((b.x-m.x)*b.vy - (b.y-m.y)*b.vx)*.012; hitPoint(b, m.x, m.y, R+7); b.vx += (Math.random()-.5)*50; }      // 風車：当たると回る
+  for (const m of mills) if (Math.hypot(b.x-m.x, b.y-m.y) < BLADE+R+2) for (let i=0;i<3;i++) {      // 風車：3枚の羽根のどれかに当たると回る
+    const q = m.a + i*Math.PI*2/3, [x,y] = near([m.x, m.y, m.x+Math.cos(q)*BLADE, m.y+Math.sin(q)*BLADE], b.x, b.y);
+    if (Math.hypot(b.x-x, b.y-y) >= R+2) continue;
+    m.w = Math.max(-14, Math.min(14, m.w + ((x-m.x)*b.vy - (y-m.y)*b.vx)*.006)); hitPoint(b, x, y, R+2); b.vx += (Math.random()-.5)*30;
+  }
   for (const w of walls) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }          // 壁とゴム
   for (const p of pockets) if (b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5) {
     gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
@@ -248,17 +255,18 @@ function resize(){
   for (const [x,y] of pins) { circle(c,x,y,PIN,"#d5deef"); circle(c,x-.6,y-.6,.9,"#fff"); }
   update();
 }
-function windmill(m, dt){
-  m.w *= Math.exp(-1.2*dt); m.a += m.w*dt;
-  for (let i=0;i<4;i++) { const q = m.a+i*Math.PI/2; g.fillStyle = i%2 ? "#ffd75e" : "#ff6b6b"; g.beginPath(); g.moveTo(m.x,m.y); g.arc(m.x,m.y,7.5,q,q+.95); g.fill(); }
-  circle(g,m.x,m.y,2.2,"#fff");
+function windmill(m){                       // 三つまたの羽根
+  for (const [wide, col] of [[6.4,"#7a5200"],[4.2,"#ffd75e"]]) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath();
+    for (let i=0;i<3;i++) { const q = m.a + i*Math.PI*2/3; g.moveTo(m.x,m.y); g.lineTo(m.x+Math.cos(q)*BLADE, m.y+Math.sin(q)*BLADE); } g.stroke(); }
+  for (let i=0;i<3;i++) { const q = m.a + i*Math.PI*2/3; circle(g, m.x+Math.cos(q)*BLADE, m.y+Math.sin(q)*BLADE, 2.6, "#ff6b6b"); }
+  circle(g,m.x,m.y,3.6,"#ff6b6b"); circle(g,m.x,m.y,1.6,"#fff");
 }
 function ball(x, y){
   circle(g, x, y, R, "#8f9bb3"); circle(g, x-.6, y-.6, R-1, "#d3dbe8"); circle(g, x-2, y-2.2, 2, "#fff");
 }
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
-  for (const m of mills) windmill(m, dt);
+  for (const m of mills) windmill(m);
   for (const b of balls) if (b.dish < 0) ball(b.x,b.y); else { const [x,y] = view(b.dish,b.x,b.y); ball(x, y-4); }
   if (flash > 0 || noteT > 0) LAMPS.forEach(([x,y],i) => { if ((i + Math.floor(performance.now()/120)) % 2) circle(g,x,y,7,"#fff27a"); });
   for (const p of pops) { p.t -= dt; label(g, p.s, Math.max(40,Math.min(W-40,p.x)), p.y-(1-p.t)*24, p.big ? 20 : 12, "#ffe78a"); } pops = pops.filter(p => p.t > 0);
