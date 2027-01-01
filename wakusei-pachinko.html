@@ -174,6 +174,10 @@ one(CX,94); line(146,108, 163,98, 2); line(197,98, 214,108, 2);          // 天�
 slope(129,119, 149,131, 3);                                    // 左は「入口へ続く道」
 slope(214,124, 238,138, 3);                                    // 右は「外へ流れる道」
 line(246,92, 248,114, 3);                                      // 戻し釘：強く打った玉が、真ん中へ戻るのを止める
+// 三枚ばね：天釘の下に、左右と真ん中の3枚の板。玉をはね分ける（ふさいだ入り口の真上）
+const springs = [[160,120,168,114], [W-160,120,W-168,114], [CX,108,CX,120]];
+for (const s of springs) slope(...s, 2);
+nail(122,154); nail(118,182); nail(76,206);      // すきまを埋める釘：左の中ほどが、スカスカだった
 arc(128,-62,-47); arc(128,45,62); arc(104,-66,-52); arc(104,52,66);      // ふちに沿った列
 arc(138,-92,-78); arc(138,78,92);
 nail(50,238); nail(84,246);                          // よろい釘：こぼれた玉を、風車へ集める
@@ -468,6 +472,8 @@ function resize(){
     label(c, p.type === "low" ? "2" : "1", p.x, p.y+4, 13, "#ffd6ea");      // 箱の正面に数字
   }
   for (const [x,y] of pins) { circle(c,x,y,PIN,"#d5deef"); circle(c,x-.6,y-.6,.9,"#fff"); }
+  c.strokeStyle = "#ffd95c"; c.lineWidth = 2.6; c.lineCap = "round";      // 三枚ばね：見た目も当たり判定と同じ板の形にする
+  for (const [x1,y1,x2,y2] of springs) { c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); }
   update();
 }
 function windmill(m){                       // 三つまたの羽根
