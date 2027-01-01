@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>星くじシューター（仮）</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1020;overflow:hidden;overscroll-behavior:none}
+  canvas{display:block;position:fixed;inset:0;margin:auto;touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #home{position:fixed;left:12px;top:12px;padding:8px 12px;border-radius:8px;background:#26335a;
+    color:#eef3ff;font:700 14px sans-serif;text-decoration:none}
+  #home[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="星くじシューター（仮）：縦画面のシューティングゲーム"></canvas>
+<a id="home" href="./" hidden>ひつじの惑星へ戻る</a>
+<script>
+"use strict";
+/* =====================================================================
+   星くじシューター
+   目次： 1.設定  2.準備  3.入力  4.ゲームの流れ  5.更新  6.描画  7.ループ
+   数字を変えて遊びを調整したいときは「1.設定」だけ触ればOK
+   ===================================================================== */
+
+/* ---------- 1. 設定 ---------- */
+const W = 360, H = 640;          // ゲーム内の画面サイズ（実画面には自動で拡大縮小）
+const LAST_WAVE = 7;             // 最後のウェーブ（ボス戦）
+const WAVE_TIME = 20;            // 1ウェーブで敵が出続ける秒数
+const START_HP = 5;
+const BOSS_HP = 750;
+const REROLL_START = 3, REROLL_UP = 3;   // 引き直しの値段と値上がり幅
+
+// スロットの絵柄。w は出やすさ（大きいほどよく出る）
+const SYMBOLS = {
+  rate:  {ch:"速", name:"連射",   text:"撃つ間隔が短くなる", col:"#5ad1ff", w:5},
+  pow:   {ch:"力", name:"威力",   text:"弾のダメージが増える", col:"#ff7a6b", w:5},
+  multi: {ch:"増", name:"弾数",   text:"弾が1発増える", col:"#ffd166", w:3},
+  pierce:{ch:"貫", name:"貫通",   text:"敵を1体多く貫く", col:"#9be564", w:3},
+  bolt:  {ch:"雷", name:"連鎖",   text:"命中時に雷が飛ぶ", col:"#c79bff", w:4},
+  heart: {ch:"命", name:"体力",   text:"1回復 満タンなら上限+1", col:"#ff8fc7", w:4},
+  gold:  {ch:"金", name:"コイン", text:"コインが多く落ちる", col:"#f5b041", w:3},
+};
+const KEYS = Object.keys(SYMBOLS);
+
+// 敵の種類。hp=体力 v=落ちる速さ r=大きさ pt=得点
+const ENEMIES = {
+  rock:  {hp:2,  v:85,  r:14, pt:10, col:"#8fa3c8"},
+  wave:  {hp:2,  v:75,  r:13, pt:15, col:"#58d6a9"},
+  gun:   {hp:4,  v:45,  r:15, pt:25, col:"#ff9f5a"},
+  tank:  {hp:12, v:32,  r:23, pt:50, col:"#d16bff"},
+};
+
+/* ---------- 2. 準備 ---------- */
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const FONT = '"Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+let scale = 1;
+function resize(){
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  cv.style.width = W * scale + "px"; cv.style.height = H * scale + "px";
+  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+}
+addEventListener("resize", resize); resize();
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hit = (a, b, r) => (a.x-b.x)**2 + (a.y-b.y)**2 < r*r;
+
+// ハイスコアの保存（保存できない環境でもゲームは動く）
+let best = 0;
+try { best = Number(localStorage.getItem("hoshikuji-best")) || 0; } catch(e){}
+function saveBest(){ try { localStorage.setItem("hoshikuji-best", best); } catch(e){} }
+
+// 効果音：音声ファイルを使わず、その場で音を合成する
+let ac = null, muted = false;
+function beep(f1, f2, t, type = "square", vol = .05){
+  if (muted || !ac) return;
+  const o = ac.createOscillator(), v = ac.createGain(), n = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f1, n);
+  o.frequency.exponentialRampToValueAtTime(f2, n + t);
+  v.gain.setValueAtTime(vol, n); v.gain.exponentialRampToValueAtTime(.0001, n + t);
+  o.connect(v).connect(ac.destination); o.start(n); o.stop(n + t);
+}
+function wakeAudio(){   // ブラウザは操作があるまで音を出せない
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.state === "suspended") ac.resume(); } catch(e){}
+}
+
+const stars = Array.from({length:60}, () => ({x:rnd(0,W), y:rnd(0,H), s:rnd(.4,1.6)}));
+
+/* ---------- 3. 入力 ---------- */
+const keys = {};
+let drag = null;
+const BTN_PAUSE = {x:322,y:8,w:30,h:30}, BTN_MUTE = {x:286,y:8,w:30,h:30};
+const BTN_OK = {x:60,y:452,w:240,h:54};
+const reelBox = i => ({x:24 + i*108, y:205, w:96, h:112});
+const inside = (p, b) => p.x>=b.x && p.x<=b.x+b.w && p.y>=b.y && p.y<=b.y+b.h;
+
+function pos(e){ const r = cv.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/scale, y:(e.clientY-r.top)/scale}; }
+
+cv.addEventListener("pointerdown", e => {
+  e.preventDefault(); wakeAudio();
+  const p = pos(e);
+  if (inside(p, BTN_MUTE)) { muted = !muted; return; }
+  if (mode === "play") {
+    if (paused) { paused = false; return; }
+    if (inside(p, BTN_PAUSE)) { paused = true; return; }
+    try { cv.setPointerCapture(e.pointerId); } catch(_){}
+    drag = {id:e.pointerId, x:p.x, y:p.y};
+  } else if (mode === "slot") {
+    for (let i=0;i<3;i++) if (inside(p, reelBox(i))) reroll(i);
+    if (inside(p, BTN_OK)) takeReels();
+  } else if (modeTime > .7) startGame();
+});
+cv.addEventListener("pointermove", e => {   // 指を動かした分だけ自機が動く
+  if (!drag || drag.id !== e.pointerId || mode !== "play" || paused) return;
+  const p = pos(e);
+  S.p.x = clamp(S.p.x + (p.x-drag.x)*1.25, 14, W-14);
+  S.p.y = clamp(S.p.y + (p.y-drag.y)*1.25, 60, H-20);
+  drag.x = p.x; drag.y = p.y;
+});
+const endDrag = e => { if (drag && drag.id === e.pointerId) drag = null; };
+cv.addEventListener("pointerup", endDrag);
+cv.addEventListener("pointercancel", endDrag);
+cv.addEventListener("contextmenu", e => e.preventDefault());
+
+addEventListener("keydown", e => {
+  if (/^Arrow|^Space$/.test(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  keys[e.code] = true; wakeAudio();
+  const go = e.code === "Space" || e.code === "Enter";
+  if (e.code === "KeyM") muted = !muted;
+  else if (mode === "play") {
+    if (e.code === "KeyP" || e.code === "Escape" || (paused && go)) paused = !paused;
+  } else if (mode === "slot") {
+    const n = ["Digit1","Digit2","Digit3"].indexOf(e.code);
+    if (n >= 0) reroll(n);
+    if (go) takeReels();
+  } else if (go && modeTime > .7) startGame();
+});
+addEventListener("keyup", e => keys[e.code] = false);
+function autoPause(){ for (const k in keys) keys[k] = false; drag = null; if (mode === "play") paused = true; }
+addEventListener("blur", autoPause);
+document.addEventListener("visibilitychange", () => { if (document.hidden) autoPause(); });
+
+/* ---------- 4. ゲームの流れ ---------- */
+// mode: title → play → slot → play → … → clear または over
+let mode = "title", modeTime = 1, paused = false, S = null, slot = null, newBest = false;
+function setMode(m){ mode = m; modeTime = 0; drag = null; }
+
+function startGame(){
+  S = { p:{x:W/2, y:H-110}, hp:START_HP, maxHp:START_HP, safe:1, cool:0,
+        lv:Object.fromEntries(KEYS.map(k => [k,0])),
+        wave:0, coins:0, score:0, shake:0,
+        shots:[], foes:[], bullets:[], drops:[], fx:[], bolts:[], boss:null };
+  nextWave();
+}
+function nextWave(){
+  S.wave++; S.t = 0; S.spawn = 1.2; S.endWait = 0;
+  S.shots = []; S.bullets = []; S.foes = []; S.drops = []; S.safe = 1;
+  paused = false; setMode("play");
+  if (S.wave === LAST_WAVE) {
+    S.boss = {type:"boss", x:W/2, y:-60, r:44, hp:BOSS_HP, max:BOSS_HP, pt:1000, col:"#ff5d8f", t:0, a:1.5, b:3, flash:0};
+    S.foes.push(S.boss);
+  }
+}
+function finish(result){
+  if (result === "clear") S.score += S.hp*200 + S.coins*5;
+  newBest = S.score > best;
+  if (newBest) { best = S.score; saveBest(); }
+  setMode(result);
+  if (result === "clear") beep(400,1200,.6,"triangle",.09); else beep(300,50,.7,"sawtooth",.06);
+}
+
+// --- スロット ---
+function pick(){
+  let n = Math.random() * KEYS.reduce((a,k) => a + SYMBOLS[k].w, 0);
+  for (const k of KEYS) if ((n -= SYMBOLS[k].w) < 0) return k;
+  return KEYS[0];
+}
+function openSlot(){
+  slot = {reels:[0,1,2].map(i => ({k:pick(), spin:.6 + i*.35})), cost:REROLL_START};
+  setMode("slot");
+}
+const spinning = () => slot.reels.some(r => r.spin > 0);
+function reroll(i){
+  if (spinning() || S.coins < slot.cost) return;
+  S.coins -= slot.cost; slot.cost += REROLL_UP;
+  slot.reels[i] = {k:pick(), spin:.5};
+}
+// 出た目で増えるレベルを数える。2つ揃いは+1、3つ揃いは+3のおまけ
+function reelGain(){
+  const c = {};
+  for (const r of slot.reels) c[r.k] = (c[r.k] || 0) + 1;
+  for (const k in c) c[k] += c[k] === 3 ? 3 : c[k] === 2 ? 1 : 0;
+  return c;
+}
+function takeReels(){
+  if (spinning()) return;
+  const gain = reelGain();
+  for (const k in gain) {
+    S.lv[k] += gain[k];
+    if (k === "heart") for (let i=0;i<gain[k];i++) {
+      if (S.hp >= S.maxHp) S.maxHp++;
+      S.hp++;
+    }
+  }
+  beep(500,900,.2,"triangle",.08);
+  nextWave();
+}
+
+/* ---------- 5. 更新（dt は前回からの経過秒） ---------- */
+function step(dt){
+  modeTime += dt;
+  for (const s of stars) { s.y += s.s*30*dt; if (s.y > H) { s.y = 0; s.x = rnd(0,W); } }
+  if (mode === "slot") {
+    for (const r of slot.reels) if (r.spin > 0 && (r.spin -= dt) <= 0) {
+      r.spin = 0;
+      const same = slot.reels.filter(q => q.spin <= 0 && q.k === r.k).length;
+      beep(300+same*200, 400+same*300, .12*same, "triangle", .08);
+    }
+  }
+  if (mode === "play" && !paused) play(dt);
+}
+
+function play(dt){
+  const p = S.p;
+  S.t += dt; S.safe -= dt; S.shake = Math.max(0, S.shake - dt*20);
+
+  // 自機の移動（キーボード）
+  const dx = (keys.ArrowRight||keys.KeyD?1:0) - (keys.ArrowLeft||keys.KeyA?1:0);
+  const dy = (keys.ArrowDown||keys.KeyS?1:0) - (keys.ArrowUp||keys.KeyW?1:0);
+  if (dx || dy) { const n = 250*dt/Math.hypot(dx,dy);
+    p.x = clamp(p.x+dx*n,14,W-14); p.y = clamp(p.y+dy*n,60,H-20); }
+
+  // 自動で撃つ
+  S.cool -= dt;
+  if (S.cool <= 0) {
+    S.cool = .26 / (1 + .18*S.lv.rate);
+    const n = Math.min(9, 1 + S.lv.multi);
+    for (let i=0;i<n;i++) {
+      const a = (i-(n-1)/2)*.11;
+      S.shots.push({x:p.x+a*40, y:p.y-14, vx:Math.sin(a)*520, vy:-Math.cos(a)*520, left:1+S.lv.pierce, done:[]});
+    }
+    beep(700,350,.05,"square",.012);
+  }
+
+  // 敵の出現。ウェーブが進むほど種類が増え、間隔が短くなる
+  if (!S.boss && S.t < WAVE_TIME && (S.spawn -= dt) <= 0) {
+    S.spawn = rnd(.75,1.15) * Math.max(.42, 1.05 - S.wave*.1);
+    const list = ["rock","rock","wave"];
+    if (S.wave >= 2) list.push("gun","wave");
+    if (S.wave >= 3) list.push("tank","gun");
+    addFoe(list[Math.floor(Math.random()*list.length)]);
+  }
+
+  moveFoes(dt); moveShots(dt); moveBullets(dt); moveDrops(dt);
+  if (mode !== "play") return;
+
+  for (const f of S.fx) { f.x += f.vx*dt; f.y += f.vy*dt; f.life -= dt; }
+  S.fx = S.fx.filter(f => f.life > 0);
+  for (const b of S.bolts) b.life -= dt;
+  S.bolts = S.bolts.filter(b => b.life > 0);
+
+  // ウェーブ終了：敵がいなくなったら、残りのコインを集めてスロットへ
+  if (!S.boss && S.t >= WAVE_TIME && !S.foes.length) {
+    S.endWait += dt;
+    if (S.endWait > 1.3) { for (const d of S.drops) S.coins += d.n; S.drops = []; openSlot(); }
+  }
+}
+
+function addFoe(type){
+  const d = ENEMIES[type], hp = d.hp * (1 + .5*(S.wave-1));
+  S.foes.push({type, r:d.r, pt:d.pt, col:d.col, v:d.v*(1+S.wave*.04), hp, max:hp,
+    x:rnd(28,W-28), y:-28, bx:rnd(70,W-70), t:rnd(0,6), a:rnd(.8,1.8), flash:0});
+}
+function fire(x, y, a, v){ S.bullets.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, r:5}); }
+
+function moveFoes(dt){
+  for (const f of S.foes) {
+    f.t += dt; f.flash -= dt;
+    const aim = Math.atan2(S.p.y-f.y, S.p.x-f.x);
+    if (f.type === "boss") {
+      f.y += (115-f.y)*dt*1.5; f.x = W/2 + Math.sin(f.t*.8)*105;
+      const angry = f.hp < f.max*.5;      // 体力が半分を切ると激しくなる
+      if ((f.a -= dt) <= 0) { f.a = angry ? .95 : 1.3;
+        for (let i=-1;i<=1;i++) fire(f.x, f.y+30, aim+i*.28, 165); }
+      if ((f.b -= dt) <= 0) { f.b = angry ? 2.3 : 3.4;
+        const o = rnd(0,1); for (let i=0;i<14;i++) fire(f.x, f.y, o+i*Math.PI/7, 110); }
+    } else {
+      f.y += f.v*dt;
+      if (f.type === "wave") f.x = clamp(f.bx + Math.sin(f.t*2.4)*60, 16, W-16);
+      if (f.type === "gun" && f.y > 10 && f.y < S.p.y-90 && (f.a -= dt) <= 0) { f.a = 2.4 - S.wave*.15; fire(f.x, f.y, aim, 135 + S.wave*7); }
+    }
+    if (hit(f, S.p, f.r+7)) hurt();
+  }
+  S.foes = S.foes.filter(f => f.hp > 0 && f.y < H+40);
+}
+
+function damage(f, n){
+  if (f.hp <= 0) return;
+  f.hp -= n; f.flash = .06;
+  if (f.hp > 0) return;
+  S.score += f.pt;
+  burst(f.x, f.y, f.col, f.type === "boss" ? 60 : 9);
+  beep(220,60,.14,"sawtooth",.035);
+  if (f.type === "boss") { finish("clear"); return; }
+  let n2 = f.type === "tank" ? 3 : 1;
+  for (let i=0;i<S.lv.gold;i++) if (Math.random() < .35) n2++;
+  S.drops.push({x:f.x, y:f.y, n:n2, vy:-60});
+}
+
+function moveShots(dt){
+  const dmg = (1 + .35*S.lv.pow) * (1 + .12*Math.max(0, S.lv.multi-8));
+  for (const s of S.shots) {
+    s.x += s.vx*dt; s.y += s.vy*dt;
+    for (const f of S.foes) {
+      if (f.hp <= 0 || s.left <= 0 || s.done.includes(f) || !hit(s, f, f.r+5)) continue;
+      s.done.push(f); s.left--;
+      damage(f, dmg);
+      if (mode !== "play") return;
+      if (Math.random() < .12*S.lv.bolt) {       // 雷：近くの敵2体へ飛ぶ
+        const near = S.foes.filter(o => o !== f && o.hp > 0 && hit(o, f, 150)).slice(0,2);
+        for (const o of near.length ? near : [f]) {
+          S.bolts.push({x1:f.x,y1:f.y-(o===f?50:0),x2:o.x,y2:o.y,life:.12});
+          damage(o, dmg*1.2);
+          if (mode !== "play") return;
+        }
+      }
+    }
+  }
+  S.shots = S.shots.filter(s => s.left > 0 && s.y > -15 && s.x > -15 && s.x < W+15);
+}
+function moveBullets(dt){
+  for (const b of S.bullets) { b.x += b.vx*dt; b.y += b.vy*dt;
+    if (hit(b, S.p, b.r+5)) { b.y = 9999; hurt(); if (mode !== "play") return; } }
+  S.bullets = S.bullets.filter(b => b.y > -20 && b.y < H+20 && b.x > -20 && b.x < W+20);
+}
+function moveDrops(dt){
+  for (const d of S.drops) {
+    d.vy = Math.min(110, d.vy + 160*dt); d.y += d.vy*dt;
+    if (hit(d, S.p, 85)) { d.x += (S.p.x-d.x)*9*dt; d.y += (S.p.y-d.y)*9*dt; }
+    if (hit(d, S.p, 22)) { S.coins += d.n; S.score += 5*d.n; d.y = 9999; beep(900,1400,.07,"triangle",.05); }
+  }
+  S.drops = S.drops.filter(d => d.y < H+20);
+}
+function hurt(){
+  if (S.safe > 0 || mode !== "play") return;
+  S.hp--; S.safe = 1.5; S.shake = 8;
+  burst(S.p.x, S.p.y, "#ffffff", 14); beep(200,70,.3,"sawtooth",.08);
+  if (S.hp <= 0) finish("over");
+}
+function burst(x, y, col, n){
+  for (let i=0;i<n;i++) { const a = rnd(0,7), v = rnd(40,170);
+    S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.2,.55),col}); }
+}
+
+/* ---------- 6. 描画 ---------- */
+function text(s, x, y, size, col = "#eef3ff", align = "center", weight = 700){
+  g.font = `${weight} ${size}px ${FONT}`; g.textAlign = align; g.textBaseline = "middle";
+  g.fillStyle = col; g.fillText(s, x, y);
+}
+function box(b, fill, line, r = 12){
+  g.beginPath(); g.roundRect(b.x,b.y,b.w,b.h,r);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (line) { g.strokeStyle = line; g.lineWidth = 2; g.stroke(); }
+}
+function circle(x, y, r, col){ g.fillStyle = col; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
+function poly(x, y, r, n, rot, col){
+  g.fillStyle = col; g.beginPath();
+  for (let i=0;i<n;i++) g.lineTo(x+Math.cos(rot+i*2*Math.PI/n)*r, y+Math.sin(rot+i*2*Math.PI/n)*r);
+  g.closePath(); g.fill();
+}
+
+function draw(){
+  const k = cv.width / W;
+  g.setTransform(k,0,0,k,0,0);
+  g.fillStyle = "#121a33"; g.fillRect(0,0,W,H);
+  for (const s of stars) { g.globalAlpha = .25+s.s*.3; circle(s.x,s.y,s.s,"#cfe0ff"); }
+  g.globalAlpha = 1;
+  if (mode === "title") drawTitle();
+  else if (mode === "slot") drawSlot();
+  else { drawField(); drawHud(); if (mode !== "play") drawResult(); }
+  drawButtons();
+}
+
+function drawShip(x, y){
+  g.fillStyle = "#eef3ff"; g.beginPath();
+  g.moveTo(x,y-17); g.lineTo(x+13,y+12); g.lineTo(x,y+6); g.lineTo(x-13,y+12); g.closePath(); g.fill();
+  poly(x, y+14+Math.random()*3, 5, 3, Math.PI/2, "#ffb454");
+  circle(x, y, 4, "#ff5d8f");     // 当たり判定の中心
+}
+function drawFoe(f){
+  const c = f.flash > 0 ? "#ffffff" : f.col;
+  if (f.type === "rock") poly(f.x,f.y,f.r,6,f.t,c);
+  else if (f.type === "wave") poly(f.x,f.y,f.r+2,4,0,c);
+  else if (f.type === "gun") { poly(f.x,f.y,f.r+3,3,Math.PI/2,c); circle(f.x,f.y,4,"#121a33"); }
+  else if (f.type === "tank") { poly(f.x,f.y,f.r,8,Math.PI/8,c); poly(f.x,f.y,f.r*.5,8,Math.PI/8,"#121a33"); }
+  else { poly(f.x,f.y,f.r+6,10,f.t*.7,c); circle(f.x,f.y,28,"#121a33"); circle(f.x,f.y,13+Math.sin(f.t*5)*2,c); }
+}
+function drawField(){
+  g.save();
+  if (S.shake > 0) g.translate(rnd(-1,1)*S.shake, rnd(-1,1)*S.shake);
+  for (const d of S.drops) { circle(d.x,d.y,6+d.n,"#f5b041"); circle(d.x,d.y,3+d.n*.5,"#ffe3a3"); }
+  g.fillStyle = "#a8ecff"; for (const s of S.shots) g.fillRect(s.x-2,s.y-7,4,13);
+  for (const f of S.foes) drawFoe(f);
+  g.strokeStyle = "#dcc2ff"; g.lineWidth = 2.5;
+  for (const b of S.bolts) { g.beginPath(); g.moveTo(b.x1,b.y1);
+    g.lineTo((b.x1+b.x2)/2+rnd(-12,12),(b.y1+b.y2)/2+rnd(-12,12)); g.lineTo(b.x2,b.y2); g.stroke(); }
+  for (const b of S.bullets) { circle(b.x,b.y,b.r+1.5,"#ff3d6e"); circle(b.x,b.y,b.r-2,"#ffffff"); }
+  for (const f of S.fx) { g.globalAlpha = Math.min(1,f.life*3); g.fillStyle = f.col; g.fillRect(f.x-2,f.y-2,4,4); }
+  g.globalAlpha = 1;
+  if (mode !== "over" && (S.safe <= 0 || Math.floor(S.safe*12)%2 === 0)) drawShip(S.p.x,S.p.y);
+  g.restore();
+}
+function drawHud(){
+  text("体力 " + S.hp + "/" + S.maxHp, 12, 22, 15, S.hp <= 1 ? "#ff7a6b" : "#ff8fc7", "left");
+  text("コイン " + S.coins, 104, 22, 15, "#f5b041", "left");
+  text(String(S.score), 276, 22, 15, "#eef3ff", "right");
+  const b = S.boss, r = b ? Math.max(0,b.hp/b.max) : Math.min(1,S.t/WAVE_TIME);
+  g.fillStyle = "#26335a"; g.fillRect(12,44,W-24,5);
+  g.fillStyle = b ? "#ff5d8f" : "#5ad1ff"; g.fillRect(12,44,(W-24)*r,5);
+  if (mode === "play" && S.t < 1.8) {
+    text(b ? "ボス出現" : "ウェーブ " + S.wave, W/2, 250, 32);
+    if (S.wave === 1) text("ドラッグ または 矢印キーで移動（弾は自動）", W/2, 290, 14, "#b9c6e8");
+  }
+  if (mode === "play" && paused) {
+    g.fillStyle = "rgba(11,16,32,.75)"; g.fillRect(0,0,W,H);
+    text("一時停止中", W/2, 290, 30); text("タップで再開", W/2, 332, 16, "#b9c6e8");
+  }
+}
+function drawButtons(){
+  if (mode === "play" && !paused) { box(BTN_PAUSE,"#26335a",null,8);
+    g.fillStyle = "#eef3ff"; g.fillRect(331,16,4,14); g.fillRect(339,16,4,14); }
+  box(BTN_MUTE,"#26335a",null,8);
+  text("♪", BTN_MUTE.x+15, BTN_MUTE.y+16, 16, muted ? "#66759e" : "#eef3ff");
+  if (muted) { g.strokeStyle = "#ff7a6b"; g.lineWidth = 2; g.beginPath(); g.moveTo(292,32); g.lineTo(310,14); g.stroke(); }
+}
+function drawTitle(){
+  text("星くじシューター(仮)", W/2, 170, 32);
+  text("撃って稼いで、スロットで強くなる", W/2, 216, 16, "#b9c6e8");
+  ["rate","multi","bolt"].forEach((k,i) => drawTile(k, {x:66+i*80,y:262,w:68,h:78}, 36));
+  drawShip(W/2, 400);
+  if (modeTime%1.2 < .85) text("タップでスタート", W/2, 470, 22, "#ffd166");
+  text("移動：ドラッグ / 矢印キー　弾は自動", W/2, 530, 14, "#b9c6e8");
+  if (best) text("ハイスコア " + best, W/2, 580, 15);
+}
+function drawTile(k, b, size){
+  box(b, "#1d2849", SYMBOLS[k].col);
+  text(SYMBOLS[k].ch, b.x+b.w/2, b.y+b.h/2+2, size, SYMBOLS[k].col, "center", 800);
+}
+function drawSlot(){
+  text("ウェーブ " + S.wave + " クリア", W/2, 84, 26);
+  text("体力 " + S.hp + "/" + S.maxHp, W/2-20, 122, 16, "#ff8fc7", "right");
+  text("コイン " + S.coins, W/2+20, 122, 16, "#f5b041", "left");
+  const busy = spinning(), can = S.coins >= slot.cost;
+
+  let msg = "出た目がすべて手に入る", col = "#b9c6e8";
+  if (!busy) { const top = Math.max(...Object.values(reelGain()));
+    if (top === 6) { msg = "大当たり！ 3つ揃いでレベル+6"; col = "#ffd166"; }
+    else if (top === 3) { msg = "2つ揃い！ おまけでレベル+1"; col = "#9be564"; } }
+  text(msg, W/2, 172, 17, col);
+
+  slot.reels.forEach((r,i) => {
+    const b = reelBox(i), spin = r.spin > 0;
+    drawTile(spin ? KEYS[Math.floor(modeTime*18+i*3)%KEYS.length] : r.k, b, 54);
+    if (!spin) text(SYMBOLS[r.k].name, b.x+b.w/2, b.y+b.h+20, 15, SYMBOLS[r.k].col);
+  });
+  text(can ? `絵柄をタップで引き直し（コイン${slot.cost}）` : `引き直しにはコイン${slot.cost}が必要`, W/2, 366, 14, can ? "#eef3ff" : "#8593b8");
+
+  if (!busy) [...new Set(slot.reels.map(r => r.k))].forEach((k,i) =>
+    text(SYMBOLS[k].name + "：" + SYMBOLS[k].text, W/2, 392+i*19, 13, "#b9c6e8"));
+
+  box(BTN_OK, busy ? "#26335a" : "#ffd166");
+  text(busy ? "回転中" : "この目で決定", W/2, BTN_OK.y+28, 20, busy ? "#8593b8" : "#1a2140");
+
+  text("今の強化", W/2, 540, 13, "#b9c6e8");
+  KEYS.forEach((k,i) => { const x = 36+i*48;
+    text(SYMBOLS[k].ch, x, 568, 20, S.lv[k] ? SYMBOLS[k].col : "#4a5880");
+    text(String(S.lv[k]), x, 594, 14, S.lv[k] ? "#eef3ff" : "#4a5880"); });
+}
+function drawResult(){
+  g.fillStyle = "rgba(11,16,32,.8)"; g.fillRect(0,0,W,H);
+  const win = mode === "clear";
+  text(win ? "ボス撃破！" : "ゲームオーバー", W/2, 200, 34, win ? "#ffd166" : "#ff7a6b");
+  if (!win) text("到達 ウェーブ " + S.wave + "/" + LAST_WAVE, W/2, 246, 16, "#b9c6e8");
+  text("スコア " + S.score, W/2, 300, 28);
+  text(newBest ? "ハイスコア更新！" : "ハイスコア " + best, W/2, 340, 16, newBest ? "#9be564" : "#b9c6e8");
+  if (modeTime > .7) text("タップでもう一度", W/2, 420, 20, "#ffd166");
+}
+
+/* ---------- 7. ループ ---------- */
+const homeLink = document.getElementById("home");
+let last = performance.now();
+function loop(now){
+  step(Math.min(.033, Math.max(0, (now-last)/1000)));   // 処理落ちしても飛びすぎないように上限を付ける
+  last = now; draw();
+  homeLink.hidden = mode === "play" || mode === "slot" || window.self !== window.top;   // プレイ中と埋め込み時は隠す
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
