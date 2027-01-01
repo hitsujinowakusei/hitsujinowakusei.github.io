@@ -146,6 +146,8 @@ const ACH_YEN = 1000000;                  // 実績「～～円あたりを引�
 const W = 360, H = 490, R = 3.5, PIN = 1.5;   // Rは玉の半径（上皿の玉と同じ3.5）、PINは釘の半径（1.5）
 // 盤面の形：上は円、真ん中はまっすぐ、下はだ円。左側にはせまいレール（玉の通り道）がある
 const CX = 180, TOP = 226, LOW = 280, RO = 169, RI = 153, DEEP = 162;   // ROは外がわ、RIはレールの内がわの半径
+const GL = {ax: CX-RI-1, ay: LOW, bx: CX-RI-1, by: LOW+DEEP-13, fx: CX-17, fy: LOW+DEEP};   // 左の下のガイド：真ん中（LOW）から下は鉛直の直線、そのあと出口（OUT）へ少し下る床。描くのも当たりも、この点を使う
+const GR = {ax: CX+RI+1, ay: LOW, bx: CX+RI+1, by: LOW+DEEP-13, fx: CX+17, fy: LOW+DEEP};   // 右の下のガイド：左と同じく、真ん中から下は鉛直、そのあと出口へ少し下る床
 const EXIT = Math.PI*.25;                          // レールの出口の角度（左から45度）
 const LOWBOX = 414, GUARD = 312;
 const pins = [], rails = [], walls = [], pockets = [];
@@ -335,7 +337,21 @@ function fall(b, dt){                      // 釘の間を落ちる
   if ((b.y > LOW+DEEP-R-9 && Math.abs(b.x-CX) < 17) || b.y > H+10 || b.life > 25) b.dead = true;      // 一番下の穴（アウト口）
 }
 function rim(b){                           // 丸いふち：外へ出ようとしたら、内がわへ押し戻す
-  const dx = b.x-CX, open = b.y < TOP && Math.atan2(TOP-b.y, -dx) > EXIT, a = (dx < 0 && !open ? RI : RO) - R;
+  const dx = b.x-CX;
+  if (b.y >= LOW && (dx < 0 ? (b.y < GL.by || b.x < GL.fx) : (b.y < GR.by || b.x > GR.fx))) {   // 真ん中から下の直線のガイド（左右）の内がわに押し戻す
+    const G = dx < 0 ? GL : GR;
+    const [A,B] = b.y < G.by ? [[G.ax,G.ay],[G.bx,G.by]] : [[G.bx,G.by],[G.fx,G.fy]];
+    const ux = B[0]-A[0], uy = B[1]-A[1], len = Math.hypot(ux,uy);
+    let nx = -uy/len, ny = ux/len;
+    const hx = CX-(A[0]+B[0])/2, hy = 300-(A[1]+B[1])/2;   // 玉のいる内がわ（盤の中ほど）を向くように、法線の向きをそろえる
+    if (nx*hx + ny*hy < 0) { nx = -nx; ny = -ny; }
+    const d = (b.x-A[0])*nx + (b.y-A[1])*ny;
+    if (d >= R) return;
+    b.x += (R-d)*nx; b.y += (R-d)*ny;
+    const v = b.vx*nx + b.vy*ny; if (v < 0) { b.vx -= 1.3*v*nx; b.vy -= 1.3*v*ny; }
+    return;
+  }
+  const open = b.y < TOP && Math.atan2(TOP-b.y, -dx) > EXIT, a = (dx < 0 && !open ? RI : RO) - R;
   let nx, ny;
   if (b.y < TOP) { const d = Math.hypot(dx, b.y-TOP); if (d <= a) return; nx = -dx/d; ny = (TOP-b.y)/d; b.x = CX-nx*a; b.y = TOP-ny*a; }
   else if (b.y < LOW) { if (Math.abs(dx) <= a) return; nx = -Math.sign(dx); ny = 0; b.x = CX-nx*a; }
@@ -426,12 +442,14 @@ function drawMeter(){                      // 右下のメーター
   const x = 329, y = 444, v = meter/FULL; circle(g,x,y,20,"#0c0912"); g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = "#43325c"; g.beginPath(); g.arc(x,y,16,0,7); g.stroke();
   if (v > 0) { g.strokeStyle = v > .85 ? "#ff6b8f" : "#ffd34d"; g.beginPath(); g.arc(x,y,16,-Math.PI/2,-Math.PI/2+v*Math.PI*2); g.stroke(); } label(g, Math.floor(v*100)+"%", x, y+.5, 9.5, "#fff"); label(g, "扉全開", x, y-27, 9, "#ffe78a");
 }
-const RUSH_STEPS = 20;                     // ラッシュメーターの段数（右がわ）
-function drawRushMeter(){                  // 右がわの縦のメーター：もこもこラッシュの残り玉数。下が黄色、上が赤
-  const x0 = 343, w = 5, top = 345, bottom = 412, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
-  for (let i=0;i<RUSH_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(RUSH_STEPS-1), col = on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#0c0912";
-    g.fillStyle = col; g.fillRect(x0, y+.5, w, seg-1); }
-  g.strokeStyle = "#43325c"; g.lineWidth = 1; g.strokeRect(x0-.5, top-.5, w+1, bottom-top+1);
+const RUSH_STEPS = 20;                     // ラッシュゲージの段数
+function drawRushMeter(){                  // 右の枠線とガイドの間に立てたゲージ。まっすぐ縦に、枠線に当たらない上端まで。太さは隙間に合わせる。金の枠つき
+  const x0 = CX+RI+3, x1 = CX+RO+4, top = 120, bottom = LOW+DEEP-26, w = x1-x0, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
+  g.fillStyle = "#0c0912"; g.fillRect(x0, top, w, bottom-top);
+  for (let i=0;i<RUSH_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(RUSH_STEPS-1), col = on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#1f1830";   // 下が黄色、上が赤
+    g.fillStyle = col; g.fillRect(x0+1, y+.5, w-2, seg-1); }
+  g.strokeStyle = "#7a5200"; g.lineWidth = 3; g.strokeRect(x0, top, w, bottom-top);
+  g.strokeStyle = "#ffd34d"; g.lineWidth = 1.4; g.strokeRect(x0, top, w, bottom-top);
 }
 function glide(b, dt){                     // 穴に沈む（0.2秒）→ すべり台を転がる（0.6秒）→ 次の皿へ
   b.slide.t += dt;
@@ -464,7 +482,13 @@ function resize(){
   for (const [x,y,q,col,ring] of [[66,168,17,"#3d5fa8","#8fb2ff"],[318,214,13,"#8a4f9e","#e0a8ff"],[228,96,9,"#a8703d","#ffd08f"],[300,392,15,"#3d8a7a","#9df0dc"]]) {      // うしろに浮かぶ惑星
     circle(c,x,y,q,col); circle(c,x-q*.3,y-q*.3,q*.45,"#ffffff22"); c.strokeStyle = ring; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x,y,q*1.7,q*.45,-.35,0,7); c.stroke(); } c.globalAlpha = 1;
   c.strokeStyle = "#c9d3e6"; c.lineWidth = 2.4; c.lineCap = "round"; c.beginPath();                    // レールの内がわ
-  c.arc(CX,TOP,RI+1,Math.PI+EXIT,Math.PI,true); c.lineTo(CX-RI-1,LOW); c.ellipse(CX,LOW,RI+1,DEEP,0,Math.PI,Math.PI*.62,true); c.stroke(); c.restore();
+  // 左のガイドは、真ん中から下も直線にする。ふちは金（盤面のふちと同じ）
+  c.arc(CX,TOP,RI+1,Math.PI+EXIT,Math.PI,true); c.lineTo(GL.ax,GL.ay); c.lineTo(GL.bx,GL.by); c.lineTo(GL.fx,GL.fy);
+  c.strokeStyle = "#7a5200"; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = "#ffd34d"; c.lineWidth = 2.2; c.stroke();
+  // 右の枠線：下の床から、まっすぐ上がって、上の返しゴムの角度まで円にそって伸ばす（玉の動きは変えない、見た目だけ）
+  const RUB = Math.atan2(RUBBER[1]-TOP, RUBBER[0]-CX);
+  c.beginPath(); c.moveTo(GR.fx,GR.fy); c.lineTo(GR.bx,GR.by); c.lineTo(GR.ax,TOP); c.arc(CX,TOP,RI+1,0,RUB,true);
+  c.strokeStyle = "#7a5200"; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = "#ffd34d"; c.lineWidth = 2.2; c.stroke(); c.restore();
   c.strokeStyle = "#ff6b6b"; c.lineWidth = 5; c.beginPath(); c.moveTo(RUBBER[0],RUBBER[1]); c.lineTo(RUBBER[2],RUBBER[3]); c.stroke();
   c.fillStyle = "#05080f"; c.beginPath(); c.roundRect(CX-17,LOW+DEEP-13,34,13,4); c.fill(); label(c,"OUT",CX,LOW+DEEP-6,8,"#8fa0c4");
   c.beginPath(); TOWER.forEach(([x,y]) => c.lineTo(x,y)); [...TOWER].reverse().forEach(([x,y]) => c.lineTo(W-x,y)); c.closePath();      // 塔
