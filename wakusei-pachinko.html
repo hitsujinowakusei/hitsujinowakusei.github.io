@@ -24,14 +24,21 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 #top{position:absolute;left:2.5cqw;right:2.5cqw;top:2cqw;display:flex;gap:2cqw;align-items:center}
 .chip{background:#43325c;color:#edf2fc;border-radius:2.2cqw;padding:1.4cqw 2.8cqw;font-size:3.7cqw;font-weight:700;text-decoration:none}
 .chip[hidden]{display:none}
-#ctl{position:absolute;left:0;right:0;top:135cqw;bottom:0;padding:3cqw 4cqw 0;display:grid;grid-template-columns:minmax(0,1fr);gap:2cqw;align-content:start;background:#1c1527;border-top:1.2cqw solid #ffd75e;border-radius:7cqw 7cqw 0 0}
+#ctl{position:absolute;left:0;right:0;top:130.5cqw;bottom:0;padding:2.6cqw 4cqw 0;display:grid;grid-template-columns:minmax(0,1fr);gap:1.7cqw;align-content:start;background:#1c1527;border-top:1.2cqw solid #ffd75e;border-radius:7cqw 7cqw 0 0}
 .row{display:flex;gap:2cqw;align-items:stretch}
 #power{flex:1;min-width:0;accent-color:#ffd34d;margin:0}
 .row label{font-size:3.8cqw;font-weight:700;align-self:center}
-.row>button{background:#43325c;border-radius:2.4cqw;font-size:5.4cqw;width:11cqw;height:10cqw}
+.row>button{background:#43325c;border-radius:2.4cqw;font-size:5.4cqw;width:11cqw;height:8.6cqw}
 .row>#max{font-size:3.8cqw;width:14cqw}
 #betInfo{flex:1;background:#edf2fc;color:#14203d;border-radius:2.4cqw;display:grid;place-items:center;font-size:4.2cqw;font-weight:800;white-space:nowrap}
 #purse{flex:1;min-width:0;overflow:hidden;background:#16040a;border-radius:2.4cqw;padding:1.2cqw 3cqw;font-size:3.2cqw;line-height:1.25}
+#purse small{display:block;font-size:3.1cqw;white-space:nowrap}
+.row>.wide{flex:1;width:auto;height:8.6cqw;font-size:3.9cqw;white-space:nowrap}
+.row>#cash{background:#ffd75e;color:#14203d}
+#sound{display:flex;align-items:center;gap:1.5cqw;padding-right:2cqw}
+#sound button{background:none;padding:0;font-size:3.7cqw;width:12cqw}
+#volume{width:17cqw;margin:0;accent-color:#ffd34d}
+dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{background:#dfe5f2}
 #purse b{display:block;font-size:6cqw;color:#ffd34d;white-space:nowrap;font-variant-numeric:tabular-nums}
 .row>#fire{position:relative;flex:none;width:52cqw;height:15cqw;padding:0;background:#16040a;border-radius:7.5cqw;box-shadow:inset 0 0 0 .5cqw #8a6412;touch-action:none;cursor:grab;-webkit-touch-callout:none;overflow:hidden}
 #knob{position:absolute;z-index:1;left:1cqw;top:1cqw;width:20cqw;height:13cqw;border-radius:6.5cqw;background:#ffd34d;color:#14203d;display:grid;place-items:center;font-size:5.6cqw;transform:translateX(calc(var(--slide,0)*30cqw));transition:transform .15s}
@@ -52,16 +59,19 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <canvas id="board" aria-label="玉が釘に当たりながら落ちる盤面。4つの皿を全部抜けると大当たり"></canvas>
   <div id="top">
     <a class="chip" id="home" href="./">ひつじの惑星へ</a><span style="flex:1"></span>
-    <button class="chip" id="how" type="button">遊び方</button><button class="chip" id="mute" type="button">音 あり</button>
+    <button class="chip" id="how" type="button">遊び方</button><div class="chip" id="sound"><button id="mute" type="button" aria-label="音を消す・戻す"></button><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"></div>
   </div>
   <div id="ctl">
     <div class="row"><label for="power">強さ</label><input id="power" type="range" min="0" max="100" value="20"></div>
     <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
       <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
-    <div class="row"><div id="purse">所持金<b id="money"></b>最高 <span id="best"></span></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
+    <div class="row"><div id="purse">持ち玉<b id="have"></b><small>所持金 <span id="money"></span></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
+    <div class="row"><button id="lend" class="wide" type="button"></button><button id="cash" class="wide" type="button">換金する</button></div>
   </div>
 </div>
 <dialog id="help"><h2>遊び方</h2><p id="helpText"></p><form method="dialog"><button>閉じる</button></form></dialog>
+<dialog id="cashBox"><h2>換金所</h2><p id="cashText"></p><div class="two"><button class="sub" type="button" id="cashNo">やめる</button><button type="button" id="cashYes">換金する</button></div></dialog>
+<dialog id="leave"><h2>戻りますか？</h2><p id="leaveText"></p><div class="two"><button class="sub" type="button" id="leaveNo">続ける</button><button type="button" id="leaveYes">戻る</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><form method="dialog"><button>毛刈りを手伝う</button></form></dialog>
 
 <script>
@@ -72,6 +82,7 @@ const UNIT = 100;                        // 1倍のときの、1玉の値段（�
 const RATES = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
 const PAY = {gate:1, side:1, low:1, jackpot:150};   // 配当（1玉の値段の何倍か）
 const OPEN = {side:1, low:2}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
+const LEND = 50;                          // 一度に借りる玉の数
 const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
 const HOLES = [2,3,4,5], TURN = [90,60,45,36];                  // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度
@@ -129,30 +140,43 @@ function chute(d, u){                              // すべり台：d段目の�
 
 /* ---------- 3. 状態と保存 ---------- */
 const $ = id => document.getElementById(id);
-let money = START, best = START, works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0, muted = false;
+let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
+   works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
-      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; best = Math.max(START, d.best || 0, money); works = d.works || 0; rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,best,works,rate})); } catch(e){} }
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
-function fit(){ while (rate > 0 && bet() > money) rate--; }
+const busy = () => have > 0 || balls.length > 0;               // 玉が残っている間は、1玉の値段を変えられない
+function fit(){ while (!busy() && rate > 0 && bet() > money) rate--; }
+function lend(){                           // 玉を借りる：所持金を持ち玉にかえる
+  fit(); const n = Math.min(LEND, Math.floor(money/bet())); if (n < 1) return false;
+  money -= n*bet(); have += n; tone(740,0,.06,.05); tone(990,.07,.08,.05); save(); update(); return true;
+}
+function cashText(){ $("cashText").textContent = `持ち玉 ${have.toLocaleString()}玉 × ${yen(bet())} ＝ ${yen(have*bet())}。全部お金にかえますか？（ゲームの中だけのお金です）`; }
+function exchange(){                       // 換金：持ち玉を全部、所持金にもどす（1玉の値段は、借りたときと同じ）
+  money += have*bet(); have = 0; best = Math.max(best, money); [880,1100,1320,1760].forEach((f,i) => tone(f, i*.07, .12, .06)); save(); update();
+}
 function update(){
-  $("money").textContent = yen(money); $("best").textContent = yen(best);
-  $("betInfo").textContent = `1玉 ${yen(bet())}（${RATES[rate].toLocaleString()}倍）`;
-  $("down").disabled = rate === 0; $("up").disabled = $("max").disabled = rate === RATES.length-1 || UNIT*RATES[rate+1] > money;
+  $("have").textContent = have.toLocaleString()+"玉"; $("money").textContent = yen(money);
+  $("betInfo").textContent = `1玉 ${yen(bet())}（${RATES[rate].toLocaleString()}倍）`; $("betInfo").title = busy() ? "換金すると変えられます" : "";
+  $("lend").textContent = `玉を借りる（${Math.max(1, Math.min(LEND, Math.floor(money/bet())))}玉）`; $("lend").disabled = money < bet(); $("cash").disabled = have === 0;
+  $("down").disabled = busy() || rate === 0; $("up").disabled = $("max").disabled = busy() || rate === RATES.length-1 || UNIT*RATES[rate+1] > money;
   const f = $("fire"); f.className = lock ? "lock" : firing ? "hold" : ""; f.setAttribute("aria-pressed", lock);
   $("knob").textContent = lock ? "止める" : "打つ";
   $("fireText").textContent = lock ? "打ちっぱなし中\nタップで停止" : firing ? "右へスライドで\n打ちっぱなし →" : "長押しで打つ\n右へで固定 →";
-  $("money").style.fontSize = Math.min(6, 56/$("money").textContent.length) + "cqw";       // けた数が増えたら、字を小さくする
+  if ($("cashBox").open) cashText();
+  $("betInfo").style.fontSize = Math.min(4.2, 62/$("betInfo").textContent.length) + "cqw";
+  $("have").style.fontSize = Math.min(6, 48/$("have").textContent.length) + "cqw";       // けた数が増えたら、字を小さくする
 }
 function gain(b, mult, x, y){
-  const n = b.stake * mult; money += n; best = Math.max(best, money);
-  pops.push({x, y, t:1, s:"+"+yen(n), big:mult >= 20}); save(); update();
+  have += mult;
+  pops.push({x, y, t:1, s:"+"+mult+"玉", big:mult >= 20}); save(); update();
 }
 
 /* ---------- 4. 動き ---------- */
 function shoot(power){                     // レールの下から打ち出す。強さは毎回わずかにばらつく
-  balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v:(225 + power*2.1) * (1 + (Math.random()-.5)*.06), vx:0, vy:0, stake:bet(), dish:-1, life:0});
+  balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v:(225 + power*2.1) * (1 + (Math.random()-.5)*.06), vx:0, vy:0, dish:-1, life:0});
 }
 function ride(b, dt){                      // レールの中：まっすぐ上がり、円にそって右上へ飛び出す
   const r = (RI+RO)/2, up = LOW+40-TOP; b.rail += 620*dt;
@@ -174,14 +198,14 @@ function step(dt){                         // dt秒だけ進める
   mills.forEach(m => spin(m, dt)); moveDoor(dt);
   wait -= dt;
   if ((firing || queued) && wait <= 0) {            // queuedは、短く押しても必ず1玉は打つための印
-    wait = INTERVAL; queued = false; fit();
-    if (bet() <= money) { money -= bet(); shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }
-    else stop();
+    wait = INTERVAL; queued = false;
+    if (have > 0 || lend()) { have--; shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
+    else if (!balls.length) stop();
     update();
   }
   for (const b of balls) { b.life += dt; b.rail >= 0 ? ride(b, dt) : b.dish < 0 ? fall(b, dt) : b.slide ? glide(b, dt) : roll(b, dt); }
-  balls = balls.filter(b => !b.dead);
-  if (!firing && !balls.length && money < UNIT && !$("over").open) broke();
+  const n = balls.length; balls = balls.filter(b => !b.dead); if (n && !balls.length) { fit(); update(); }
+  if (!firing && !busy() && money < UNIT && !$("over").open) broke();
 }
 function fall(b, dt){                      // 釘の間を落ちる
   b.vy += GRAVITY*dt; b.x += b.vx*dt; b.y += b.vy*dt;
@@ -328,11 +352,21 @@ function draw(dt){
 }
 
 /* ---------- 6. 音とボタン ---------- */
-let ac = null;
-function wake(){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch(e){} }
+let ac = null, master = null, volume = 50, before = 50;
+try { const v = JSON.parse(localStorage.getItem("wakusei-volume")); if (Number.isFinite(v)) volume = Math.max(0, Math.min(100, v)); } catch(e){}
+function wake(){ try {
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain();
+    const limit = ac.createDynamicsCompressor(); limit.threshold.value = -6; limit.ratio.value = 20; limit.attack.value = .002; limit.release.value = .1;      // 大きくしても音が割れないように、頭をおさえる
+    const out = ac.createGain(); out.gain.value = .62; master.connect(limit).connect(out).connect(ac.destination); setVolume(volume); }
+  if (ac.state === "suspended") ac.resume(); } catch(e){} }
+function setVolume(v){                     // 0で無音、50でふつう、100で最大（ふつうの5倍）
+  volume = v; if (v > 0) before = v; $("volume").value = v; $("mute").textContent = v > 0 ? "音 "+v : "音なし";
+  if (master) master.gain.value = v <= 50 ? (v/50)**1.5*1.6 : 1.6*5**((v-50)/50);
+  try { localStorage.setItem("wakusei-volume", v); } catch(e){}
+}
 function tone(f, at, len, vol, type = "triangle"){
-  if (muted || !ac || document.hidden) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime+at;
-  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.0001,t+len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t+len);
+  if (!volume || !ac || document.hidden) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime+at;
+  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.0001,t+len); o.connect(v).connect(master); o.start(t); o.stop(t+len);
 }
 const change = d => { rate = Math.max(0, Math.min(RATES.length-1, rate+d)); fit(); save(); update(); };
 $("down").onclick = () => change(-1); $("up").onclick = () => change(1); $("max").onclick = () => change(RATES.length);
@@ -357,9 +391,24 @@ fire.onkeydown = e => {                    // キーボード：スペースは�
   if (e.key === "Enter" || lock) { if (lock) stop(); else { queued = true; setLock(true); } } else press();
 };
 fire.onkeyup = e => { if (e.key === " ") { e.preventDefault(); if (!lock) stop(); } };
-$("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "音 なし" : "音 あり"; };
+$("mute").onclick = () => { wake(); setVolume(volume ? 0 : before); tone(660,0,.15,.07); };
+$("volume").oninput = () => { wake(); setVolume(Number($("volume").value)); };
+$("volume").onchange = () => tone(660,0,.15,.07);              // 離したときに、今の大きさで鳴らす
+setVolume(volume);
+// 換金所
+$("lend").onclick = () => { wake(); lend(); };
+$("cash").onclick = () => { wake(); stop(); cashText(); $("cashBox").showModal(); };
+$("cashNo").onclick = () => $("cashBox").close(); $("cashYes").onclick = () => { exchange(); $("cashBox").close(); };
+// 戻る前の確認。スマホの「戻る」操作でも出す
+function askLeave(){ stop(); $("leaveText").textContent = have ? `持ち玉${have.toLocaleString()}玉は、このまま取っておきます。次に来たときに続きから遊べます。` : "所持金は保存されています。"; if (!$("leave").open) $("leave").showModal(); }
+const guard = () => { if (window.self === window.top && !(history.state && history.state.guard)) history.pushState({guard:1}, ""); };
+$("home").onclick = e => { e.preventDefault(); askLeave(); };
+$("leaveNo").onclick = () => $("leave").close(); $("leave").addEventListener("close", guard);
+$("leaveYes").onclick = () => { save(); location.replace($("home").href); };
+addEventListener("popstate", () => { if (!(history.state && history.state.guard)) askLeave(); });
+addEventListener("pointerdown", guard, {once:true});
 $("how").onclick = () => { stop(); $("help").showModal(); };
-$("helpText").textContent = `「打つ」を長押ししている間、玉が続けて飛び出します。押したまま右へスライドして離すと、打ちっぱなしになります。打ちっぱなしの間は、別のタブを見ていても続きます（スマホは止まることがあります）。もう一度さわると止まります。「強さ」で飛ぶ距離が変わります。まず「1」か「2」の穴を狙いましょう。入ると1倍もらえて、真ん中の扉が開きます。「1」は${OPEN.side}秒、「2」は${OPEN.low}秒で、続けて入ると長くなります。開いている間に玉が扉へ入ると、皿の上を回ります。金色の穴に落ちると次の皿へ。穴は上から2個、3個、4個、5個と増えます。2段目を抜けると${PASS[1]}倍、3段目で${PASS[2]}倍、4段全部抜けると大当たりで${PAY.jackpot}倍。ゲームの中だけのお金です。`;
+$("helpText").textContent = `「打つ」を長押ししている間、玉が続けて飛び出します。押したまま右へスライドして離すと、打ちっぱなしになります。打ちっぱなしの間は、別のタブを見ていても続きます（スマホは止まることがあります）。もう一度さわると止まります。「強さ」で飛ぶ距離が変わります。まず「1」か「2」の穴を狙いましょう。入ると1玉もらえて、真ん中の扉が開きます。「1」は${OPEN.side}秒、「2」は${OPEN.low}秒で、続けて入ると長くなります。開いている間に玉が扉へ入ると、皿の上を回ります。金色の穴に落ちると次の皿へ。穴は上から2個、3個、4個、5個と増えます。2段目を抜けると${PASS[1]}玉、3段目で${PASS[2]}玉、4段全部抜けると大当たりで${PAY.jackpot}玉。「持ち玉」がなくなると、所持金から自動で50玉借ります。「換金する」で持ち玉をお金に戻せます。1玉の値段（倍率）は、換金して玉がなくなると変えられます。お金はゲームの中だけのものです。`;
 $("over").addEventListener("close", () => { money += WORK; works++; save(); update(); });
 addEventListener("resize", resize);
 addEventListener("blur", () => { if (!lock) stop(); });      // 固定中は、別のタブや窓を見ていても続ける
