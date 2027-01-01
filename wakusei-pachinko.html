@@ -24,24 +24,24 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 #top{position:absolute;left:2.5cqw;right:2.5cqw;top:2cqw;display:flex;gap:2cqw;align-items:center}
 .chip{background:#43325c;color:#edf2fc;border-radius:2.2cqw;padding:1.4cqw 2.8cqw;font-size:3.7cqw;font-weight:700;text-decoration:none}
 .chip[hidden]{display:none}
-#ctl{position:absolute;left:0;right:0;top:130.5cqw;bottom:0;padding:2.6cqw 4cqw 0;display:grid;grid-template-columns:minmax(0,1fr);gap:1.7cqw;align-content:start;background:#1c1527;border-top:1.2cqw solid #ffd75e;border-radius:7cqw 7cqw 0 0}
+#ctl{position:absolute;left:0;right:0;top:130cqw;bottom:0;padding:2.2cqw 4cqw 0;display:grid;grid-template-columns:minmax(0,1fr);gap:1.5cqw;align-content:start;background:#1c1527;border-top:1.2cqw solid #ffd75e;border-radius:7cqw 7cqw 0 0}
 .row{display:flex;gap:2cqw;align-items:stretch}
-#power{flex:1;min-width:0;accent-color:#ffd34d;margin:0}
-.row label{font-size:3.8cqw;font-weight:700;align-self:center}
-.row>button{background:#43325c;border-radius:2.4cqw;font-size:5.4cqw;width:11cqw;height:8.6cqw}
+#power{height:4.6cqw;flex:1;min-width:0;accent-color:#ffd34d;margin:0}
+.row label{line-height:1.2;font-size:3.8cqw;font-weight:700;align-self:center}
+.row>button{background:#43325c;border-radius:2.4cqw;font-size:5.4cqw;width:11cqw;height:8.2cqw}
 .row>#max{font-size:3.8cqw;width:14cqw}
 #betInfo{flex:1;background:#edf2fc;color:#14203d;border-radius:2.4cqw;display:grid;place-items:center;font-size:4.2cqw;font-weight:800;white-space:nowrap}
-#purse{flex:1;min-width:0;overflow:hidden;background:#16040a;border-radius:2.4cqw;padding:1.2cqw 3cqw;font-size:3.2cqw;line-height:1.25}
+#purse{flex:1;min-width:0;overflow:hidden;background:#16040a;border-radius:2.4cqw;height:16.6cqw;padding:1cqw 3cqw;font-size:3cqw;line-height:1.25}
 #purse small{display:block;font-size:3.1cqw;white-space:nowrap}
-.row>.wide{flex:1;width:auto;height:8.6cqw;font-size:3.9cqw;white-space:nowrap}
+.row>.wide{flex:1;width:auto;height:8.2cqw;font-size:3.9cqw;white-space:nowrap}
 .row>#cash{background:#ffd75e;color:#14203d}
 #sound{display:flex;align-items:center;gap:1.5cqw;padding-right:2cqw}
 #sound button{background:none;padding:0;font-size:3.7cqw;width:12cqw}
 #volume{width:17cqw;margin:0;accent-color:#ffd34d}
 dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{background:#dfe5f2}
-#purse b{display:block;font-size:6cqw;color:#ffd34d;white-space:nowrap;font-variant-numeric:tabular-nums}
-.row>#fire{position:relative;flex:none;width:52cqw;height:15cqw;padding:0;background:#16040a;border-radius:7.5cqw;box-shadow:inset 0 0 0 .5cqw #8a6412;touch-action:none;cursor:grab;-webkit-touch-callout:none;overflow:hidden}
-#knob{position:absolute;z-index:1;left:1cqw;top:1cqw;width:20cqw;height:13cqw;border-radius:6.5cqw;background:#ffd34d;color:#14203d;display:grid;place-items:center;font-size:5.6cqw;transform:translateX(calc(var(--slide,0)*30cqw));transition:transform .15s}
+#purse b{display:block;font-size:5.6cqw;line-height:1.2;color:#ffd34d;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row>#fire{position:relative;flex:none;width:52cqw;height:16.6cqw;padding:0;background:#16040a;border-radius:8.3cqw;box-shadow:inset 0 0 0 .5cqw #8a6412;touch-action:none;cursor:grab;-webkit-touch-callout:none;overflow:hidden}
+#knob{position:absolute;z-index:1;left:1cqw;top:1cqw;width:20cqw;height:14.6cqw;border-radius:7.3cqw;background:#ffd34d;color:#14203d;display:grid;place-items:center;font-size:5.6cqw;transform:translateX(calc(var(--slide,0)*30cqw));transition:transform .15s}
 #fire.hold{cursor:grabbing}
 #fire.hold #knob{transition:none;background:#fff27a}
 #fireText{position:absolute;left:21.5cqw;right:2cqw;top:0;bottom:0;display:grid;place-content:center;text-align:center;font-size:3.5cqw;line-height:1.45;white-space:pre-line}
@@ -167,7 +167,7 @@ function update(){
   $("fireText").textContent = lock ? "打ちっぱなし中\nタップで停止" : firing ? "右へスライドで\n打ちっぱなし →" : "長押しで打つ\n右へで固定 →";
   if ($("cashBox").open) cashText();
   $("betInfo").style.fontSize = Math.min(4.2, 62/$("betInfo").textContent.length) + "cqw";
-  $("have").style.fontSize = Math.min(6, 48/$("have").textContent.length) + "cqw";       // けた数が増えたら、字を小さくする
+  $("have").style.fontSize = Math.min(5.6, 48/$("have").textContent.length) + "cqw";       // けた数が増えたら、字を小さくする
 }
 function gain(b, mult, x, y){
   have += mult;
