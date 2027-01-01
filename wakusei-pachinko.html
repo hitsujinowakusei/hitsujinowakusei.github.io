@@ -509,7 +509,7 @@ function draw(dt){
       const near = [...SRC].sort((p,q) => Math.hypot(p[0]-x,p[1]-y) - Math.hypot(q[0]-x,q[1]-y)).slice(0,3);
       for (const [sx,sy] of near) {
         const dx = x-sx, dy = y-sy, len = Math.hypot(dx,dy) || 1, nx = -dy/len, ny = dx/len;
-        const sw = 5, ew = .9, a = spotAmt*.7;
+        const sw = 9, ew = 2.2, a = spotAmt*.7;   // 始点は太く、玉に向かって細く
         const beam = g.createLinearGradient(sx,sy,x,y); beam.addColorStop(0,`rgba(255,250,220,${a*.5})`); beam.addColorStop(1,`rgba(255,255,240,${a})`);
         g.fillStyle = beam; g.beginPath(); g.moveTo(sx+nx*sw, sy+ny*sw); g.lineTo(x+nx*ew, y+ny*ew); g.lineTo(x-nx*ew, y-ny*ew); g.lineTo(sx-nx*sw, sy-ny*sw); g.closePath(); g.fill();
       }
