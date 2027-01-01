@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>惑星パチンコ（仮）</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="惑星パチンコ（仮）">
+<meta property="og:description" content="玉を打ち出して、3つの惑星を抜けたら大当たり。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hitsujinowakusei.com/wakusei-pachinko">
+<meta property="og:image" content="https://hitsujinowakusei.com/icon-512.png">
+<meta name="twitter:card" content="summary">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#070d1c;overflow:hidden}
+body{font-family:"Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif;color:#edf2fc;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;font-weight:800;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+#app{position:relative;margin:auto;height:100%;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);container-type:inline-size;background:#0e1a33}
+#board{display:block;width:100cqw;height:136cqw}
+#top{position:absolute;left:2.5cqw;right:2.5cqw;top:2cqw;display:flex;gap:2cqw;align-items:center}
+.chip{background:#26385f;color:#edf2fc;border-radius:2.2cqw;padding:1.4cqw 2.8cqw;font-size:3.7cqw;font-weight:700;text-decoration:none}
+.chip[hidden]{display:none}
+#ctl{position:absolute;left:3cqw;right:3cqw;top:137cqw;display:grid;gap:2cqw}
+.row{display:flex;gap:2cqw;align-items:stretch}
+#power{flex:1;min-width:0;accent-color:#ffd34d;margin:0}
+.row label{font-size:3.8cqw;font-weight:700;align-self:center}
+.row>button{background:#26385f;border-radius:2.4cqw;font-size:5.4cqw;width:11cqw;height:10cqw}
+.row>#max{font-size:3.8cqw;width:14cqw}
+#betInfo{flex:1;background:#edf2fc;color:#14203d;border-radius:2.4cqw;display:grid;place-items:center;font-size:4.2cqw;font-weight:800;white-space:nowrap}
+#purse{flex:1;background:#070d1c;border-radius:2.4cqw;padding:1.2cqw 3cqw;font-size:3.2cqw;line-height:1.25}
+#purse b{display:block;font-size:6cqw;color:#ffd34d;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row>#fire{width:38cqw;height:auto;background:#ffd34d;color:#14203d;font-size:7cqw}
+.row>#fire.on{background:#ff6b6b}
+dialog{border:0;border-radius:16px;padding:20px 22px;width:min(320px,90vw);color:#14203d}
+dialog::backdrop{background:rgba(5,9,20,.7)}
+dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:8px 0;font-size:15px;line-height:1.7}
+dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;background:#ffd34d;font-size:17px}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="board" aria-label="玉が釘に当たりながら落ちる盤面。3つの惑星を全部抜けると大当たり"></canvas>
+  <div id="top">
+    <a class="chip" id="home" href="./">ひつじの惑星へ</a><span style="flex:1"></span>
+    <button class="chip" id="how" type="button">遊び方</button><button class="chip" id="mute" type="button">音 あり</button>
+  </div>
+  <div id="ctl">
+    <div class="row"><label for="power">強さ</label><input id="power" type="range" min="0" max="100" value="30"></div>
+    <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
+      <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
+    <div class="row"><div id="purse">所持金<b id="money"></b>最高 <span id="best"></span></div><button id="fire" type="button">打つ</button></div>
+  </div>
+</div>
+<dialog id="help"><h2>遊び方</h2><p id="helpText"></p><form method="dialog"><button>閉じる</button></form></dialog>
+<dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><form method="dialog"><button>毛刈りを手伝う</button></form></dialog>
+
+<script>
+"use strict";
+/* ---------- 1. 設定：ここの数字で遊び心地が変わる ---------- */
+const START = 10000, WORK = 3000;        // 最初の所持金と、手伝いでもらえる金額（円）
+const UNIT = 100;                        // 1倍のときの、1玉の値段（円）
+const RATES = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
+const PAY = {gate:1, side:1, low:1, jackpot:50};   // 配当（1玉の値段の何倍か）
+const INTERVAL = .42;                    // 打ち出す間隔（秒）
+const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
+const HOLES = 3;                         // 惑星の穴の数。当たりはそのうち1つ
+
+/* ---------- 2. 盤面 ---------- */
+const W = 360, H = 490, R = 6.5, PIN = 2.3;        // Rは玉の半径、PINは釘の半径
+const pins = [], walls = [], pockets = [];
+const DISH = {r:36, ring:21, hole:7.5, y:[302,376,450], win:[1,2,1]};     // win=当たり穴の番号
+for (let j=0;j<6;j++) for (let x=18+(j%2)*14; x<W-10; x+=28) {              // 上の釘
+  const y = 112 + j*22;
+  if (Math.abs(x-180) < 13 && j > 3) continue;
+  pins.push([x,y]);
+}
+pins.push([163,243],[197,243]);                                             // 入口の両わきの釘
+for (let j=0;j<8;j++) for (const x0 of [18,46,74,102]) {                    // 左右の通り道の釘
+  const y = 272 + j*26, x = x0 + (j%2)*14;
+  if (x > 120) continue;
+  for (const px of [x, W-x]) if (!(y > 352 && y < 392 && Math.abs(Math.min(px,W-px)-78) < 25) && !(y > 430 && Math.abs(Math.min(px,W-px)-36) < 24)) pins.push([px,y]);
+}
+walls.push([166,254,134,276],[194,254,226,276],[134,276,134,H+20],[226,276,226,H+20]);   // 惑星をかこむ壁
+pockets.push({x:180,y:256,w:11,type:"gate"},
+  {x:78,y:384,w:8,type:"side"},{x:W-78,y:384,w:8,type:"side"},{x:36,y:462,w:8,type:"low"},{x:W-36,y:462,w:8,type:"low"});
+const holeAt = (d,i) => { const a = Math.PI/2 + i*2*Math.PI/HOLES + d*.5; return [Math.cos(a)*DISH.ring, Math.sin(a)*DISH.ring]; };
+
+/* ---------- 3. 状態と保存 ---------- */
+const $ = id => document.getElementById(id);
+let money = START, best = START, works = 0, rate = 0, balls = [], pops = [], firing = false, wait = 0, flash = 0, note3 = "", noteT = 0, muted = false;
+try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; best = Math.max(START, d.best || 0, money); works = d.works || 0; rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,best,works,rate})); } catch(e){} }
+const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
+const bet = () => UNIT * RATES[rate];
+function fit(){ while (rate > 0 && bet() > money) rate--; }
+function update(){
+  $("money").textContent = yen(money); $("best").textContent = yen(best);
+  $("betInfo").textContent = `1玉 ${yen(bet())}（${RATES[rate].toLocaleString()}倍）`;
+  $("down").disabled = rate === 0; $("up").disabled = $("max").disabled = rate === RATES.length-1 || UNIT*RATES[rate+1] > money;
+  $("fire").textContent = firing ? "止める" : "打つ"; $("fire").className = firing ? "on" : "";
+}
+function gain(b, mult, x, y){
+  const n = b.stake * mult; money += n; best = Math.max(best, money);
+  pops.push({x, y, t:1, s:"+"+yen(n), big:mult >= 20}); save(); update();
+}
+
+/* ---------- 4. 動き ---------- */
+function shoot(power){                     // 左上から右へ打ち出す。毎回わずかにばらつく
+  balls.push({x:12, y:62, vx:(60 + power*7.6) * (1 + (Math.random()-.5)*.07), vy:-90 + (Math.random()-.5)*20, stake:bet(), dish:-1, life:0});
+}
+function step(dt){                         // dt秒だけ進める
+  if (firing && (wait -= dt) <= 0) {
+    wait = INTERVAL; fit();
+    if (bet() <= money) { money -= bet(); shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }
+    else firing = false;
+    update();
+  }
+  for (const b of balls) { b.life += dt; b.dish < 0 ? fall(b, dt) : roll(b, dt); }
+  balls = balls.filter(b => !b.dead);
+  if (!firing && !balls.length && money < UNIT && !$("over").open) broke();
+}
+function fall(b, dt){                      // 釘の間を落ちる
+  b.vy += GRAVITY*dt; b.x += b.vx*dt; b.y += b.vy*dt;
+  if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx)*BOUNCE; } else if (b.x > W-R) { b.x = W-R; b.vx = -Math.abs(b.vx)*BOUNCE; }
+  if (b.y < 44+R) { b.y = 44+R; b.vy = Math.abs(b.vy)*BOUNCE; }
+  for (const p of pins) if (Math.abs(p[1]-b.y) < R+PIN) hitPoint(b, p[0], p[1], R+PIN);
+  for (const w of walls) {                 // 壁：線の上で一番近い点とぶつける
+    const dx = w[2]-w[0], dy = w[3]-w[1], t = Math.max(0, Math.min(1, ((b.x-w[0])*dx + (b.y-w[1])*dy)/(dx*dx+dy*dy)));
+    hitPoint(b, w[0]+dx*t, w[1]+dy*t, R);
+  }
+  for (const p of pockets) if (b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5) {
+    gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
+    if (p.type === "gate") enter(b, 0); else b.dead = true;
+    return;
+  }
+  if (b.y > H+10 || b.life > 20) b.dead = true;
+}
+function hitPoint(b, x, y, r){             // 点にぶつかったら、外向きにはね返す
+  const dx = b.x-x, dy = b.y-y, d = Math.hypot(dx,dy);
+  if (d >= r || d === 0) return;
+  const nx = dx/d, ny = dy/d, v = b.vx*nx + b.vy*ny;
+  b.x = x+nx*r; b.y = y+ny*r;
+  if (v < 0) { b.vx -= (1+BOUNCE)*v*nx; b.vy -= (1+BOUNCE)*v*ny; b.vx += (Math.random()-.5)*14; }
+}
+function enter(b, d){                      // 惑星に入る。ふちから勢いよく回り始める
+  const a = Math.random()*2*Math.PI, v = (150 + Math.random()*70) * (Math.random() < .5 ? -1 : 1);
+  b.dish = d; b.life = 0; b.x = Math.cos(a)*32; b.y = Math.sin(a)*32; b.vx = -Math.sin(a)*v; b.vy = Math.cos(a)*v;
+  if (d === 2) { note3 = "最後の惑星！"; noteT = 2; [0,.12,.24].forEach(t => tone(392,t,.1,.06)); }
+}
+function roll(b, dt){                      // 惑星の上：くぼんだ輪に引かれながら、まさつで遅くなる
+  const r = Math.hypot(b.x,b.y) || 1, pull = -90*(r-DISH.ring) - (b.vx*b.vx+b.vy*b.vy)/r;
+  b.vx += (pull*b.x/r - .55*b.vx)*dt; b.vy += (pull*b.y/r - .55*b.vy)*dt;
+  const vr = (b.vx*b.x + b.vy*b.y)/r; b.vx -= vr*b.x/r*3*dt; b.vy -= vr*b.y/r*3*dt;
+  b.x += b.vx*dt; b.y += b.vy*dt;
+  const v = Math.hypot(b.vx,b.vy);
+  if (v < 14) { b.vx *= 1.05; b.vy *= 1.05; }                       // 止まりきる前に少し押す
+  for (let i=0;i<HOLES;i++) { const [hx,hy] = holeAt(b.dish,i);
+    if (v < 62 && Math.hypot(b.x-hx,b.y-hy) < DISH.hole-2) return drop(b, i === DISH.win[b.dish]); }
+  if (b.life > 15) b.dead = true;
+}
+function drop(b, win){
+  if (!win) { if (b.dish === 2) { note3 = "おしい！"; noteT = 1.4; } b.dead = true; tone(180,0,.16,.06); return; }
+  if (b.dish < 2) { tone(700+b.dish*200,0,.15,.08); enter(b, b.dish+1); return; }
+  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; gain(b, PAY.jackpot, 180, DISH.y[2]-20);
+  [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
+}
+function broke(){ $("overText").textContent = `残りは${yen(money)}。ひつじの毛刈りを手伝うと、${yen(WORK)}もらえます。（これまで${works}回）`; $("over").showModal(); }
+
+/* ---------- 5. 描く：動かない物は最初に1回だけ描いておく ---------- */
+const cv = $("board"), g = cv.getContext("2d"), back = document.createElement("canvas");
+let k = 1;
+function circle(c,x,y,r,col){ c.fillStyle = col; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
+function label(c,s,x,y,size,col){ c.font = `800 ${size}px "Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(s,x,y); }
+function resize(){
+  const d = Math.min(devicePixelRatio || 1, 3); k = cv.clientWidth*d/W;
+  cv.width = back.width = Math.round(W*k); cv.height = back.height = Math.round(H*k);
+  const c = back.getContext("2d"); c.setTransform(k,0,0,k,0,0);
+  c.fillStyle = "#14234a"; c.fillRect(0,0,W,H);
+  let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
+  for (let i=0;i<70;i++) { c.globalAlpha = .2+rnd()*.5; circle(c, rnd()*W, rnd()*H, .5+rnd(), "#fff"); } c.globalAlpha = 1;
+  c.fillStyle = "#0a1329"; c.beginPath(); c.moveTo(166,254); c.lineTo(134,276); c.lineTo(134,H); c.lineTo(226,H); c.lineTo(226,276); c.lineTo(194,254); c.fill();
+  c.strokeStyle = "#ffd34d"; c.lineWidth = 3; c.lineJoin = c.lineCap = "round";
+  for (const [s,t] of [[166,134],[194,226]]) { c.beginPath(); c.moveTo(s,254); c.lineTo(t,276); c.lineTo(t,H); c.stroke(); }
+  DISH.y.forEach((y,d) => {                                        // 3つの惑星
+    circle(c,180,y,DISH.r,["#3ecf78","#4da3ff","#c583ff"][d]); circle(c,180,y,DISH.ring+9,"rgba(0,0,0,.16)"); circle(c,180,y,DISH.ring-9,["#3ecf78","#4da3ff","#c583ff"][d]);
+    for (let i=0;i<HOLES;i++) { const [x,z] = holeAt(d,i), win = i === DISH.win[d];
+      if (win) circle(c,180+x,y+z,DISH.hole+2.6,"#ffd34d"); circle(c,180+x,y+z,DISH.hole,win ? "#7a5200" : "#0a1329"); }
+  });
+  for (const p of pockets) {                                       // 入賞口
+    c.fillStyle = p.type === "gate" ? "#ffd34d" : "#ff8fc7"; c.fillRect(p.x-p.w-2,p.y-3,3,12); c.fillRect(p.x+p.w-1,p.y-3,3,12); c.fillRect(p.x-p.w-2,p.y+7,p.w*2+4,3);
+    if (p.type !== "gate") label(c, PAY[p.type]+"倍", p.x, p.y+19, 11, "#ffc4e1");
+  }
+  for (const [x,y] of pins) { circle(c,x,y,PIN,"#d5deef"); circle(c,x-.6,y-.6,.9,"#fff"); }
+  update();
+}
+function ball(x, y){
+  circle(g, x, y, R, "#8f9bb3"); circle(g, x-.6, y-.6, R-1, "#d3dbe8"); circle(g, x-2, y-2.2, 2, "#fff");
+}
+function draw(dt){
+  g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
+  for (const b of balls) b.dish < 0 ? ball(b.x,b.y) : ball(180+b.x, DISH.y[b.dish]+b.y);
+  for (const p of pops) { p.t -= dt; label(g, p.s, Math.max(40,Math.min(W-40,p.x)), p.y-(1-p.t)*24, p.big ? 20 : 12, "#ffe78a"); } pops = pops.filter(p => p.t > 0);
+  if (flash > 0) { flash -= dt; g.globalAlpha = .25+.25*Math.sin(flash*12); g.fillStyle = "#ffd34d"; g.fillRect(0,0,W,H); g.globalAlpha = 1; }
+  if (noteT > 0) { noteT -= dt; const big = note3 === "大当たり！"; g.fillStyle = big ? "#ffd34d" : "#edf2fc"; const w = big ? 220 : 150, h = big ? 54 : 34; g.beginPath(); g.roundRect(180-w/2, 78-h/2, w, h, 12); g.fill(); label(g, note3, 180, 79, big ? 34 : 19, "#14203d"); }
+}
+
+/* ---------- 6. 音とボタン ---------- */
+let ac = null;
+function wake(){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch(e){} }
+function tone(f, at, len, vol, type = "triangle"){
+  if (muted || !ac) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime+at;
+  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.0001,t+len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t+len);
+}
+const change = d => { rate = Math.max(0, Math.min(RATES.length-1, rate+d)); fit(); save(); update(); };
+$("down").onclick = () => change(-1); $("up").onclick = () => change(1); $("max").onclick = () => change(RATES.length);
+$("fire").onclick = () => { wake(); firing = !firing; wait = 0; update(); };
+$("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "音 なし" : "音 あり"; };
+$("how").onclick = () => { firing = false; update(); $("help").showModal(); };
+$("helpText").textContent = `「打つ」を押すと、玉が続けて飛び出します。もう一度押すと止まります。「強さ」で飛ぶ距離を変え、真ん中の黄色い入口（${PAY.gate}倍）を狙いましょう。入ると惑星の上を回り、金色の穴に落ちると次の惑星へ進みます。3つ全部抜けると大当たりで${PAY.jackpot}倍。ゲームの中だけのお金です。`;
+$("over").addEventListener("close", () => { money += WORK; works++; save(); update(); });
+addEventListener("resize", resize);
+addEventListener("blur", () => { firing = false; update(); });
+$("home").hidden = window.self !== window.top;
+
+let last = performance.now(), rest = 0;
+const DT = 1/240;                          // 細かく刻むと、釘をすり抜けない
+function loop(now){
+  const dt = Math.min(.05, Math.max(0,(now-last)/1000)); last = now; rest += dt;
+  while (rest >= DT) { step(DT); rest -= DT; }
+  draw(dt); requestAnimationFrame(loop);
+}
+fit(); resize(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
