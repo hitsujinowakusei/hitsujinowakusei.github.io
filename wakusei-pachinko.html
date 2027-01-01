@@ -110,7 +110,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="help"><h2>遊び方</h2><div id="helpText"></div><form method="dialog"><button>閉じる</button></form></dialog>
 <dialog id="cashBox" class="sheet"><h2>お金に戻す</h2><p id="cashText"></p>
   <button type="button" id="cashYes"></button><button class="sub" type="button" id="cashHalf"></button><button class="sub" type="button" id="cashNo">閉じる</button></dialog>
-<dialog id="soundBox"><h2>音の設定</h2><p>音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="63" aria-label="音量"><p>BGM <b id="bgmText"></b></p><input id="bgmVolume" type="range" min="0" max="100" value="30" aria-label="BGMの音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
+<dialog id="soundBox"><h2>音の設定</h2><p>音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"><p>BGM <b id="bgmText"></b></p><input id="bgmVolume" type="range" min="0" max="100" value="50" aria-label="BGMの音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
 <dialog id="leave" class="sheet"><h2>退店しますか？</h2><p id="leaveText"></p>
   <div class="two"><button class="sub" type="button" id="leaveNo">キャンセル</button><button type="button" id="leaveYes">メニューに戻る</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
@@ -582,7 +582,7 @@ stage.onpointermove = e => { if (!job.down) return; const [x,y] = spot(e); shear
 stage.onpointerup = stage.onpointercancel = () => { job.down = false; };
 
 /* ---------- 7. 音とボタン ---------- */
-let ac = null, master = null, volume = 63, before = 63;   // 標準は1.5倍（150%）
+let ac = null, master = null, volume = 50, before = 50;   // 標準は50（ふつう）
 try { const v = JSON.parse(localStorage.getItem("wakusei-volume")); if (Number.isFinite(v)) volume = Math.max(0, Math.min(100, v)); } catch(e){}
 function wake(){ try {
   if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain();
@@ -622,7 +622,7 @@ for (const s of Object.values(SONGS)) {      // 文字の楽譜を、音の番�
   s.notes = w.map((n,i) => { if (n === "-" || n === ".") return null; let len = 1; while (w[i+len] === "-") len++; return {n:semi(n)+12*(Number(n.slice(-1))+1), len}; });
   s.chords = s.chord.split(" ").map(c => { const b = semi(c); return [b, b+(c.endsWith("m") ? 3 : 4), b+7]; });
 }
-const bgm = {vol:30, out:null, pulse:null, noise:null, song:null, step:0, at:0, rest:0};
+const bgm = {vol:50, out:null, pulse:null, noise:null, song:null, step:0, at:0, rest:0};
 try { const v = JSON.parse(localStorage.getItem("wakusei-bgm")); if (Number.isFinite(v)) bgm.vol = Math.max(0, Math.min(100, v)); } catch(e){}
 function bgmReady(){                       // 音の材料を用意する
   bgm.out = ac.createGain(); bgm.out.gain.value = 0; bgm.out.connect(master);
