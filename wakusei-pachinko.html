@@ -277,7 +277,14 @@ function ride(b, dt){                      // レールの中：まっすぐ上�
 }
 // 入口の扉：閉じているときは屋根の形で玉をはじき、開くと左右へ横向きに広がって玉を拾う
 const door = {t:0, o:0};                   // tは残り秒数、oは開きぐあい（0で閉、1で全開）
-function wings(){ const a = -Math.PI/4 - door.o*(Math.PI*.75-.24), n = 18.4 + door.o*.6, x = Math.cos(a)*n, y = Math.sin(a)*n; return [[167,GATE,167+x,GATE+y],[193,GATE,193-x,GATE+y]]; }
+// 扉は左右に1枚ずつ（皿の左右のふちから出る）。閉じると中央で屋根の形になり、開くと左右へ倒れる
+const DOOR_Y = GATE+20, DOOR_LEN = 42;                 // 扉の付け根の高さと、扉の長さ
+function wings(){
+  const o = door.o;                                    // 0で閉、1で開
+  const aL = -.70 + o*(-2.79+.70), aR = -2.44 + o*(-.35+2.44);    // 左の扉の角度（閉は-0.70、開は-2.79）、右の扉（閉は-2.44、開は-0.35）
+  return [[148,DOOR_Y, 148+Math.cos(aL)*DOOR_LEN, DOOR_Y+Math.sin(aL)*DOOR_LEN],
+          [212,DOOR_Y, 212+Math.cos(aR)*DOOR_LEN, DOOR_Y+Math.sin(aR)*DOOR_LEN]];
+}
 function moveDoor(dt){
   if (door.t > 0 && (door.t -= dt) <= 0) { door.t = 0; tone(300,0,.1,.05); }
   door.o = Math.max(0, Math.min(1, door.o + (door.t > 0 ? dt : -dt)*9));
