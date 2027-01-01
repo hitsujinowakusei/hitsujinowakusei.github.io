@@ -478,7 +478,9 @@ function resize(){
   // 左のガイドは、真ん中から下も直線にする。ふちは金（盤面のふちと同じ）
   c.arc(CX,TOP,RI+1,Math.PI+EXIT,Math.PI,true); c.lineTo(GL.ax,GL.ay); c.lineTo(GL.bx,GL.by); c.lineTo(GL.fx,GL.fy);
   c.strokeStyle = "#7a5200"; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = "#ffd34d"; c.lineWidth = 2.2; c.stroke();
-  c.beginPath(); c.moveTo(GR.ax,GR.ay); c.lineTo(GR.bx,GR.by); c.lineTo(GR.fx,GR.fy);
+  // 右の枠線：下の床から、まっすぐ上がって、上の返しゴムの角度まで円にそって伸ばす（玉の動きは変えない、見た目だけ）
+  const RUB = Math.atan2(RUBBER[1]-TOP, RUBBER[0]-CX);
+  c.beginPath(); c.moveTo(GR.fx,GR.fy); c.lineTo(GR.bx,GR.by); c.lineTo(GR.ax,TOP); c.arc(CX,TOP,RI+1,0,RUB,true);
   c.strokeStyle = "#7a5200"; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = "#ffd34d"; c.lineWidth = 2.2; c.stroke(); c.restore();
   c.strokeStyle = "#ff6b6b"; c.lineWidth = 5; c.beginPath(); c.moveTo(RUBBER[0],RUBBER[1]); c.lineTo(RUBBER[2],RUBBER[3]); c.stroke();
   c.fillStyle = "#05080f"; c.beginPath(); c.roundRect(CX-17,LOW+DEEP-13,34,13,4); c.fill(); label(c,"OUT",CX,LOW+DEEP-6,8,"#8fa0c4");
