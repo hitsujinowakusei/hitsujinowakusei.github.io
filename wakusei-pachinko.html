@@ -88,7 +88,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <button class="chip" id="how" type="button" aria-label="遊び方">？</button><button class="chip" id="soundBtn" type="button">音</button>
   </div>
   <div id="ctl">
-    <div class="row"><label for="power">強さ</label><input id="power" type="range" min="0" max="100" value="20"></div>
+    <div class="row"><label for="power">強さ</label><input id="power" type="range" min="0" max="100" value="20" list="powerTicks"><datalist id="powerTicks"><option value="0"></option><option value="8"></option><option value="17"></option><option value="25"></option><option value="33"></option><option value="42"></option><option value="50"></option><option value="58"></option><option value="67"></option><option value="75"></option><option value="83"></option><option value="92"></option><option value="100"></option></datalist></div>
     <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
       <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
     <div class="row"><div id="purse">持ち玉<b id="have"></b><small id="since"></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
