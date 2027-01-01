@@ -118,14 +118,15 @@ const START = 10000;                     // 最初の所持金（円）
 const WAGE = {tuft:20, done:500, gold:5};  // バイト代：毛のかたまり1つ、1頭刈り終わったとき、金の羊は何倍か
 const UNIT = 100;                        // 1倍のときの、1玉の値段（円）
 const RATES = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
-const PAY = {gate:1, side:1, low:1, jackpot:100};   // もらえる玉の数。大当たりは、スロットが1回止まるごとに100玉
-const OPEN = {side:1, low:2}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
+const PAY = {gate:0, side:1, low:1, jackpot:100};   // もらえる玉の数
+const OPEN = {side:.6, low:1.2}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
 const LEND = 50;                          // 一度に借りる玉の数
-const KEEP = 1/3;                         // 大当たりのスロットで「継続」が出る確率。平均すると、100倍が1.5回＝150玉になる
+const KEEP = 1/3, RUSH = 30;               // 一番下の皿の抽選で「継続」が出る確率と、もこもこラッシュで打てる無料の玉の数
+const FULL = 200, WIDE = 6;               // メーターが満タンになる玉の数と、そのとき扉が開く秒数
 const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
 const HOLES = [2,3,4,5], TURN = [90,60,45,36];                  // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度
-const PASS = [0,3,6];                    // 皿を抜けたときのごほうび（何倍か）
+const PASS = [2,5,10];                    // 1〜3段目の皿を抜けたときにもらえる玉の数。4段目はPAY.jackpot
 
 /* ---------- 2. 盤面 ---------- */
 const W = 360, H = 490, R = 6, PIN = 2.2;          // Rは玉の半径、PINは釘の半径
@@ -180,17 +181,18 @@ function chute(d, u){                              // すべり台：d段目の�
 /* ---------- 3. 状態と保存 ---------- */
 const $ = id => document.getElementById(id);
 let mode = "menu";                         // 今の画面：menu・pachi・job・shop
-const bonus = {left:0, t:0, keep:false, paid:false, total:0, tick:0};      // 大当たりのスロット：leftは残り回数、tは今の回の経過秒数
+const bonus = {left:0, t:0, keep:false, paid:false, tick:0};      // 一番下の皿の抽選：leftは残り回数、tは今の回の経過秒数
+let rush = 0, meter = 0;                   // もこもこラッシュの残り玉数と、メーターにたまった玉の数
 const sheep = {love:0, own:[], wear:{}, color:""};           // 自分の羊：なつき度、持っている物、身につけている物、毛の色
 let wins = 0, since = 0;                    // 大当たりの回数と、前の大当たりから打った玉の数
 let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
    works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
-      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,sheep})); } catch(e){} }
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
-const busy = () => have > 0 || balls.length > 0 || bonus.left > 0;               // 玉が残っている間は、1玉の値段を変えられない
+const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0;               // 玉が残っている間は、1玉の値段を変えられない
 function fit(){ while (!busy() && rate > 0 && bet() > money) rate--; }
 function lend(){                           // 玉を借りる：所持金を持ち玉にかえる
   fit(); const n = Math.min(LEND, Math.floor(money/bet())); if (n < 1) return false;
@@ -237,14 +239,18 @@ function moveDoor(dt){
   if (door.t > 0 && (door.t -= dt) <= 0) { door.t = 0; tone(300,0,.1,.05); }
   door.o = Math.max(0, Math.min(1, door.o + (door.t > 0 ? dt : -dt)*9));
 }
-function openDoor(sec){ door.t = Math.min(OPEN_MAX, door.t+sec); for (let i=0;i<=sec;i++) tone(620+i*160, i*.08, .1, .07); }
+function openDoor(sec){ door.t = Math.min(OPEN_MAX, door.t+sec); for (let i=0;i<=sec/.6;i++) tone(620+i*160, i*.08, .1, .07); }
+function fill(){                           // 玉を使うとメーターがたまり、満タンで扉が開きっぱなしになる
+  if (++meter < FULL) return; meter = 0; door.t = Math.min(12, door.t+WIDE); note3 = "扉全開タイム！"; noteT = 1.8; joy = 2; [523,659,784,1047,1319].forEach((f,i) => tone(f, i*.07, .14, .07));
+}
 function spin(m, dt){ m.w *= Math.exp(-1.2*dt); m.a += m.w*dt; }      // 風車は、少しずつゆっくりになる
 function step(dt){                         // dt秒だけ進める
   mills.forEach(m => spin(m, dt)); moveDoor(dt); if (bonus.left) spinBonus(dt);
   wait -= dt;
   if ((firing || queued) && wait <= 0) {            // queuedは、短く押しても必ず1玉は打つための印
     wait = INTERVAL; queued = false;
-    if (have > 0 || lend()) { have--; since++; shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
+    if (rush > 0) { rush--; shoot(Number($("power").value)); save(); tone(700,0,.04,.04,"square"); if (!rush) { note3 = "ラッシュ終了"; noteT = 1.6; } }      // ラッシュ中は玉がへらない
+    else if (have > 0 || lend()) { have--; since++; fill(); shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
     else if (!balls.length) stop();
     update();
   }
@@ -267,7 +273,7 @@ function fall(b, dt){                      // 釘の間を落ちる
   for (const w of rails) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R+PIN); }      // 釘の坂
   if (Math.abs(b.y-GATE) < 32) for (const w of wings()) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }      // 入口の扉
   for (const p of pockets) if (b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5) {
-    gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
+    if (PAY[p.type]) gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
     if (p.type === "gate") enter(b, 0); else { b.dead = true; openDoor(OPEN[p.type]); }
     return;
   }
@@ -293,7 +299,7 @@ function hitPoint(b, x, y, r){             // 点にぶつかったら、外向�
 function enter(b, d){                      // 皿に入る。1段目はふちのどこかから、2段目からはすべり台の出口から回り始める
   const a = d ? -.1 : Math.random()*2*Math.PI, r = d ? 31 : 36, v = (d ? 120 + Math.random()*130 : 150 + Math.random()*70) * (Math.random() < .5 ? -1 : 1);
   b.dish = d; b.life = 0; b.slide = null; b.x = Math.cos(a)*r; b.y = Math.sin(a)*r; b.vx = -Math.sin(a)*v; b.vy = Math.cos(a)*v;
-  if (d === 3) { note3 = "最後の皿！"; noteT = 2; [0,.12,.24].forEach(t => tone(392,t,.1,.06)); }
+  if (d === 3) { note3 = "抽選スタート！"; noteT = 1.3; [0,.12,.24].forEach(t => tone(392,t,.1,.06)); if (!bonus.left) newSpin(.2); bonus.left++; update(); }      // 一番下の皿に入ったら抽選
 }
 function roll(b, dt){                      // 惑星の上：くぼんだ輪に引かれながら、まさつで遅くなる
   const r = Math.hypot(b.x,b.y) || 1, pull = -90*(r-DISH.ring) - (b.vx*b.vx+b.vy*b.vy)/r;
@@ -310,25 +316,35 @@ function roll(b, dt){                      // 惑星の上：くぼんだ輪に�
 function drop(b, win){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
   if (!win) { if (b.dish === 3) { note3 = "おしい！"; noteT = 1.4; } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
   if (b.dish < 3) { tone(700+b.dish*200,0,.15,.08); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
-  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 2; joy = 6; wins++; since = 0; save(); if (!bonus.left) { bonus.total = 0; newSpin(1.6); } bonus.left++; update();      // スロットが回り始める
+  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; gain(b, PAY.jackpot, 180, DISH.y[3]-20);
+  [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
 }
-const SPIN = 2.6, SHOW = 1.5;              // 回っている秒数と、結果を見せる秒数
+const SPIN = 2.4, SHOW = 1.1;              // 回っている秒数と、結果を見せる秒数
 function newSpin(rest){ bonus.t = -rest; bonus.keep = Math.random() < KEEP; bonus.paid = false; bonus.tick = 0; }
-const reel = () => (bonus.keep ? 24 : 25)*(1-(1-Math.max(0, Math.min(1, bonus.t/SPIN)))**3);      // リールの位置。偶数が「継続」、奇数が「100倍」
+const reel = () => (bonus.keep ? 24 : 25)*(1-(1-Math.max(0, Math.min(1, bonus.t/SPIN)))**3);      // リールの位置。偶数が「継続」、奇数が「外れ」
 function spinBonus(dt){
   bonus.t += dt; const n = Math.round(reel()); if (n !== bonus.tick) { bonus.tick = n; tone(500+n*14,0,.03,.03,"square"); }
-  if (bonus.t >= SPIN && !bonus.paid) { bonus.paid = true; bonus.total += PAY.jackpot; gain(null, PAY.jackpot, 180, 168); flash = bonus.keep ? 1.2 : .6; (bonus.keep ? [660,880,1100,1320,1760] : [523,659,784,1047]).forEach((f,i) => tone(f, i*.09, .16, .08)); }
-  if (bonus.t >= SPIN+SHOW) { if (bonus.keep) bonus.left++; bonus.left--; if (bonus.left) newSpin(.3); else { note3 = `合計 ${bonus.total}玉！`; noteT = 2.5; update(); } }
+  if (bonus.t >= SPIN && !bonus.paid) { bonus.paid = true;
+    if (bonus.keep) { rush += RUSH; flash = 1.2; joy = 4; note3 = "もこもこラッシュ！"; noteT = 2.4; [660,880,1100,1320,1760].forEach((f,i) => tone(f, i*.09, .16, .08)); } else tone(180,0,.25,.06);
+    save(); update(); }
+  if (bonus.t >= SPIN+SHOW) { bonus.left--; if (bonus.left) newSpin(.3); else update(); }
 }
-function drawBonus(){                      // 盤面のうしろで回る、1枠だけのスロット
-  g.fillStyle = "#050818b0"; g.beginPath(); g.ellipse(CX,TOP+27,RO,RO+24,0,0,7); g.fill();
-  const x = 75, y = 225, w = 210, h = 104, p = reel(), stop = bonus.t >= SPIN, hit = stop && Math.sin(bonus.t*22) > 0;
-  g.fillStyle = "#7a5200"; g.beginPath(); g.roundRect(x-9,y-9,w+18,h+18,18); g.fill(); g.fillStyle = hit ? "#fff27a" : "#ffd34d"; g.beginPath(); g.roundRect(x-6,y-6,w+12,h+12,16); g.fill();
-  g.save(); g.beginPath(); g.roundRect(x,y,w,h,11); g.clip(); g.fillStyle = "#fffdf4"; g.fillRect(x,y,w,h);
-  for (let i=Math.floor(p)-1;i<=Math.floor(p)+2;i++) { const yy = y+h/2+(i-p)*h, keep = i%2 === 0; g.fillStyle = keep ? "#ffe3ec" : "#fff2c2"; g.fillRect(x,yy-h/2,w,h); label(g, keep ? "継続" : PAY.jackpot+"倍", CX, yy+2, 54, keep ? "#e0245e" : "#b87700"); }
-  const s = g.createLinearGradient(0,y,0,y+h); s.addColorStop(0,"#0008"); s.addColorStop(.25,"#0000"); s.addColorStop(.75,"#0000"); s.addColorStop(1,"#0008"); g.fillStyle = s; g.fillRect(x,y,w,h); g.restore();
-  label(g, stop ? (bonus.keep ? `＋${PAY.jackpot}玉　もう1回！` : `＋${PAY.jackpot}玉`) : "継続か、100倍か", CX, y+h+26, 17, "#ffe78a"); if (bonus.total) label(g, `合計 ${bonus.total}玉`, CX, y-24, 17, "#fff");
+function drawBonus(){                      // 皿のうしろで回る、1枠だけのスロット
+  const x = 103, y = 172, w = 154, h = 74, p = reel(), stop = bonus.t >= SPIN, hit = stop && bonus.keep && Math.sin(bonus.t*22) > 0;
+  g.fillStyle = "#05081888"; g.beginPath(); g.ellipse(CX,TOP-20,RO-6,RO-36,0,0,7); g.fill();
+  g.fillStyle = "#7a5200"; g.beginPath(); g.roundRect(x-8,y-8,w+16,h+16,16); g.fill(); g.fillStyle = hit ? "#fff27a" : "#ffd34d"; g.beginPath(); g.roundRect(x-5,y-5,w+10,h+10,14); g.fill();
+  g.save(); g.beginPath(); g.roundRect(x,y,w,h,10); g.clip(); g.fillStyle = "#fffdf4"; g.fillRect(x,y,w,h);
+  for (let i=Math.floor(p)-1;i<=Math.floor(p)+2;i++) { const yy = y+h/2+(i-p)*h, keep = i%2 === 0; g.fillStyle = keep ? "#ffe3ec" : "#dfe5f2"; g.fillRect(x,yy-h/2,w,h); label(g, keep ? "継続" : "外れ", CX, yy+2, 44, keep ? "#e0245e" : "#5a6685"); }
+  const s = g.createLinearGradient(0,y,0,y+h); s.addColorStop(0,"#0007"); s.addColorStop(.25,"#0000"); s.addColorStop(.75,"#0000"); s.addColorStop(1,"#0007"); g.fillStyle = s; g.fillRect(x,y,w,h); g.restore();
+}
+function drawRush(){                       // もこもこラッシュ中：うしろに毛がただよい、残りの玉数が出る
+  const t = performance.now()/1000; for (let i=0;i<14;i++) { const x = CX+Math.sin(i*2.4+t*.3)*130, y = 430-((t*26+i*41)%360); g.globalAlpha = .32; for (const [a,b,q] of [[-7,2,8],[7,2,8],[0,-5,9]]) circle(g,x+a,y+b,q,"#fff1ea"); } g.globalAlpha = 1;
+  g.fillStyle = "#e0245e"; g.beginPath(); g.roundRect(86,442,188,24,12); g.fill(); label(g, `もこもこラッシュ 残り${rush}玉`, CX, 454.5, 14.5, "#fff");
+}
+function drawMeter(){                      // 右下のメーター
+  const x = 329, y = 444, v = meter/FULL; circle(g,x,y,20,"#0c0912"); g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = "#43325c"; g.beginPath(); g.arc(x,y,16,0,7); g.stroke();
+  if (v > 0) { g.strokeStyle = v > .85 ? "#ff6b8f" : "#ffd34d"; g.beginPath(); g.arc(x,y,16,-Math.PI/2,-Math.PI/2+v*Math.PI*2); g.stroke(); } label(g, Math.floor(v*100)+"%", x, y+.5, 9.5, "#fff"); label(g, "扉全開", x, y-27, 9, "#ffe78a");
 }
 function glide(b, dt){                     // 穴に沈む（0.2秒）→ すべり台を転がる（0.6秒）→ 次の皿へ
   b.slide.t += dt;
@@ -379,11 +395,13 @@ function resize(){
     for (let i=0;i<HOLES[d];i++) { const [hx,hy] = view(d, ...holeAt(d,i)), win = i === DISH.win[d], h = d ? 9.5 : 6;
       if (win) oval(hx,hy,h+3,"#ffe45e"); oval(hx,hy,h, win ? "#7a5200" : "#0a1329"); }
   });
+  DISH.y.forEach((y,d) => { const t = [...PASS, PAY.jackpot][d]+"倍", z = d ? 14 : 10.5, x = CX-(d ? 12 : 8), yy = y+(d ? 24 : 15); c.font = `900 ${z}px "Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";      // 皿の倍数
+    c.lineJoin = "round"; c.lineWidth = d ? 4 : 3.2; c.strokeStyle = "#14203d"; c.strokeText(t, x, yy); c.fillStyle = "#fff"; c.fillText(t, x, yy); });
   for (let d=0;d<3;d++) for (const [wide,col] of [[d ? 13 : 10,"#7a5200"],[d ? 10.5 : 8,"#ffe08a"],[d ? 5 : 3.5,"#d9a93c"]]) {      // すべり台
     c.strokeStyle = col; c.lineWidth = wide; c.lineCap = "round"; c.beginPath(); for (let u=0;u<=1.001;u+=.1) c.lineTo(...chute(d,u)); c.stroke(); }
   for (const p of pockets) {                                       // 入賞口
     c.fillStyle = p.type === "gate" ? "#ffd34d" : "#ff8fc7"; c.fillRect(p.x-p.w-2,p.y-3,3,12); c.fillRect(p.x+p.w-1,p.y-3,3,12); c.fillRect(p.x-p.w-2,p.y+7,p.w*2+4,3);
-    if (p.type !== "gate") { const y = p.y+(p.type === "low" ? 15 : 20); circle(c, p.x, y, 8.5, "#ff8fc7"); label(c, String(OPEN[p.type]), p.x, y+.5, 13, "#3a0a20"); }
+    if (p.type !== "gate") { const y = p.y+(p.type === "low" ? 15 : 20); circle(c, p.x, y, 8.5, "#ff8fc7"); label(c, p.type === "low" ? "2" : "1", p.x, y+.5, 13, "#3a0a20"); }
   }
   for (const [x,y] of pins) { circle(c,x,y,PIN,"#d5deef"); circle(c,x-.6,y-.6,.9,"#fff"); }
   update();
@@ -399,7 +417,7 @@ function ball(x, y, z = 1){                // zは大きさ（穴に沈むとき
 }
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
-  if (bonus.left && bonus.t > -1) drawBonus();
+  if (rush > 0) drawRush(); if (bonus.left) drawBonus(); drawMeter();
   for (const m of mills) windmill(m);
   for (const [wide,col] of [[7,"#7a5200"],[4.4,door.t > 0 ? "#fff27a" : "#ff8fc7"]]) for (const w of wings()) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
   if (door.t > 0) { const w = Math.min(1, door.t/OPEN_MAX)*60; g.fillStyle = "#fff3"; g.fillRect(150,166,60,4); g.fillStyle = "#fff27a"; g.fillRect(180-w/2,166,w,4); }      // 扉が閉まるまでの残り時間
@@ -412,7 +430,7 @@ function draw(dt){
   if (flash > 0 || noteT > 0) LAMPS.forEach(([x,y],i) => { if ((i + Math.floor(performance.now()/120)) % 2) circle(g,x,y,7,"#fff27a"); });
   for (const p of pops) { p.t -= dt; label(g, p.s, Math.max(40,Math.min(W-40,p.x)), p.y-(1-p.t)*24, p.big ? 20 : 12, "#ffe78a"); } pops = pops.filter(p => p.t > 0);
   if (flash > 0) { flash -= dt; g.globalAlpha = .25+.25*Math.sin(flash*12); g.fillStyle = "#ffd34d"; g.fillRect(0,0,W,H); g.globalAlpha = 1; }
-  if (noteT > 0) { noteT -= dt; const big = note3 === "大当たり！"; g.fillStyle = big ? "#ffd34d" : "#edf2fc"; const w = big ? 220 : 150, h = big ? 54 : 34; g.beginPath(); g.roundRect(180-w/2, 112-h/2, w, h, 12); g.fill(); label(g, note3, 180, 113, big ? 34 : 19, "#14203d"); }
+  if (noteT > 0) { noteT -= dt; const big = note3 === "大当たり！"; g.fillStyle = big ? "#ffd34d" : "#edf2fc"; const w = big ? 220 : Math.max(150, note3.length*19+30), h = big ? 54 : 34; g.beginPath(); g.roundRect(180-w/2, 112-h/2, w, h, 12); g.fill(); label(g, note3, 180, 113, big ? 34 : 19, "#14203d"); }
 }
 
 /* ---------- 6. 羊：描く・バイト・おみせ ---------- */
@@ -603,7 +621,7 @@ $("leaveNo").onclick = () => $("leave").close(); $("leave").addEventListener("cl
 $("leaveYes").onclick = () => { save(); go("menu"); $("leave").close(); };
 addEventListener("popstate", () => { if (guarded() || mode === "menu") return; mode === "pachi" ? askLeave() : goBack(); });
 $("how").onclick = () => { stop(); $("help").showModal(); };
-$("helpText").textContent = `「打つ」を長押ししている間、玉が続けて飛び出します。押したまま右へスライドして離すと、打ちっぱなしになります。打ちっぱなしの間は、別のタブを見ていても続きます（スマホは止まることがあります）。もう一度さわると止まります。「強さ」で飛ぶ距離が変わります。まず「1」か「2」の穴を狙いましょう。入ると1玉もらえて、真ん中の扉が開きます。「1」は${OPEN.side}秒、「2」は${OPEN.low}秒で、続けて入ると長くなります。開いている間に玉が扉へ入ると、皿の上を回ります。金色の穴に落ちると次の皿へ。穴は上から2個、3個、4個、5個と増えます。2段目を抜けると${PASS[1]}玉、3段目で${PASS[2]}玉、4段全部抜けると大当たりです。うしろのスロットが回り、「${PAY.jackpot}倍」なら${PAY.jackpot}玉もらって終わり、「継続」なら${PAY.jackpot}玉もらって、もう1回まわります。「持ち玉」がなくなると、所持金から自動で50玉借ります。下の「換金」で、持ち玉をお金に戻せます。「退店」でメニューに帰ります。1玉の値段（倍率）は、換金して玉がなくなると変えられます。お金がなくなったら、メニューの「牧場へ向かう」から、毛刈りのバイトでかせげます。お金はゲームの中だけのものです。`;
+$("helpText").textContent = `「打つ」を長押ししている間、玉が続けて飛び出します。押したまま右へスライドして離すと、打ちっぱなしになります。打ちっぱなしの間は、別のタブを見ていても続きます（スマホは止まることがあります）。もう一度さわると止まります。「強さ」で飛ぶ距離が変わります。まず「1」か「2」の穴を狙いましょう。入ると1玉もらえて、真ん中の扉が開きます。「1」は${OPEN.side}秒、「2」は${OPEN.low}秒で、続けて入ると長くなります。開いている間に玉が扉へ入ると、皿の上を回ります。金色の穴に落ちると次の皿へ。穴は上から2個、3個、4個、5個と増えます。皿に書いてある倍数が、抜けたときにもらえる玉の数です。1段目で${PASS[0]}玉、2段目で${PASS[1]}玉、3段目で${PASS[2]}玉、4段全部抜けると大当たりで${PAY.jackpot}玉です。一番下の皿に入ると抽選が始まり、「継続」が出ると、玉がへらない「もこもこラッシュ」が${RUSH}玉分続きます。玉を使うと右下のメーターがたまり、${FULL}玉で満タンになると、扉が${WIDE}秒開きっぱなしになります。「持ち玉」がなくなると、所持金から自動で50玉借ります。下の「換金」で、持ち玉をお金に戻せます。「退店」でメニューに帰ります。1玉の値段（倍率）は、換金して玉がなくなると変えられます。お金がなくなったら、メニューの「牧場へ向かう」から、毛刈りのバイトでかせげます。お金はゲームの中だけのものです。`;
 $("overMenu").onclick = () => { $("over").close(); go("menu"); }; $("overJob").onclick = () => { $("over").close(); go("job"); };
 addEventListener("resize", resize);
 addEventListener("blur", () => { if (!lock) stop(); });      // 固定中は、別のタブや窓を見ていても続ける
