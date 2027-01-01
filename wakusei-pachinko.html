@@ -103,6 +103,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
       <button id="goRanch" type="button">牧場へ向かう<small>毛刈りのバイトと、羊のおせわ</small></button>
       <button id="menuAch" type="button" class="low">実績</button>
       <button id="menuSound" type="button" class="low">音の設定</button>
+      <button id="menuReset" type="button" class="low">データをリセット</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
       <button class="main" id="goJob" type="button">毛刈りのバイトをする<small>羊の毛を刈って、お金をかせぐ</small></button>
@@ -119,6 +120,8 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="soundBox"><h2>音の設定</h2><p>全体音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"><p>BGM <b id="bgmText"></b></p><input id="bgmVolume" type="range" min="0" max="100" value="50" aria-label="BGMの音量"><p>SE <b id="seText"></b></p><input id="seVolume" type="range" min="0" max="100" value="50" aria-label="SEの音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
 <dialog id="leave" class="sheet"><h2>退店しますか？</h2><p id="leaveText"></p>
   <div class="two"><button class="sub" type="button" id="leaveNo">キャンセル</button><button type="button" id="leaveYes">メニューに戻る</button></div></dialog>
+<dialog id="resetBox"><h2>本当にリセットしますか？</h2><p>所持金・持ち玉・大当たりの回数・羊のデータが、全部最初に戻ります。元には戻せません。音の設定はそのままです。</p>
+  <div class="two"><button class="sub" type="button" id="resetNo">キャンセル</button><button type="button" id="resetYes">リセットする</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
 
 <script>
@@ -728,6 +731,16 @@ $("lend").onclick = () => { wake(); lend(); };
 $("cash").onclick = () => { wake(); stop(); cashText(); $("cashBox").showModal(); };
 $("cashNo").onclick = () => $("cashBox").close(); $("cashYes").onclick = () => { exchange(); $("cashBox").close(); }; $("cashHalf").onclick = () => { exchange(Math.floor(have/2)); $("cashBox").close(); };
 for (const q of ["cashBox","leave"]) $(q).onclick = e => { if (e.target === $(q) && e.clientY < $(q).getBoundingClientRect().top) $(q).close(); };      // 外がわを押しても閉じる
+// データのリセット：保存したデータを消して、最初の状態に戻す（音の設定は別に保存しているので、変わらない）
+function reset(){
+  try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
+  money = best = START; have = works = rate = wins = since = rush = meter = 0;
+  Object.assign(sheep, {love:0, own:[], wear:{}, color:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
+  balls = []; pops = []; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
+  stop(); queued = false; wallet();
+}
+$("menuReset").onclick = () => { wake(); $("resetBox").showModal(); }; $("resetNo").onclick = () => $("resetBox").close();
+$("resetYes").onclick = () => { reset(); $("resetBox").close(); tone(660,0,.15,.07); };
 // 画面の切りかえ。メニュー以外に入ると、ブラウザの履歴を1つ足す（「戻る」でメニューに帰れるように）
 const framed = window.self !== window.top, guarded = () => history.state && history.state.guard;
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
