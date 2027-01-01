@@ -734,6 +734,8 @@ for (const q of ["cashBox","leave"]) $(q).onclick = e => { if (e.target === $(q)
 // データのリセット：保存したデータを消して、最初の状態に戻す（音の設定は別に保存しているので、変わらない）
 function reset(){
   try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
+  for (const k in ach) delete ach[k];      // 実績も消す（保存データの中にあるので、同じく最初に戻す）
+  achLabel();
   money = best = START; have = works = rate = wins = since = rush = meter = 0;
   Object.assign(sheep, {love:0, own:[], wear:{}, color:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
   balls = []; pops = []; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
