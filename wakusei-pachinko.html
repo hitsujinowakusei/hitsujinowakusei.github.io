@@ -35,7 +35,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 #purse small{display:block;font-size:3.1cqw;white-space:nowrap}
 .row>.wide{flex:1;width:auto;height:9.6cqw;font-size:3.9cqw;white-space:nowrap}
 .row>#cash{background:#ffd75e;color:#14203d}.row>#lend,.row>#cash{flex:1.25}.row>#home{flex:.7}
-#volume,#bgmVolume{width:100%;height:36px;margin:0;accent-color:#e0a800}
+#volume,#bgmVolume,#seVolume{width:100%;height:36px;margin:0;accent-color:#e0a800}
 dialog.sheet{margin:auto auto 0;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);max-width:none;border-radius:22px 22px 0 0;padding:18px 20px calc(20px + env(safe-area-inset-bottom));animation:rise .25s ease-out}
 @keyframes rise{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){dialog.sheet{animation:none}}
@@ -110,7 +110,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="help"><h2>遊び方</h2><div id="helpText"></div><form method="dialog"><button>閉じる</button></form></dialog>
 <dialog id="cashBox" class="sheet"><h2>お金に戻す</h2><p id="cashText"></p>
   <button type="button" id="cashYes"></button><button class="sub" type="button" id="cashHalf"></button><button class="sub" type="button" id="cashNo">閉じる</button></dialog>
-<dialog id="soundBox"><h2>音の設定</h2><p>音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"><p>BGM <b id="bgmText"></b></p><input id="bgmVolume" type="range" min="0" max="100" value="50" aria-label="BGMの音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
+<dialog id="soundBox"><h2>音の設定</h2><p>全体音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"><p>BGM <b id="bgmText"></b></p><input id="bgmVolume" type="range" min="0" max="100" value="50" aria-label="BGMの音量"><p>SE <b id="seText"></b></p><input id="seVolume" type="range" min="0" max="100" value="50" aria-label="SEの音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
 <dialog id="leave" class="sheet"><h2>退店しますか？</h2><p id="leaveText"></p>
   <div class="two"><button class="sub" type="button" id="leaveNo">キャンセル</button><button type="button" id="leaveYes">メニューに戻る</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
@@ -582,21 +582,25 @@ stage.onpointermove = e => { if (!job.down) return; const [x,y] = spot(e); shear
 stage.onpointerup = stage.onpointercancel = () => { job.down = false; };
 
 /* ---------- 7. 音とボタン ---------- */
-let ac = null, master = null, volume = 50, before = 50;   // 標準は50（ふつう）
+let ac = null, master = null, volume = 50, before = 50;   // 全体音量（標準は50）
+let se = null, seVol = 50;                                  // SEの音量（標準は50。そこから2倍で鳴らす）
+try { const v = JSON.parse(localStorage.getItem("wakusei-se")); if (Number.isFinite(v)) seVol = Math.max(0, Math.min(100, v)); } catch(e){}
+const lvl = v => v <= 50 ? (v/50)**1.5 : 5**((v-50)/50);      // 50を1倍として、ゲージの値を音の大きさにする
 try { const v = JSON.parse(localStorage.getItem("wakusei-volume")); if (Number.isFinite(v)) volume = Math.max(0, Math.min(100, v)); } catch(e){}
 function wake(){ try {
   if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain();
     const limit = ac.createDynamicsCompressor(); limit.threshold.value = -6; limit.ratio.value = 20; limit.attack.value = .002; limit.release.value = .1;      // 大きくしても音が割れないように、頭をおさえる
-    const out = ac.createGain(); out.gain.value = .62; master.connect(limit).connect(out).connect(ac.destination); setVolume(volume); bgmReady(); }
+    const out = ac.createGain(); out.gain.value = .62; master.connect(limit).connect(out).connect(ac.destination);
+    se = ac.createGain(); se.connect(master); setVolume(volume); setSe(seVol); bgmReady(); }
   if (ac.state !== "running") ac.resume(); } catch(e){} }
-function setVolume(v){                     // 0で無音、50でふつう、100で最大（ふつうの5倍）
+function setVolume(v){                    // 全体音量：全部の音をまとめて変える                     // 0で無音、50でふつう、100で最大（ふつうの5倍）
   volume = v; if (v > 0) before = v; $("volume").value = v; $("volText").textContent = v; $("mute").textContent = v > 0 ? "音を消す" : "音を出す"; $("soundBtn").textContent = v > 0 ? "音" : "音なし";
-  if (master) master.gain.value = v <= 50 ? (v/50)**1.5*1.6 : 1.6*5**((v-50)/50);
+  if (master) master.gain.value = lvl(v)*1.6;
   try { localStorage.setItem("wakusei-volume", v); } catch(e){}
 }
 function tone(f, at, len, vol, type = "triangle"){
   if (!volume || !ac || document.hidden) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime+at;
-  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.0001,t+len); o.connect(v).connect(master); o.start(t); o.stop(t+len);
+  o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.0001,t+len); o.connect(v).connect(se); o.start(t); o.stop(t+len);
 }
 /* BGM：昔のゲーム機のように、主旋律・伴奏・ベース・太鼓の4つの音を、その場で作って鳴らす
    曲の書きかた：1文字ぶんの「c5」などが8分音符1つ。「-」は前の音をのばす、「.」は休み、「|」は小節の区切り（見やすくするだけ）
@@ -646,7 +650,7 @@ function playStep(s, i, t, len){           // 8分音符1つ分を鳴らす
 function playBgm(){                        // 毎コマ呼ばれて、少し先の分まで予約する（画面がつまっても、リズムがくずれない）
   if (!ac || ac.state !== "running") return; const now = ac.currentTime, on = volume > 0 && bgm.vol > 0 && !document.hidden;
   const quiet = balls.some(b => b.dish === 3) || bonus.left > 0;               // 一番下の皿と抽選の間は、小さくする
-  bgm.out.gain.setTargetAtTime(!on || now < bgm.rest ? 0 : (bgm.vol/50)**1.5*(mode === "pachi" && quiet ? .35 : 1), now, .03);
+  bgm.out.gain.setTargetAtTime(!on || now < bgm.rest ? 0 : lvl(bgm.vol)*.5*(mode === "pachi" && quiet ? .35 : 1), now, .03);
   if (!on || now < bgm.rest) { bgm.song = null; return; }
   const s = SONGS[mode !== "pachi" ? "ranch" : rush > 0 ? "rush" : "pachi"];
   if (bgm.song !== s) { bgm.song = s; bgm.step = 0; bgm.at = Math.max(bgm.at, now+.05); }      // 場面が変わったら、曲の頭から
@@ -654,6 +658,9 @@ function playBgm(){                        // 毎コマ呼ばれて、少し先�
   while (bgm.at < now+.15) { playStep(s, bgm.step, bgm.at, len); bgm.step = (bgm.step+1)%s.steps; bgm.at += len; } }
 function setBgm(v){ bgm.vol = v; $("bgmVolume").value = v; $("bgmText").textContent = v || "なし"; try { localStorage.setItem("wakusei-bgm", v); } catch(e){} }
 $("bgmVolume").oninput = () => { wake(); setBgm(Number($("bgmVolume").value)); }; setBgm(bgm.vol);
+function setSe(v){ seVol = v; $("seVolume").value = v; $("seText").textContent = v || "なし"; if (se) se.gain.value = lvl(v)*4; try { localStorage.setItem("wakusei-se", v); } catch(e){} }      // SEは50のときに前の4倍（最初に2倍、さらに2倍）
+$("seVolume").oninput = () => { wake(); setSe(Number($("seVolume").value)); }; $("seVolume").onchange = () => tone(660,0,.15,.07);      // 離したときに、今の大きさで鳴らす
+setSe(seVol);
 document.addEventListener("visibilitychange", () => { if (document.hidden && ac) { bgm.out.gain.cancelScheduledValues(0); bgm.out.gain.value = 0; } });      // 別のタブに行ったら、すぐ止める
 for (const q of ["click","keydown"]) addEventListener(q, wake);      // ブラウザの決まりで、最初にどこかを押すまで音は出せない
 const change = d => { rate = Math.max(0, Math.min(RATES.length-1, rate+d)); fit(); save(); update(); };
