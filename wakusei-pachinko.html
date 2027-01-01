@@ -238,8 +238,9 @@ function update(){
 const ACH = [
   {id:"jp100", name:"100倍で大当たり", desc:"倍率100倍のときに、大当たりを出す"},
   {id:"jpyen", name:`${yen(ACH_YEN)}あたりを引く`, desc:`大当たりで、${yen(ACH_YEN)}分以上の玉をもらう`},
+  {id:"oku", name:"1億円あたりを引く", desc:"大当たりで、1億円分以上の玉をもらう"},
   {id:"wear", name:"変えるもの全部買う", desc:"きせかえと毛の色を、全部買う"},
-  {id:"all", name:"全実績解除", desc:"上の3つの実績を、すべて解除する"},
+  {id:"all", name:"全実績解除", desc:"上の4つの実績を、すべて解除する"},
   {id:"clear", name:"ゲームクリア", desc:"全実績解除の、次の段階"}
 ];
 let toastId = 0;
@@ -250,7 +251,7 @@ function unlock(id){                       // 実績を解除して、保存し�
 }
 function checkAch(){                       // 買いものや大当たりのあとに確かめる。全実績解除、ゲームクリアは順番に
   if (!ach.wear && ITEMS.filter(it => it.slot || it.color).every(it => sheep.own.includes(it.id))) unlock("wear");
-  if (!ach.all && ["jp100","jpyen","wear"].every(id => ach[id])) unlock("all");
+  if (!ach.all && ["jp100","jpyen","oku","wear"].every(id => ach[id])) unlock("all");
   if (!ach.clear && ach.all) unlock("clear");
 }
 function achLabel(){ $("menuAch").textContent = `実績（${ACH.filter(a => ach[a.id]).length}/${ACH.length}）`; }
@@ -357,7 +358,7 @@ function drop(b, win){                     // 穴に落ちた。当たりなら�
   if (!win) { if (b.dish === 3) { note3 = "抽選スタート！"; noteT = 1.4; lottery(); } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
   if (b.dish < 3) { tone(700+b.dish*200,0,.15,.08); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
   b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; lottery(3); gain(b, PAY.jackpot, 180, DISH.y[3]-20);
-  if (RATES[rate] === 100) unlock("jp100"); if (PAY.jackpot*bet() >= ACH_YEN) unlock("jpyen"); checkAch();
+  if (RATES[rate] === 100) unlock("jp100"); if (PAY.jackpot*bet() >= ACH_YEN) unlock("jpyen"); if (PAY.jackpot*bet() >= 1e8) unlock("oku"); checkAch();
   if (ac) bgm.rest = ac.currentTime+2.7;     // 歓喜の歌の間は、BGMを休む
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
