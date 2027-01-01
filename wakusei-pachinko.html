@@ -150,7 +150,7 @@ const EXIT = Math.PI*.25;                          // レールの出口の角�
 const LOWBOX = 414, GUARD = 312;
 const pins = [], rails = [], walls = [], pockets = [];
 // 皿：物理の計算はどの皿も同じ大きさで行い、画面に出すときだけsize倍する（一番上は小さく、下の3枚は大きい）
-const DISH = {r:43, ring:26, hole:7.6, y:[186,236,287,338], size:[.74,1.5,1.5,1.5], squash:Math.sin(20*Math.PI/180), win:[1,0,0,3]};
+const DISH = {r:43, ring:26, hole:4.56, y:[186,236,287,338], size:[.74,1.5,1.5,1.5], squash:Math.sin(20*Math.PI/180), win:[1,0,0,3]};
 const GATE = 148;                                  // 入口の高さ
 pockets.push({x:180,y:GATE+3,w:10.5,type:"gate"}, {x:74,y:338,w:9.5,type:"side"}, {x:286,y:338,w:9.5,type:"side"}, {x:180,y:LOWBOX,w:11,type:"low"});
 // 皿をかこむ塔：上は細く、途中から左右に張り出す
@@ -453,7 +453,7 @@ function resize(){
     const side = c.createLinearGradient(CX-rr,0,CX+rr,0); side.addColorStop(0,lo); side.addColorStop(.35,hi); side.addColorStop(1,lo);
     c.fillStyle = side; c.beginPath(); c.moveTo(CX-rr,y); c.bezierCurveTo(CX-rr*.95,y+rr*.28, CX-rr*.55,y+rr*.47, CX,y+rr*.47); c.bezierCurveTo(CX+rr*.55,y+rr*.47, CX+rr*.95,y+rr*.28, CX+rr,y); c.fill();   // 皿の胴（横から見える丸み）
     oval(CX, y+1.5, rr, lo); oval(CX, y, rr, "#fff"); oval(CX, y, rr-1.2, hi); oval(CX, y+.8, rr-4, lo); oval(CX, y+1.8, rr-5, hi); oval(CX, y+1, 14*z, "#ffffff30");      // ふちと、皿の中
-    for (let i=0;i<HOLES[d];i++) { const [hx,hy] = view(d, ...holeAt(d,i)), win = i === DISH.win[d], h = d ? 9.5 : 6;
+    for (let i=0;i<HOLES[d];i++) { const [hx,hy] = view(d, ...holeAt(d,i)), win = i === DISH.win[d], h = d ? 5.7 : 3.6;
       if (win) oval(hx,hy,h+3,"#ffe45e"); oval(hx,hy,h, win ? "#7a5200" : "#0a1329"); }
   });
   DISH.y.forEach((y,d) => { const t = [...PASS, PAY.jackpot][d]+"倍", z = [9.5,15,13,13][d], x = CX+[-17,-3,0,-4][d], yy = y+[1,1,1,.5][d];      // 皿の中の倍数。穴に重ならない場所に書く
