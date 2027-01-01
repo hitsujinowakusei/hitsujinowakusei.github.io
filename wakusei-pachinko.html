@@ -146,6 +146,7 @@ const ACH_YEN = 1000000;                  // 実績「～～円あたりを引�
 const W = 360, H = 490, R = 3.5, PIN = 1.5;   // Rは玉の半径（上皿の玉と同じ3.5）、PINは釘の半径（1.5）
 // 盤面の形：上は円、真ん中はまっすぐ、下はだ円。左側にはせまいレール（玉の通り道）がある
 const CX = 180, TOP = 226, LOW = 280, RO = 169, RI = 153, DEEP = 162;   // ROは外がわ、RIはレールの内がわの半径
+const GL = {ax: CX-RI-1, ay: LOW, bx: CX+Math.cos(Math.PI*.62)*(RI+1), by: LOW+Math.sin(Math.PI*.62)*DEEP};   // 左の下のガイド（真ん中から下は直線）。描くのも当たりも、この2点を使う
 const EXIT = Math.PI*.25;                          // レールの出口の角度（左から45度）
 const LOWBOX = 414, GUARD = 312;
 const pins = [], rails = [], walls = [], pockets = [];
@@ -335,7 +336,17 @@ function fall(b, dt){                      // 釘の間を落ちる
   if ((b.y > LOW+DEEP-R-9 && Math.abs(b.x-CX) < 17) || b.y > H+10 || b.life > 25) b.dead = true;      // 一番下の穴（アウト口）
 }
 function rim(b){                           // 丸いふち：外へ出ようとしたら、内がわへ押し戻す
-  const dx = b.x-CX, open = b.y < TOP && Math.atan2(TOP-b.y, -dx) > EXIT, a = (dx < 0 && !open ? RI : RO) - R;
+  const dx = b.x-CX;
+  if (dx < 0 && b.y >= LOW && b.y < GL.by) {   // 左の下：直線のガイドの内がわに押し戻す
+    const ux = GL.bx-GL.ax, uy = GL.by-GL.ay, len = Math.hypot(ux,uy);
+    let nx = -uy/len, ny = ux/len; if (nx < 0) { nx = -nx; ny = -ny; }
+    const d = (b.x-GL.ax)*nx + (b.y-GL.ay)*ny;
+    if (d >= R) return;
+    b.x += (R-d)*nx; b.y += (R-d)*ny;
+    const v = b.vx*nx + b.vy*ny; if (v < 0) { b.vx -= 1.3*v*nx; b.vy -= 1.3*v*ny; }
+    return;
+  }
+  const open = b.y < TOP && Math.atan2(TOP-b.y, -dx) > EXIT, a = (dx < 0 && !open ? RI : RO) - R;
   let nx, ny;
   if (b.y < TOP) { const d = Math.hypot(dx, b.y-TOP); if (d <= a) return; nx = -dx/d; ny = (TOP-b.y)/d; b.x = CX-nx*a; b.y = TOP-ny*a; }
   else if (b.y < LOW) { if (Math.abs(dx) <= a) return; nx = -Math.sign(dx); ny = 0; b.x = CX-nx*a; }
@@ -459,7 +470,9 @@ function resize(){
   for (const [x,y,q,col,ring] of [[66,168,17,"#3d5fa8","#8fb2ff"],[318,214,13,"#8a4f9e","#e0a8ff"],[228,96,9,"#a8703d","#ffd08f"],[300,392,15,"#3d8a7a","#9df0dc"]]) {      // うしろに浮かぶ惑星
     circle(c,x,y,q,col); circle(c,x-q*.3,y-q*.3,q*.45,"#ffffff22"); c.strokeStyle = ring; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x,y,q*1.7,q*.45,-.35,0,7); c.stroke(); } c.globalAlpha = 1;
   c.strokeStyle = "#c9d3e6"; c.lineWidth = 2.4; c.lineCap = "round"; c.beginPath();                    // レールの内がわ
-  c.arc(CX,TOP,RI+1,Math.PI+EXIT,Math.PI,true); c.lineTo(CX-RI-1,LOW); c.ellipse(CX,LOW,RI+1,DEEP,0,Math.PI,Math.PI*.62,true); c.stroke(); c.restore();
+  // 左のガイドは、真ん中から下も直線にする。ふちは金（盤面のふちと同じ）
+  c.arc(CX,TOP,RI+1,Math.PI+EXIT,Math.PI,true); c.lineTo(GL.ax,GL.ay); c.lineTo(GL.bx,GL.by);
+  c.strokeStyle = "#7a5200"; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = "#ffd34d"; c.lineWidth = 2.2; c.stroke(); c.restore();
   c.strokeStyle = "#ff6b6b"; c.lineWidth = 5; c.beginPath(); c.moveTo(RUBBER[0],RUBBER[1]); c.lineTo(RUBBER[2],RUBBER[3]); c.stroke();
   c.fillStyle = "#05080f"; c.beginPath(); c.roundRect(CX-17,LOW+DEEP-13,34,13,4); c.fill(); label(c,"OUT",CX,LOW+DEEP-6,8,"#8fa0c4");
   c.beginPath(); TOWER.forEach(([x,y]) => c.lineTo(x,y)); [...TOWER].reverse().forEach(([x,y]) => c.lineTo(W-x,y)); c.closePath();      // 塔
