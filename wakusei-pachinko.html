@@ -35,9 +35,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 #purse small{display:block;font-size:3.1cqw;white-space:nowrap}
 .row>.wide{flex:1;width:auto;height:8.2cqw;font-size:3.9cqw;white-space:nowrap}
 .row>#cash{background:#ffd75e;color:#14203d}
-#sound{display:flex;align-items:center;gap:1.5cqw;padding-right:2cqw}
-#sound button{background:none;padding:0;font-size:3.7cqw;width:12cqw}
-#volume{width:17cqw;margin:0;accent-color:#ffd34d}
+#volume{width:100%;height:36px;margin:0;accent-color:#e0a800}
 dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{background:#dfe5f2}
 #purse b{display:block;font-size:5.6cqw;line-height:1.2;color:#ffd34d;white-space:nowrap;font-variant-numeric:tabular-nums}
 .row>#fire{position:relative;flex:none;width:52cqw;height:16.6cqw;padding:0;background:#16040a;border-radius:8.3cqw;box-shadow:inset 0 0 0 .5cqw #8a6412;touch-action:none;cursor:grab;-webkit-touch-callout:none;overflow:hidden}
@@ -48,6 +46,22 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #fire.lock{background:#43325c}
 #fire.lock #knob{background:#ff6b6b}
 #fire.lock #fireText{left:2cqw;right:21.5cqw}
+#screen{position:absolute;inset:0;z-index:2;background:#101a44}
+#screen[hidden],#screen [hidden]{display:none}
+#stage{display:block;width:100cqw;height:108cqw;touch-action:none}
+#bar{position:absolute;left:2.5cqw;right:2.5cqw;top:2cqw;display:flex;justify-content:space-between;align-items:center}
+#bar button,#bar a{background:#2b3a7a}
+.pane{padding:2.5cqw 5cqw 0;display:grid;gap:2.2cqw}
+.pane>button{height:14.5cqw;border-radius:4cqw;background:#2b3a7a;font-size:5.6cqw;line-height:1.25}
+.pane>button small{display:block;font-size:3.2cqw;font-weight:600;opacity:.85}
+.pane>.low{height:9cqw;font-size:4cqw}
+.pane>.main{background:#ffd34d;color:#14203d}
+.pane p{margin:0;text-align:center;font-size:4cqw;line-height:1.5}
+#shopPane{padding:0 3cqw;gap:1.6cqw;grid-template-columns:repeat(4,1fr)}
+#shopPane button{height:20.5cqw;padding:0;border-radius:2.4cqw;font-size:3cqw;line-height:1.3;font-weight:700;background:#2b3a7a;border:.6cqw solid transparent}
+#shopPane button.own{background:#1f5a4a}#shopPane button.wear{border-color:#ffd34d}#shopPane button.poor{opacity:.45}
+#shopPane canvas{display:block;margin:0 auto;width:18cqw;height:11cqw}
+#jobBar{height:4cqw;border-radius:2cqw;background:#0b1233;overflow:hidden}#jobBar i{display:block;height:100%;width:0;background:#ffd34d}
 dialog{border:0;border-radius:16px;padding:20px 22px;width:min(320px,90vw);color:#14203d}
 dialog::backdrop{background:rgba(5,9,20,.7)}
 dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:8px 0;font-size:15px;line-height:1.7}
@@ -58,8 +72,8 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <div id="app">
   <canvas id="board" aria-label="玉が釘に当たりながら落ちる盤面。4つの皿を全部抜けると大当たり"></canvas>
   <div id="top">
-    <a class="chip" id="home" href="./">ひつじの惑星へ</a><span style="flex:1"></span>
-    <button class="chip" id="how" type="button">遊び方</button><div class="chip" id="sound"><button id="mute" type="button" aria-label="音を消す・戻す"></button><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"></div>
+    <button class="chip" id="home" type="button">メニューへ</button><span style="flex:1"></span>
+    <button class="chip" id="how" type="button">遊び方</button><button class="chip" id="soundBtn" type="button">音</button>
   </div>
   <div id="ctl">
     <div class="row"><label for="power">強さ</label><input id="power" type="range" min="0" max="100" value="20"></div>
@@ -68,21 +82,39 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div class="row"><div id="purse">持ち玉<b id="have"></b><small>所持金 <span id="money"></span></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
     <div class="row"><button id="lend" class="wide" type="button"></button><button id="cash" class="wide" type="button">換金する</button></div>
   </div>
+  <div id="screen">
+    <canvas id="stage" aria-label="惑星の上に立つ羊"></canvas>
+    <div id="bar"><a class="chip" id="site" href="./">ひつじの惑星へ</a><button class="chip" id="toMenu" type="button" hidden>メニューへ</button><span class="chip" id="wallet"></span></div>
+    <div class="pane" id="menuPane">
+      <button class="main" id="goPachi" type="button">パチンコを始める<small id="pachiNote"></small></button>
+      <button id="goRanch" type="button">牧場へ向かう<small>毛刈りのバイトと、羊のおせわ</small></button>
+      <button id="menuSound" type="button" class="low">音の設定</button>
+    </div>
+    <div class="pane" id="ranchPane" hidden>
+      <button class="main" id="goJob" type="button">毛刈りのバイトをする<small>羊の毛を刈って、お金をかせぐ</small></button>
+      <button id="goShop" type="button">羊にお金を使う<small>ごはん・きせかえ・毛の色</small></button>
+    </div>
+    <div class="pane" id="jobPane" hidden><p id="jobText" aria-live="polite"></p><div id="jobBar"><i></i></div><p id="jobSum"></p><button class="main" id="jobToPachi" type="button">パチンコへ行く</button></div>
+    <div class="pane" id="shopPane" hidden></div>
+  </div>
 </div>
 <dialog id="help"><h2>遊び方</h2><p id="helpText"></p><form method="dialog"><button>閉じる</button></form></dialog>
 <dialog id="cashBox"><h2>換金所</h2><p id="cashText"></p><div class="two"><button class="sub" type="button" id="cashNo">やめる</button><button type="button" id="cashYes">換金する</button></div></dialog>
+<dialog id="soundBox"><h2>音の設定</h2><p>音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
 <dialog id="leave"><h2>戻りますか？</h2><p id="leaveText"></p><div class="two"><button class="sub" type="button" id="leaveNo">続ける</button><button type="button" id="leaveYes">戻る</button></div></dialog>
-<dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><form method="dialog"><button>毛刈りを手伝う</button></form></dialog>
+<dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
 
 <script>
 "use strict";
 /* ---------- 1. 設定：ここの数字で遊び心地が変わる ---------- */
-const START = 10000, WORK = 3000;        // 最初の所持金と、手伝いでもらえる金額（円）
+const START = 10000;                     // 最初の所持金（円）
+const WAGE = {tuft:20, done:500, gold:5};  // バイト代：毛のかたまり1つ、1頭刈り終わったとき、金の羊は何倍か
 const UNIT = 100;                        // 1倍のときの、1玉の値段（円）
 const RATES = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
-const PAY = {gate:1, side:1, low:1, jackpot:150};   // 配当（1玉の値段の何倍か）
+const PAY = {gate:1, side:1, low:1, jackpot:100};   // もらえる玉の数。大当たりは、スロットが1回止まるごとに100玉
 const OPEN = {side:1, low:2}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
 const LEND = 50;                          // 一度に借りる玉の数
+const KEEP = 1/3;                         // 大当たりのスロットで「継続」が出る確率。平均すると、100倍が1.5回＝150玉になる
 const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
 const HOLES = [2,3,4,5], TURN = [90,60,45,36];                  // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度
@@ -140,14 +172,17 @@ function chute(d, u){                              // すべり台：d段目の�
 
 /* ---------- 3. 状態と保存 ---------- */
 const $ = id => document.getElementById(id);
+let mode = "menu";                         // 今の画面：menu・pachi・job・shop
+const bonus = {left:0, t:0, keep:false, paid:false, total:0, tick:0};      // 大当たりのスロット：leftは残り回数、tは今の回の経過秒数
+const sheep = {love:0, own:[], wear:{}, color:""};           // 自分の羊：なつき度、持っている物、身につけている物、毛の色
 let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
    works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
-      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate})); } catch(e){} }
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,sheep})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
-const busy = () => have > 0 || balls.length > 0;               // 玉が残っている間は、1玉の値段を変えられない
+const busy = () => have > 0 || balls.length > 0 || bonus.left > 0;               // 玉が残っている間は、1玉の値段を変えられない
 function fit(){ while (!busy() && rate > 0 && bet() > money) rate--; }
 function lend(){                           // 玉を借りる：所持金を持ち玉にかえる
   fit(); const n = Math.min(LEND, Math.floor(money/bet())); if (n < 1) return false;
@@ -170,7 +205,7 @@ function update(){
   $("have").style.fontSize = Math.min(5.6, 48/$("have").textContent.length) + "cqw";       // けた数が増えたら、字を小さくする
 }
 function gain(b, mult, x, y){
-  have += mult;
+  have += mult; if (mult >= 3) joy = mult >= 20 ? 6 : 1.5;
   pops.push({x, y, t:1, s:"+"+mult+"玉", big:mult >= 20}); save(); update();
 }
 
@@ -195,7 +230,7 @@ function moveDoor(dt){
 function openDoor(sec){ door.t = Math.min(OPEN_MAX, door.t+sec); for (let i=0;i<=sec;i++) tone(620+i*160, i*.08, .1, .07); }
 function spin(m, dt){ m.w *= Math.exp(-1.2*dt); m.a += m.w*dt; }      // 風車は、少しずつゆっくりになる
 function step(dt){                         // dt秒だけ進める
-  mills.forEach(m => spin(m, dt)); moveDoor(dt);
+  mills.forEach(m => spin(m, dt)); moveDoor(dt); if (bonus.left) spinBonus(dt);
   wait -= dt;
   if ((firing || queued) && wait <= 0) {            // queuedは、短く押しても必ず1玉は打つための印
     wait = INTERVAL; queued = false;
@@ -205,7 +240,7 @@ function step(dt){                         // dt秒だけ進める
   }
   for (const b of balls) { b.life += dt; b.rail >= 0 ? ride(b, dt) : b.dish < 0 ? fall(b, dt) : b.slide ? glide(b, dt) : roll(b, dt); }
   const n = balls.length; balls = balls.filter(b => !b.dead); if (n && !balls.length) { fit(); update(); }
-  if (!firing && !busy() && money < UNIT && !$("over").open) broke();
+  if (mode === "pachi" && !firing && !busy() && money < UNIT && !$("over").open) broke();
 }
 function fall(b, dt){                      // 釘の間を落ちる
   b.vy += GRAVITY*dt; b.x += b.vx*dt; b.y += b.vy*dt;
@@ -265,14 +300,31 @@ function roll(b, dt){                      // 惑星の上：くぼんだ輪に�
 function drop(b, win){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
   if (!win) { if (b.dish === 3) { note3 = "おしい！"; noteT = 1.4; } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
   if (b.dish < 3) { tone(700+b.dish*200,0,.15,.08); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
-  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; gain(b, PAY.jackpot, 180, DISH.y[3]-20);
+  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 2; joy = 6; if (!bonus.left) { bonus.total = 0; newSpin(1.6); } bonus.left++; update();      // スロットが回り始める
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
+}
+const SPIN = 2.6, SHOW = 1.5;              // 回っている秒数と、結果を見せる秒数
+function newSpin(rest){ bonus.t = -rest; bonus.keep = Math.random() < KEEP; bonus.paid = false; bonus.tick = 0; }
+const reel = () => (bonus.keep ? 24 : 25)*(1-(1-Math.max(0, Math.min(1, bonus.t/SPIN)))**3);      // リールの位置。偶数が「継続」、奇数が「100倍」
+function spinBonus(dt){
+  bonus.t += dt; const n = Math.round(reel()); if (n !== bonus.tick) { bonus.tick = n; tone(500+n*14,0,.03,.03,"square"); }
+  if (bonus.t >= SPIN && !bonus.paid) { bonus.paid = true; bonus.total += PAY.jackpot; gain(null, PAY.jackpot, 180, 168); flash = bonus.keep ? 1.2 : .6; (bonus.keep ? [660,880,1100,1320,1760] : [523,659,784,1047]).forEach((f,i) => tone(f, i*.09, .16, .08)); }
+  if (bonus.t >= SPIN+SHOW) { if (bonus.keep) bonus.left++; bonus.left--; if (bonus.left) newSpin(.3); else { note3 = `合計 ${bonus.total}玉！`; noteT = 2.5; update(); } }
+}
+function drawBonus(){                      // 盤面のうしろで回る、1枠だけのスロット
+  g.fillStyle = "#050818b0"; g.beginPath(); g.ellipse(CX,TOP+27,RO,RO+24,0,0,7); g.fill();
+  const x = 75, y = 225, w = 210, h = 104, p = reel(), stop = bonus.t >= SPIN, hit = stop && Math.sin(bonus.t*22) > 0;
+  g.fillStyle = "#7a5200"; g.beginPath(); g.roundRect(x-9,y-9,w+18,h+18,18); g.fill(); g.fillStyle = hit ? "#fff27a" : "#ffd34d"; g.beginPath(); g.roundRect(x-6,y-6,w+12,h+12,16); g.fill();
+  g.save(); g.beginPath(); g.roundRect(x,y,w,h,11); g.clip(); g.fillStyle = "#fffdf4"; g.fillRect(x,y,w,h);
+  for (let i=Math.floor(p)-1;i<=Math.floor(p)+2;i++) { const yy = y+h/2+(i-p)*h, keep = i%2 === 0; g.fillStyle = keep ? "#ffe3ec" : "#fff2c2"; g.fillRect(x,yy-h/2,w,h); label(g, keep ? "継続" : PAY.jackpot+"倍", CX, yy+2, 54, keep ? "#e0245e" : "#b87700"); }
+  const s = g.createLinearGradient(0,y,0,y+h); s.addColorStop(0,"#0008"); s.addColorStop(.25,"#0000"); s.addColorStop(.75,"#0000"); s.addColorStop(1,"#0008"); g.fillStyle = s; g.fillRect(x,y,w,h); g.restore();
+  label(g, stop ? (bonus.keep ? `＋${PAY.jackpot}玉　もう1回！` : `＋${PAY.jackpot}玉`) : "継続か、100倍か", CX, y+h+26, 17, "#ffe78a"); if (bonus.total) label(g, `合計 ${bonus.total}玉`, CX, y-24, 17, "#fff");
 }
 function glide(b, dt){                     // 穴に沈む（0.2秒）→ すべり台を転がる（0.6秒）→ 次の皿へ
   b.slide.t += dt;
   if (b.slide.out ? b.slide.t > .2 : b.slide.t > .8) b.slide.out ? b.dead = true : enter(b, b.dish+1);
 }
-function broke(){ $("overText").textContent = `残りは${yen(money)}。ひつじの毛刈りを手伝うと、${yen(WORK)}もらえます。（これまで${works}回）`; $("over").showModal(); }
+function broke(){ stop(); $("overText").textContent = `残りは${yen(money)}。牧場の毛刈りのバイトで、かせぎに行きますか？`; $("over").showModal(); }
 
 /* ---------- 5. 描く：動かない物は最初に1回だけ描いておく ---------- */
 const cv = $("board"), g = cv.getContext("2d"), back = document.createElement("canvas");
@@ -337,6 +389,7 @@ function ball(x, y, z = 1){                // zは大きさ（穴に沈むとき
 }
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
+  if (bonus.left && bonus.t > -1) drawBonus();
   for (const m of mills) windmill(m);
   for (const [wide,col] of [[7,"#7a5200"],[4.4,door.t > 0 ? "#fff27a" : "#ff8fc7"]]) for (const w of wings()) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
   if (door.t > 0) { const w = Math.min(1, door.t/OPEN_MAX)*60; g.fillStyle = "#fff3"; g.fillRect(150,166,60,4); g.fillStyle = "#fff27a"; g.fillRect(180-w/2,166,w,4); }      // 扉が閉まるまでの残り時間
@@ -345,13 +398,132 @@ function draw(dt){
     const [x,y] = view(b.dish, b.x, b.y), t = b.slide ? b.slide.t : 0;
     if (!b.slide) ball(x, y-4); else if (t < .2) ball(x, y-4+t*25, 1-t*4); else if (!b.slide.out) { const [u,v] = chute(b.dish, ((t-.2)/.6)**1.4); ball(u, v-4); }
   }
+  joy = Math.max(0, joy-dt); drawSheep(g, 31, 445-(joy ? Math.abs(Math.sin(joy*9))*9 : 0), .33, {...sheep, happy:joy > 0});      // 応援している羊
   if (flash > 0 || noteT > 0) LAMPS.forEach(([x,y],i) => { if ((i + Math.floor(performance.now()/120)) % 2) circle(g,x,y,7,"#fff27a"); });
   for (const p of pops) { p.t -= dt; label(g, p.s, Math.max(40,Math.min(W-40,p.x)), p.y-(1-p.t)*24, p.big ? 20 : 12, "#ffe78a"); } pops = pops.filter(p => p.t > 0);
   if (flash > 0) { flash -= dt; g.globalAlpha = .25+.25*Math.sin(flash*12); g.fillStyle = "#ffd34d"; g.fillRect(0,0,W,H); g.globalAlpha = 1; }
   if (noteT > 0) { noteT -= dt; const big = note3 === "大当たり！"; g.fillStyle = big ? "#ffd34d" : "#edf2fc"; const w = big ? 220 : 150, h = big ? 54 : 34; g.beginPath(); g.roundRect(180-w/2, 112-h/2, w, h, 12); g.fill(); label(g, note3, 180, 113, big ? 34 : 19, "#14203d"); }
 }
 
-/* ---------- 6. 音とボタン ---------- */
+/* ---------- 6. 羊：描く・バイト・おみせ ---------- */
+let joy = 0;                               // 羊がよろこんで跳ねる残り時間
+const INK = "#15131c", WOOL = [[-50,-6,17],[-44,-26,15],[-26,-38,16],[-4,-42,16],[18,-38,16],[38,-26,16],[52,-8,16],[50,12,15],[34,25,16],[14,31,15],[-8,31,15],[-30,26,16],[-48,14,15]];
+const ITEMS = [
+  {id:"grass", name:"草", price:100, love:1}, {id:"apple", name:"りんご", price:500, love:6}, {id:"cake", name:"ケーキ", price:3000, love:40},
+  {id:"ribbon", name:"リボン", price:2000, slot:"head"}, {id:"straw", name:"麦わら帽子", price:5000, slot:"head"}, {id:"shades", name:"サングラス", price:10000, slot:"face"},
+  {id:"scarf", name:"マフラー", price:20000, slot:"neck"}, {id:"crown", name:"王かん", price:100000, slot:"head"}, {id:"helmet", name:"宇宙帽", price:1000000, slot:"head"},
+  {id:"pink", name:"もも色の毛", price:30000, color:"#ffc4d6"}, {id:"sky", name:"空色の毛", price:30000, color:"#bfe3ff"}, {id:"gold", name:"金色の毛", price:500000, color:"#ffd95c"}];
+const hearts = () => Math.min(10, Math.floor(Math.sqrt(sheep.love/5)));          // なつき度（ハート0〜10個）。1個でバイト代が1割ふえる
+function shape(c, fill, path, w = 2.6){ c.beginPath(); path(c); c.fillStyle = fill; c.fill(); c.lineWidth = w; c.strokeStyle = INK; c.lineJoin = c.lineCap = "round"; c.stroke(); }
+function legs(c){ for (const x of [-26,-15,10,21]) shape(c, "#f5b800", c => { c.moveTo(x-5,34); c.lineTo(x-2,56); c.lineTo(x+2,56); c.lineTo(x+5,34); c.closePath(); }); }
+function face(c, happy){                   // 顔と角
+  shape(c, "#fff0c4", c => c.ellipse(-17,-9,19,18,0,0,7)); c.fillStyle = "#ff9d9d66"; for (const x of [-28,-6]) { c.beginPath(); c.ellipse(x,-3,4,2.6,0,0,7); c.fill(); }
+  c.strokeStyle = c.fillStyle = INK; c.lineWidth = 2; for (const x of [-24,-11]) { c.beginPath(); if (happy) { c.arc(x,-8,3.2,Math.PI,0); c.stroke(); } else { c.ellipse(x,-10,1.9,3.4,0,0,7); c.fill(); } }
+  c.beginPath(); c.arc(-20,-3,2.6,0,Math.PI); c.stroke(); c.beginPath(); c.arc(-14.8,-3,2.6,0,Math.PI); c.stroke();
+  for (const [x,d] of [[-36,1],[3,-1]]) { shape(c, "#ffc800", c => c.ellipse(x,-24,12,12.5,0,0,7)); c.lineWidth = 2.2; c.beginPath(); for (let a=0;a<8;a+=.3) c.lineTo(x+d*Math.cos(a)*(1+a*.85), -23+Math.sin(a)*(1+a*.85)); c.stroke(); }
+}
+const WEAR = {                             // きせかえの絵。座標は羊の顔に合わせてある
+  scarf: c => { shape(c,"#e5484d",c=>c.roundRect(-38,6,42,10,5)); shape(c,"#e5484d",c=>c.roundRect(-8,12,10,20,3)); c.fillStyle="#fff"; for (const x of [-30,-18]) c.fillRect(x,7.5,4,7); },
+  shades: c => { for (const x of [-25,-9]) shape(c,"#1c2340",c=>c.roundRect(x-7,-15,14,10,4)); c.fillStyle="#8fb2ff"; for (const x of [-29,-13]) c.fillRect(x,-13,4,3); },
+  ribbon: c => { shape(c,"#ff5d8f",c=>{c.moveTo(-17,-32);c.lineTo(-33,-42);c.lineTo(-33,-23);c.closePath();}); shape(c,"#ff5d8f",c=>{c.moveTo(-17,-32);c.lineTo(-1,-42);c.lineTo(-1,-23);c.closePath();}); shape(c,"#ffb3cb",c=>c.arc(-17,-32,4.5,0,7)); },
+  straw: c => { shape(c,"#f0cd7a",c=>c.ellipse(-17,-30,30,7,0,0,7)); shape(c,"#f0cd7a",c=>{c.moveTo(-34,-31);c.bezierCurveTo(-33,-56,-1,-56,0,-31);c.closePath();}); c.fillStyle="#d8433f"; c.fillRect(-32.5,-37,31,5); },
+  crown: c => { shape(c,"#ffd34d",c=>{c.moveTo(-34,-28);c.lineTo(-38,-50);c.lineTo(-26,-40);c.lineTo(-17,-55);c.lineTo(-8,-40);c.lineTo(4,-50);c.lineTo(0,-28);c.closePath();}); for (const [x,q] of [[-27,"#e5484d"],[-17,"#4da3ff"],[-7,"#3ecf78"]]) { c.fillStyle=q;c.beginPath();c.arc(x,-33,2.6,0,7);c.fill(); } },
+  helmet: c => { c.beginPath(); c.arc(-17,-15,33,0,7); c.fillStyle="#bfe3ff44"; c.fill(); c.lineWidth=3; c.strokeStyle="#eef6ff"; c.stroke(); c.beginPath(); c.arc(-17,-15,26,3.5,4.4); c.lineWidth=4; c.stroke(); shape(c,"#dfe5f2",c=>c.roundRect(-38,13,42,8,4)); }
+};
+const FOOD = {
+  grass: c => { c.strokeStyle="#3ecf78"; c.lineWidth=5; c.lineCap="round"; for (const [x,d] of [[-12,-8],[-4,-3],[4,3],[12,8]]) { c.beginPath(); c.moveTo(x*.4,16); c.quadraticCurveTo(x*.6,0,x+d*.5,-14); c.stroke(); } },
+  apple: c => { shape(c,"#e5484d",c=>c.ellipse(0,3,15,14,0,0,7)); c.lineWidth=3; c.beginPath(); c.moveTo(0,-10); c.lineTo(3,-18); c.stroke(); shape(c,"#3ecf78",c=>c.ellipse(9,-15,6,3,-.4,0,7),2); c.fillStyle="#fff9"; c.beginPath(); c.ellipse(-6,-1,3,5,.4,0,7); c.fill(); },
+  cake: c => { shape(c,"#fff4e0",c=>c.roundRect(-19,-4,38,20,3)); c.fillStyle="#ff8fb0"; c.fillRect(-17.6,4,35.2,4); shape(c,"#fff",c=>c.roundRect(-20,-9,40,8,4)); shape(c,"#e5484d",c=>c.ellipse(0,-13,6,6,0,0,7)); }
+};
+function drawSheep(c, x, y, z, o){         // 羊を1頭描く。zは大きさ、oは見た目（wear・color・happy）
+  c.save(); c.translate(x,y); c.scale(z,z); legs(c);
+  c.fillStyle = INK; for (const [a,b,q] of WOOL) { c.beginPath(); c.arc(a,b,q+2.6,0,7); c.fill(); }
+  c.fillStyle = o.color || "#fff1ea"; c.beginPath(); c.ellipse(0,-4,50,36,0,0,7); c.fill(); for (const [a,b,q] of WOOL) { c.beginPath(); c.arc(a,b,q,0,7); c.fill(); }
+  c.strokeStyle = "#0000001c"; c.lineWidth = 2; for (const [a,b] of [[24,-8],[36,8],[14,12],[-34,14]]) { c.beginPath(); c.arc(a,b,7,.3,2.6); c.stroke(); }
+  const w = o.wear || {}; face(c, o.happy); for (const q of ["neck","face","head"]) if (WEAR[w[q]]) WEAR[w[q]](c);
+  c.restore();
+}
+/* --- バイト：羊の毛刈り --- */
+const job = {x:-160, tufts:[], left:0, gold:false, state:"in", t:0, sum:0, count:0, px:0, py:0, down:false, bits:[]};
+const SHOP = {eat:null, t:0, msg:"", msgT:0};
+const wage = n => Math.round(n*(job.gold ? WAGE.gold : 1)*(1+hearts()*.1)/10)*10;
+function nextSheep(){                      // 次の羊を呼ぶ。10回に1回、金の羊
+  job.gold = Math.random() < .1; job.state = "in"; job.x = -150; job.t = 0; job.tufts = [];
+  for (let i=0;i<46;i++) { const q = Math.sqrt((i+.5)/46), a = i*2.39996, x = Math.cos(a)*q*96, y = Math.sin(a)*q*62-4;
+    if (Math.hypot(x+32, (y+18)*1.05) > 37) job.tufts.push({x, y, r:20+Math.random()*4, on:true}); }
+  job.left = job.tufts.length;
+}
+function shear(x0, y0, x1, y1){            // なぞった線の近くの毛を刈る
+  if (job.state !== "cut") return; let got = 0;
+  for (const f of job.tufts) { if (!f.on) continue; const [x,y] = near([x0,y0,x1,y1], f.x+job.x, f.y+218);
+    if (Math.hypot(f.x+job.x-x, f.y+218-y) < 21) { f.on = false; job.left--; got++; for (let i=0;i<3;i++) job.bits.push({x:f.x+job.x, y:f.y+218, vx:(Math.random()-.5)*170, vy:-40-Math.random()*130, r:5+Math.random()*6, t:.9}); } }
+  if (!got) return; earn(got*wage(WAGE.tuft)); tone(300+Math.random()*120,0,.05,.05,"square");
+  if (!job.left) { const b = wage(WAGE.done); earn(b); job.state = "done"; job.t = 0; job.count++; works++; job.bonus = b; [660,880,1100,1320].forEach((f,i) => tone(f,i*.08,.14,.06)); save(); }
+  jobInfo();
+}
+function earn(n){ money += n; job.sum += n; best = Math.max(best, money); save(); wallet(); }
+function jobInfo(){
+  $("jobText").textContent = job.gold ? "金の羊！ バイト代が5倍。なぞって刈ろう" : "バリカンで、毛をなぞって刈ろう"; $("jobBar").firstChild.style.width = (1-job.left/Math.max(1,job.tufts.length))*100+"%";
+  $("jobSum").textContent = `今日のバイト代 ${yen(job.sum)}（${job.count}頭）${hearts() ? `　なつき度で＋${hearts()}割` : ""}`;
+}
+/* --- おみせ --- */
+function tap(it){                          // 品物を押した：買う、または着る・ぬぐ
+  wake(); const own = sheep.own.includes(it.id);
+  if (!own) { if (money < it.price) { say(`あと${yen(it.price-money)}たりません`); tone(200,0,.15,.06); return; } money -= it.price; }
+  if (it.love) { const h = hearts(); sheep.love += it.love; SHOP.eat = it.id; SHOP.t = 1.2; joy = 1.6; say(hearts() > h ? `ハートが${hearts()}個に！ バイト代も＋${hearts()}割` : "もぐもぐ……おいしい！"); }
+  else { if (!own) { sheep.own.push(it.id); joy = 1.6; }
+    if (it.slot) { if (sheep.wear[it.slot] === it.id) delete sheep.wear[it.slot]; else sheep.wear[it.slot] = it.id; } else sheep.color = sheep.color === it.color ? "" : it.color;
+    say(own ? "きがえました" : `${it.name}を買いました`); }
+  tone(880,0,.1,.06); tone(1175,.08,.14,.06); save(); wallet(); shopInfo();
+}
+function say(m){ SHOP.msg = m; SHOP.msgT = 2.2; }
+function shopInfo(){ ITEMS.forEach(it => { const own = sheep.own.includes(it.id), on = it.slot ? sheep.wear[it.slot] === it.id : it.color && sheep.color === it.color;
+  it.btn.className = (own ? "own " : money < it.price ? "poor " : "")+(on ? "wear" : ""); it.tag.textContent = own ? (on ? "使用中" : "持っている") : yen(it.price); }); }
+function wallet(){ $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
+for (const it of ITEMS) {                  // おみせの棚を作る
+  const b = it.btn = document.createElement("button"), c = document.createElement("canvas"), q = c.getContext("2d"); b.type = "button"; c.width = 180; c.height = 110; q.translate(90,55); q.scale(2.3,2.3);
+  if (it.love) FOOD[it.id](q); else if (it.slot) { q.translate(17, {head:33, face:10, neck:-18}[it.slot]); if (it.id === "helmet") { q.scale(.66,.66); q.translate(-9,-31); } WEAR[it.id](q); } else { q.scale(.42,.42); drawSheep(q,0,0,1,{color:it.color}); }
+  it.tag = document.createElement("span"); b.append(c, it.name, document.createElement("br"), it.tag); b.onclick = () => tap(it); $("shopPane").append(b);
+}
+/* --- メニュー・バイト・おみせの絵 --- */
+const stage = $("stage"), sg = stage.getContext("2d");
+function drawStage(dt){
+  const d = Math.min(devicePixelRatio || 1, 3), w = Math.round(stage.clientWidth*d); if (!w) return; if (stage.width !== w) { stage.width = w; stage.height = Math.round(w*1.08); }
+  const c = sg, z = w/360, now = performance.now()/1000; c.setTransform(z,0,0,z,0,0); joy = Math.max(0, joy-dt); SHOP.t -= dt; SHOP.msgT -= dt;
+  const sky = c.createLinearGradient(0,0,0,389); sky.addColorStop(0,"#0a0f4a"); sky.addColorStop(1,"#101a44"); c.fillStyle = sky; c.fillRect(0,0,360,389);
+  let seed = 11; const rnd = () => (seed = seed*16807 % 2147483647)/2147483647; for (let i=0;i<70;i++) { const x = rnd()*360, y = rnd()*389, q = .5+rnd()*1.1; c.globalAlpha = .5+.5*Math.sin(now*1.5+i); circle(c,x,y,q,"#fff"); } c.globalAlpha = 1;
+  const big = mode === "job", py = big ? 560 : 372, pr = big ? 270 : 100;
+  const ring = front => { if (big) return; c.lineWidth = 15; c.strokeStyle = INK; c.beginPath(); c.ellipse(180,py-28,165,26,-.1,front ? 0 : Math.PI,front ? Math.PI : Math.PI*2); c.stroke(); c.lineWidth = 10; c.strokeStyle = "#fff24d"; c.stroke(); };
+  ring(false); const ball = c.createRadialGradient(180-pr*.4,py-pr*.5,pr*.1,180,py,pr); ball.addColorStop(0,"#dcffa8"); ball.addColorStop(.7,"#2fdc68"); ball.addColorStop(1,"#12b04c"); shape(c, ball, c => c.arc(180,py,pr,0,7), 3); ring(true);
+  if (mode === "job") drawJob(c, dt); else {
+    const hop = joy ? Math.abs(Math.sin(joy*8))*14 : Math.sin(now*2)*1.5, y = 188-hop; drawSheep(c, 180, y, 1.5, {...sheep, happy:joy > 0});
+    if (SHOP.t > 0 && SHOP.eat) { c.save(); c.translate(90-SHOP.t*6, 195); c.scale(SHOP.t*.7+.25, SHOP.t*.7+.25); FOOD[SHOP.eat](c); c.restore(); }
+    if (mode === "ranch") label(c, "ひつじの牧場", 180, 70, 30, "#ffe78a"); else if (mode === "menu") label(c, "惑星パチンコ（仮）", 180, 70, 30, "#ffe78a");
+    else { const n = hearts(); for (let i=0;i<10;i++) heart(c, 72+i*24, 62, i < n ? "#ff6b8f" : "#ffffff2a"); label(c, `なつき度で、バイト代＋${n}割`, 180, 86, 13, "#cfd8ff"); }
+    if (SHOP.msgT > 0 && mode === "shop") { c.fillStyle = "#fff"; c.beginPath(); c.roundRect(40,338,280,34,12); c.fill(); label(c, SHOP.msg, 180, 356, 15, "#14203d"); }
+  }
+}
+function heart(c, x, y, col){ c.fillStyle = col; c.beginPath(); c.moveTo(x,y+8); c.bezierCurveTo(x-14,y-2,x-6,y-11,x,y-3); c.bezierCurveTo(x+6,y-11,x+14,y-2,x,y+8); c.fill(); }
+function drawJob(c, dt){
+  job.t += dt;
+  if (job.state === "in") { job.x = Math.min(180, job.x+dt*420); if (job.x >= 180) { job.state = "cut"; jobInfo(); } }
+  if (job.state === "done" && job.t > 1.1) { job.x += dt*420; if (job.x > 520) { nextSheep(); jobInfo(); } }
+  const hop = job.state === "cut" ? 0 : Math.abs(Math.sin(job.t*9))*10, z = 1.75, wool = job.gold ? "#ffd95c" : "#fff1ea";
+  c.save(); c.translate(job.x, 218-hop); c.save(); c.scale(z,z); legs(c); shape(c, "#ffd9cf", c => c.ellipse(0,1,47,37,0,0,7)); c.restore();
+  for (const [grow,col] of [[3.5,INK],[0,wool]]) for (const f of job.tufts) if (f.on) circle(c, f.x, f.y, f.r+grow, col);
+  c.strokeStyle = "#0000001c"; c.lineWidth = 2.5; for (const f of job.tufts) if (f.on) { c.beginPath(); c.arc(f.x,f.y,f.r*.5,.3,2.5); c.stroke(); }
+  c.save(); c.scale(z,z); face(c, job.state !== "cut"); c.restore(); c.restore();
+  for (const b of job.bits) { b.t -= dt; b.vy += 260*dt; b.x += b.vx*dt; b.y += b.vy*dt; c.globalAlpha = Math.max(0,b.t); circle(c,b.x,b.y,b.r,wool); } c.globalAlpha = 1; job.bits = job.bits.filter(b => b.t > 0);
+  if (job.state === "done" && job.t < 1.4) label(c, `さっぱり！ ＋${yen(job.bonus)}`, 180, 92, 24, "#ffe78a");
+  if (job.state === "cut") { const x = job.down ? job.px : 285, y = job.down ? job.py : 120+Math.sin(performance.now()/300)*5;      // バリカン
+    c.save(); c.translate(x,y); c.rotate(.6); shape(c,"#dfe5f2",c=>{ for (let i=-2;i<3;i++) c.rect(i*5-1.6,-10,3.2,9); },1.5); shape(c,"#4da3ff",c=>c.roundRect(-13,-2,26,46,8)); shape(c,"#fff",c=>c.roundRect(-5,12,10,14,4),2); c.restore(); }
+}
+const spot = e => { const b = stage.getBoundingClientRect(); return [(e.clientX-b.left)*360/b.width, (e.clientY-b.top)*360/b.width]; };
+stage.onpointerdown = e => { if (mode !== "job") { wake(); joy = .8; tone(520,0,.12,.05); tone(480,.1,.16,.05); return; } wake(); stage.setPointerCapture(e.pointerId); [job.px,job.py] = spot(e); job.down = true; shear(job.px,job.py,job.px,job.py); };
+stage.onpointermove = e => { if (!job.down) return; const [x,y] = spot(e); shear(job.px,job.py,x,y); job.px = x; job.py = y; };
+stage.onpointerup = stage.onpointercancel = () => { job.down = false; };
+
+/* ---------- 7. 音とボタン ---------- */
 let ac = null, master = null, volume = 50, before = 50;
 try { const v = JSON.parse(localStorage.getItem("wakusei-volume")); if (Number.isFinite(v)) volume = Math.max(0, Math.min(100, v)); } catch(e){}
 function wake(){ try {
@@ -360,7 +532,7 @@ function wake(){ try {
     const out = ac.createGain(); out.gain.value = .62; master.connect(limit).connect(out).connect(ac.destination); setVolume(volume); }
   if (ac.state === "suspended") ac.resume(); } catch(e){} }
 function setVolume(v){                     // 0で無音、50でふつう、100で最大（ふつうの5倍）
-  volume = v; if (v > 0) before = v; $("volume").value = v; $("mute").textContent = v > 0 ? "音 "+v : "音なし";
+  volume = v; if (v > 0) before = v; $("volume").value = v; $("volText").textContent = v; $("mute").textContent = v > 0 ? "音を消す" : "音を出す"; $("soundBtn").textContent = v > 0 ? "音" : "音なし";
   if (master) master.gain.value = v <= 50 ? (v/50)**1.5*1.6 : 1.6*5**((v-50)/50);
   try { localStorage.setItem("wakusei-volume", v); } catch(e){}
 }
@@ -392,6 +564,7 @@ fire.onkeydown = e => {                    // キーボード：スペースは�
 };
 fire.onkeyup = e => { if (e.key === " ") { e.preventDefault(); if (!lock) stop(); } };
 $("mute").onclick = () => { wake(); setVolume(volume ? 0 : before); tone(660,0,.15,.07); };
+$("soundBtn").onclick = $("menuSound").onclick = () => { wake(); $("soundBox").showModal(); }; $("soundOk").onclick = () => $("soundBox").close();
 $("volume").oninput = () => { wake(); setVolume(Number($("volume").value)); };
 $("volume").onchange = () => tone(660,0,.15,.07);              // 離したときに、今の大きさで鳴らす
 setVolume(volume);
@@ -399,23 +572,32 @@ setVolume(volume);
 $("lend").onclick = () => { wake(); lend(); };
 $("cash").onclick = () => { wake(); stop(); cashText(); $("cashBox").showModal(); };
 $("cashNo").onclick = () => $("cashBox").close(); $("cashYes").onclick = () => { exchange(); $("cashBox").close(); };
-// 戻る前の確認。スマホの「戻る」操作でも出す
-function askLeave(){ stop(); $("leaveText").textContent = have ? `持ち玉${have.toLocaleString()}玉は、このまま取っておきます。次に来たときに続きから遊べます。` : "所持金は保存されています。"; if (!$("leave").open) $("leave").showModal(); }
-const guard = () => { if (window.self === window.top && !(history.state && history.state.guard)) history.pushState({guard:1}, ""); };
-$("home").onclick = e => { e.preventDefault(); askLeave(); };
-$("leaveNo").onclick = () => $("leave").close(); $("leave").addEventListener("close", guard);
-$("leaveYes").onclick = () => { save(); location.replace($("home").href); };
-addEventListener("popstate", () => { if (!(history.state && history.state.guard)) askLeave(); });
-addEventListener("pointerdown", guard, {once:true});
+// 画面の切りかえ。メニュー以外に入ると、ブラウザの履歴を1つ足す（「戻る」でメニューに帰れるように）
+const framed = window.self !== window.top, guarded = () => history.state && history.state.guard;
+const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
+function go(m){
+  stop(); mode = m; $("screen").hidden = m === "pachi"; for (const q of ["menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
+  $("toMenu").hidden = m === "menu"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed || m !== "menu"; job.down = false; wallet();
+  if (m === "job") { job.sum = job.count = 0; nextSheep(); jobInfo(); } if (m === "shop") shopInfo();
+  if (m === "menu") { if (!framed && guarded()) history.back(); } else guard();
+}
+$("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); fit(); go("pachi"); update(); };
+$("goJob").onclick = () => { wake(); go("job"); }; $("goShop").onclick = () => { wake(); go("shop"); }; $("goRanch").onclick = () => { wake(); go("ranch"); };
+const goBack = () => go(mode === "job" || mode === "shop" ? "ranch" : "menu"); $("toMenu").onclick = goBack;
+function askLeave(){ stop(); $("leaveText").textContent = "メニューに戻ります。"+(have ? `持ち玉${have.toLocaleString()}玉は取っておくので、あとで続きから遊べます。` : "所持金は保存されています。"); if (!$("leave").open) $("leave").showModal(); }
+$("home").onclick = askLeave;
+$("leaveNo").onclick = () => $("leave").close(); $("leave").addEventListener("close", () => { if (mode === "pachi") guard(); });
+$("leaveYes").onclick = () => { save(); go("menu"); $("leave").close(); };
+addEventListener("popstate", () => { if (guarded() || mode === "menu") return; mode === "pachi" ? askLeave() : goBack(); });
 $("how").onclick = () => { stop(); $("help").showModal(); };
-$("helpText").textContent = `「打つ」を長押ししている間、玉が続けて飛び出します。押したまま右へスライドして離すと、打ちっぱなしになります。打ちっぱなしの間は、別のタブを見ていても続きます（スマホは止まることがあります）。もう一度さわると止まります。「強さ」で飛ぶ距離が変わります。まず「1」か「2」の穴を狙いましょう。入ると1玉もらえて、真ん中の扉が開きます。「1」は${OPEN.side}秒、「2」は${OPEN.low}秒で、続けて入ると長くなります。開いている間に玉が扉へ入ると、皿の上を回ります。金色の穴に落ちると次の皿へ。穴は上から2個、3個、4個、5個と増えます。2段目を抜けると${PASS[1]}玉、3段目で${PASS[2]}玉、4段全部抜けると大当たりで${PAY.jackpot}玉。「持ち玉」がなくなると、所持金から自動で50玉借ります。「換金する」で持ち玉をお金に戻せます。1玉の値段（倍率）は、換金して玉がなくなると変えられます。お金はゲームの中だけのものです。`;
-$("over").addEventListener("close", () => { money += WORK; works++; save(); update(); });
+$("helpText").textContent = `「打つ」を長押ししている間、玉が続けて飛び出します。押したまま右へスライドして離すと、打ちっぱなしになります。打ちっぱなしの間は、別のタブを見ていても続きます（スマホは止まることがあります）。もう一度さわると止まります。「強さ」で飛ぶ距離が変わります。まず「1」か「2」の穴を狙いましょう。入ると1玉もらえて、真ん中の扉が開きます。「1」は${OPEN.side}秒、「2」は${OPEN.low}秒で、続けて入ると長くなります。開いている間に玉が扉へ入ると、皿の上を回ります。金色の穴に落ちると次の皿へ。穴は上から2個、3個、4個、5個と増えます。2段目を抜けると${PASS[1]}玉、3段目で${PASS[2]}玉、4段全部抜けると大当たりです。うしろのスロットが回り、「${PAY.jackpot}倍」なら${PAY.jackpot}玉もらって終わり、「継続」なら${PAY.jackpot}玉もらって、もう1回まわります。「持ち玉」がなくなると、所持金から自動で50玉借ります。「換金する」で持ち玉をお金に戻せます。1玉の値段（倍率）は、換金して玉がなくなると変えられます。お金がなくなったら、メニューの「牧場へ向かう」から、毛刈りのバイトでかせげます。お金はゲームの中だけのものです。`;
+$("overMenu").onclick = () => { $("over").close(); go("menu"); }; $("overJob").onclick = () => { $("over").close(); go("job"); };
 addEventListener("resize", resize);
 addEventListener("blur", () => { if (!lock) stop(); });      // 固定中は、別のタブや窓を見ていても続ける
 // 裏に回ったタブは画面の更新が止まるので、かわりに時計役（Worker）の合図でゲームを進める
 try { const clock = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 200)"])));
   clock.onmessage = () => { if (document.hidden && lock) { advance(performance.now(), 3); pops = []; } }; } catch(e){}
-$("home").hidden = window.self !== window.top;
+$("site").hidden = window.self !== window.top;
 
 let last = performance.now(), rest = 0;
 const DT = 1/240;                          // 細かく刻むと、釘をすり抜けない
@@ -424,8 +606,8 @@ function advance(now, most){               // 前回からたった時間だけ�
   while (rest >= DT) { step(DT); rest -= DT; }
   return dt;
 }
-function loop(now){ draw(advance(now, .05)); requestAnimationFrame(loop); }
-fit(); resize(); requestAnimationFrame(loop);
+function loop(now){ const dt = advance(now, .05); mode === "pachi" ? draw(dt) : drawStage(dt); requestAnimationFrame(loop); }
+fit(); resize(); go("menu"); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
