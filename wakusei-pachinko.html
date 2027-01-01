@@ -71,6 +71,9 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #shopPane canvas{display:block;margin:0 auto;width:18cqw;height:11cqw}
 #jobBar{height:4cqw;border-radius:2cqw;background:#0b1233;overflow:hidden}#jobBar i{display:block;height:100%;width:0;background:#ffd34d}
 #ctl,#top{transition:filter .3s}#app.dark #ctl,#app.dark #top{filter:brightness(.25)}
+#toast{position:absolute;left:50%;top:118cqw;transform:translateX(-50%);z-index:9;background:#14203d;color:#ffd34d;border:.5cqw solid #ffd34d;border-radius:3cqw;padding:1.6cqw 4cqw;font-size:3.6cqw;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
+#toast.on{opacity:1}
+#achList{list-style:none;margin:0;padding:0}#achList li{padding:8px 0;border-bottom:1px solid #dfe5f2}#achList small{color:#5a6685;font-size:13px}
 dialog{border:0;border-radius:16px;padding:20px 22px;width:min(320px,90vw);color:#14203d}
 dialog::backdrop{background:rgba(5,9,20,.7)}
 dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:8px 0;font-size:15px;line-height:1.7}
@@ -91,12 +94,14 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div class="row"><div id="purse">持ち玉<b id="have"></b><small id="since"></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
     <div class="row"><button id="lend" class="wide two-line" type="button">玉を借りる<small></small></button><button id="cash" class="wide two-line" type="button">お金に戻す<small></small></button><button id="home" class="wide" type="button">退店</button></div>
   </div>
+  <div id="toast" role="status" aria-live="polite"></div>
   <div id="screen">
     <canvas id="stage" aria-label="惑星の上に立つ羊"></canvas>
     <div id="bar"><a class="chip" id="site" href="./">ひつじの惑星へ</a><button class="chip" id="toMenu" type="button" hidden>メニューへ</button><span class="chip" id="wallet"></span></div>
     <div class="pane" id="menuPane">
       <button class="main" id="goPachi" type="button">パチンコを始める<small id="pachiNote"></small></button>
       <button id="goRanch" type="button">牧場へ向かう<small>毛刈りのバイトと、羊のおせわ</small></button>
+      <button id="menuAch" type="button" class="low">実績</button>
       <button id="menuSound" type="button" class="low">音の設定</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
@@ -107,6 +112,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div class="pane" id="shopPane" hidden></div>
   </div>
 </div>
+<dialog id="achBox"><h2>実績</h2><ul id="achList"></ul><form method="dialog"><button>閉じる</button></form></dialog>
 <dialog id="help"><h2>遊び方</h2><div id="helpText"></div><form method="dialog"><button>閉じる</button></form></dialog>
 <dialog id="cashBox" class="sheet"><h2>お金に戻す</h2><p id="cashText"></p>
   <button type="button" id="cashYes"></button><button class="sub" type="button" id="cashHalf"></button><button class="sub" type="button" id="cashNo">閉じる</button></dialog>
@@ -131,6 +137,7 @@ const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
 const HOLES = [2,3,4,5], TURN = [90,60,45,36];                  // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度
 const PASS = [2,5,10];                    // 1〜3段目の皿を抜けたときにもらえる玉の数。4段目はPAY.jackpot
+const ACH_YEN = 1000000;                  // 実績「～～円あたりを引く」の金額（仮。まだ決めていない）。大当たりの玉の値段が、これ以上なら解除
 
 /* ---------- 2. 盤面 ---------- */
 const W = 360, H = 490, R = 6, PIN = 2.2;          // Rは玉の半径、PINは釘の半径
@@ -194,9 +201,11 @@ const sheep = {love:0, own:[], wear:{}, color:""};           // 自分の羊：�
 let wins = 0, since = 0;                    // 大当たりの回数と、前の大当たりから打った玉の数
 let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
    works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
+const ach = {};                            // 実績：解除したものが true で入る。保存データの中にあるので、データを消すと一緒に消える
+try { Object.assign(ach, JSON.parse(localStorage.getItem("wakusei-pachinko")).ach); } catch(e){}
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
       if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep})); } catch(e){} }
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
 const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0;               // 玉が残っている間は、1玉の値段を変えられない
@@ -225,6 +234,27 @@ function update(){
   $("betInfo").style.fontSize = Math.min(4.2, 62/$("betInfo").textContent.length) + "cqw";
   $("have").style.fontSize = Math.min(5.6, 48/$("have").textContent.length) + "cqw";       // けた数が増えたら、字を小さくする
 }
+/* 実績：条件を満たすと解除して、保存する。全実績解除の次に、ゲームクリア */
+const ACH = [
+  {id:"jp100", name:"100倍で大当たり", desc:"倍率100倍のときに、大当たりを出す"},
+  {id:"jpyen", name:`${yen(ACH_YEN)}あたりを引く`, desc:`大当たりで、${yen(ACH_YEN)}分以上の玉をもらう`},
+  {id:"wear", name:"変えるもの全部買う", desc:"きせかえと毛の色を、全部買う"},
+  {id:"all", name:"全実績解除", desc:"上の3つの実績を、すべて解除する"},
+  {id:"clear", name:"ゲームクリア", desc:"全実績解除の、次の段階"}
+];
+let toastId = 0;
+function toast(msg, sec = 2.6){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastId); toastId = setTimeout(() => t.classList.remove("on"), sec*1000); }
+function unlock(id){                       // 実績を解除して、保存し、控えめに知らせる
+  if (ach[id]) return; ach[id] = true; save(); achLabel();
+  toast(id === "clear" ? "ゲームクリア！" : `実績解除：${ACH.find(a => a.id === id).name}`, id === "clear" ? 5 : 2.6); tone(988,0,.1,.05); tone(1319,.1,.18,.05);
+}
+function checkAch(){                       // 買いものや大当たりのあとに確かめる。全実績解除、ゲームクリアは順番に
+  if (!ach.wear && ITEMS.filter(it => it.slot || it.color).every(it => sheep.own.includes(it.id))) unlock("wear");
+  if (!ach.all && ["jp100","jpyen","wear"].every(id => ach[id])) unlock("all");
+  if (!ach.clear && ach.all) unlock("clear");
+}
+function achLabel(){ $("menuAch").textContent = `実績（${ACH.filter(a => ach[a.id]).length}/${ACH.length}）`; }
+function achInfo(){ $("achList").innerHTML = ACH.map(a => `<li><b>${ach[a.id] ? "✓" : "□"} ${a.name}</b><br><small>${a.desc}</small></li>`).join(""); }
 function gain(b, mult, x, y){
   have += mult; if (mult >= 3) joy = mult >= 20 ? 6 : 1.5;
   pops.push({x, y, t:1, s:"+"+mult+"玉", big:mult >= 20}); save(); update();
@@ -327,6 +357,7 @@ function drop(b, win){                     // 穴に落ちた。当たりなら�
   if (!win) { if (b.dish === 3) { note3 = "抽選スタート！"; noteT = 1.4; lottery(); } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
   if (b.dish < 3) { tone(700+b.dish*200,0,.15,.08); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
   b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; lottery(3); gain(b, PAY.jackpot, 180, DISH.y[3]-20);
+  if (RATES[rate] === 100) unlock("jp100"); if (PAY.jackpot*bet() >= ACH_YEN) unlock("jpyen"); checkAch();
   if (ac) bgm.rest = ac.currentTime+2.7;     // 歓喜の歌の間は、BGMを休む
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
@@ -532,7 +563,7 @@ function tap(it){                          // 品物を押した：買う、ま�
   else { if (!own) { sheep.own.push(it.id); joy = 1.6; }
     if (it.slot) { if (sheep.wear[it.slot] === it.id) delete sheep.wear[it.slot]; else sheep.wear[it.slot] = it.id; } else sheep.color = sheep.color === it.color ? "" : it.color;
     say(own ? "きがえました" : `${it.name}を買いました`); }
-  tone(880,0,.1,.06); tone(1175,.08,.14,.06); save(); wallet(); shopInfo();
+  tone(880,0,.1,.06); tone(1175,.08,.14,.06); save(); wallet(); shopInfo(); checkAch();
 }
 function say(m){ SHOP.msg = m; SHOP.msgT = 2.2; }
 function shopInfo(){ ITEMS.forEach(it => { const own = sheep.own.includes(it.id), on = it.slot ? sheep.wear[it.slot] === it.id : it.color && sheep.color === it.color;
@@ -706,6 +737,7 @@ function go(m){
   if (m === "menu") { if (!framed && guarded()) history.back(); } else guard();
 }
 $("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); fit(); go("pachi"); update(); };
+$("menuAch").onclick = () => { wake(); achInfo(); $("achBox").showModal(); };
 $("goJob").onclick = () => { wake(); go("job"); }; $("goShop").onclick = () => { wake(); go("shop"); }; $("goRanch").onclick = () => { wake(); go("ranch"); };
 const goBack = () => go(mode === "job" || mode === "shop" ? "ranch" : "menu"); $("toMenu").onclick = goBack;
 function askLeave(){                       // 退店の確認
@@ -739,6 +771,7 @@ function advance(now, most){               // 前回からたった時間だけ�
   return dt;
 }
 function loop(now){ const dt = advance(now, .05); playBgm(); mode === "pachi" ? draw(dt) : drawStage(dt); requestAnimationFrame(loop); }
+checkAch(); achLabel();                    // 読みこみ時にも確かめる（前から持っている物で解除されることもある）
 fit(); resize(); go("menu"); requestAnimationFrame(loop);
 </script>
 </body>
