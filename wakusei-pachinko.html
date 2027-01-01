@@ -33,6 +33,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 #betInfo{flex:1;background:#edf2fc;color:#14203d;border-radius:2.4cqw;display:grid;place-items:center;font-size:4.2cqw;font-weight:800;white-space:nowrap}
 #purse{flex:1;min-width:0;overflow:hidden;background:#16040a;border-radius:2.4cqw;height:16.6cqw;padding:1cqw 3cqw;font-size:3cqw;line-height:1.25}
 #purse small{display:block;font-size:3.1cqw;white-space:nowrap}
+#rushBar{display:none;height:1.8cqw;background:#0c0912;border-radius:1cqw;overflow:hidden}
+#rushBar.on{display:block}
+#rushBar i{display:block;height:100%;background:linear-gradient(90deg,#ff8c3a,#ffd34d)}
 .row>.wide{flex:1;width:auto;height:9.6cqw;font-size:3.9cqw;white-space:nowrap}
 .row>#cash{background:#ffd75e;color:#14203d}.row>#lend,.row>#cash{flex:1.25}.row>#home{flex:.7}
 #volume,#bgmVolume,#seVolume{width:100%;height:36px;margin:0;accent-color:#e0a800}
@@ -92,6 +95,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
       <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
     <div class="row"><div id="purse">持ち玉<b id="have"></b><small id="since"></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
+    <div id="rushBar"><i></i></div>
     <div class="row"><button id="lend" class="wide two-line" type="button">玉を借りる<small></small></button><button id="cash" class="wide two-line" type="button">お金に戻す<small></small></button><button id="home" class="wide" type="button">退店</button></div>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -227,6 +231,7 @@ function exchange(n = have){               // 換金：持ち玉を、所持金�
 }
 function update(){
   $("purse").classList.toggle("rush", rush > 0);
+  $("rushBar").classList.toggle("on", rush > 0); $("rushBar").firstElementChild.style.width = Math.min(100, rush/RUSH*100) + "%";   // ラッシュの残り玉数を、横長の棒で出す
   $("wins").textContent = wins.toLocaleString(); $("since").textContent = rush ? `ラッシュ 残り${rush}玉` : `前の当たりから${since.toLocaleString()}玉`;
   $("have").textContent = have.toLocaleString()+"玉"; $("money").textContent = yen(money);
   $("betInfo").textContent = `1玉 ${yen(bet())}（${RATES[rate].toLocaleString()}倍）`; $("betInfo").title = busy() ? "玉をお金に戻すと変えられます" : "";
@@ -421,13 +426,6 @@ function drawMeter(){                      // 右下のメーター
   const x = 329, y = 444, v = meter/FULL; circle(g,x,y,20,"#0c0912"); g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = "#43325c"; g.beginPath(); g.arc(x,y,16,0,7); g.stroke();
   if (v > 0) { g.strokeStyle = v > .85 ? "#ff6b8f" : "#ffd34d"; g.beginPath(); g.arc(x,y,16,-Math.PI/2,-Math.PI/2+v*Math.PI*2); g.stroke(); } label(g, Math.floor(v*100)+"%", x, y+.5, 9.5, "#fff"); label(g, "扉全開", x, y-27, 9, "#ffe78a");
 }
-const RUSH_STEPS = 20;                     // ラッシュメーターの段数（右がわ）
-function drawRushMeter(){                  // 右がわの縦のメーター：もこもこラッシュの残り玉数。下が黄色、上が赤
-  const x0 = 343, w = 5, top = 345, bottom = 412, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
-  for (let i=0;i<RUSH_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(RUSH_STEPS-1), col = on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#0c0912";
-    g.fillStyle = col; g.fillRect(x0, y+.5, w, seg-1); }
-  g.strokeStyle = "#43325c"; g.lineWidth = 1; g.strokeRect(x0-.5, top-.5, w+1, bottom-top+1);
-}
 function glide(b, dt){                     // 穴に沈む（0.2秒）→ すべり台を転がる（0.6秒）→ 次の皿へ
   b.slide.t += dt;
   if (b.slide.out ? b.slide.t > .2 : b.slide.t > .8) b.slide.out ? b.dead = true : enter(b, b.dish+1);
@@ -511,7 +509,7 @@ function ballSpots(){
 }
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
-  drawTray(dt); if (rush > 0) drawRush(); drawMeter(); drawRushMeter();
+  drawTray(dt); if (rush > 0) drawRush(); drawMeter();
   for (const m of mills) windmill(m);
   for (const [wide,col] of [[7,"#7a5200"],[4.4,door.t > 0 ? "#fff27a" : "#ff8fc7"]]) for (const w of wings()) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
   if (door.t > 0) { const w = Math.min(1, door.t/OPEN_MAX)*60; g.fillStyle = "#fff3"; g.fillRect(150,166,60,4); g.fillStyle = "#fff27a"; g.fillRect(180-w/2,166,w,4); }      // 扉が閉まるまでの残り時間
