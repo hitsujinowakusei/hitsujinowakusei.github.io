@@ -439,7 +439,7 @@ function drawMeter(){                      // 右下のメーター
 }
 const RUSH_STEPS = 20;                     // ラッシュゲージの段数
 function drawRushMeter(){                  // 右の枠線とガイドの間に立てたゲージ。まっすぐ縦に、枠線に当たらない上端まで。太さは隙間に合わせる。金の枠つき
-  const x0 = CX+RI+3, x1 = CX+RO+4, top = TOP-40, bottom = LOW+DEEP-26, w = x1-x0, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
+  const x0 = CX+RI+3, x1 = CX+RO+4, top = TOP-56, bottom = LOW+DEEP-26, w = x1-x0, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
   g.fillStyle = "#0c0912"; g.fillRect(x0, top, w, bottom-top);
   for (let i=0;i<RUSH_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(RUSH_STEPS-1), col = on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#1f1830";   // 下が黄色、上が赤
     g.fillStyle = col; g.fillRect(x0+1, y+.5, w-2, seg-1); }
