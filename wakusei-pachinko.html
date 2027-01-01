@@ -147,6 +147,7 @@ const W = 360, H = 490, R = 3.5, PIN = 1.5;   // Rは玉の半径（上皿の玉
 // 盤面の形：上は円、真ん中はまっすぐ、下はだ円。左側にはせまいレール（玉の通り道）がある
 const CX = 180, TOP = 226, LOW = 280, RO = 169, RI = 153, DEEP = 162;   // ROは外がわ、RIはレールの内がわの半径
 const GL = {ax: CX-RI-1, ay: LOW, bx: CX-RI-1, by: LOW+DEEP-13, fx: CX-17, fy: LOW+DEEP};   // 左の下のガイド：真ん中（LOW）から下は鉛直の直線、そのあと出口（OUT）へ少し下る床。描くのも当たりも、この点を使う
+const GR = {ax: CX+RI+1, ay: LOW, bx: CX+RI+1, by: LOW+DEEP-13, fx: CX+17, fy: LOW+DEEP};   // 右の下のガイド：左と同じく、真ん中から下は鉛直、そのあと出口へ少し下る床
 const EXIT = Math.PI*.25;                          // レールの出口の角度（左から45度）
 const LOWBOX = 414, GUARD = 312;
 const pins = [], rails = [], walls = [], pockets = [];
@@ -337,10 +338,13 @@ function fall(b, dt){                      // 釘の間を落ちる
 }
 function rim(b){                           // 丸いふち：外へ出ようとしたら、内がわへ押し戻す
   const dx = b.x-CX;
-  if (dx < 0 && b.y >= LOW && (b.y < GL.by || b.x < GL.fx)) {   // 左の下：鉛直の直線か、出口の床の内がわに押し戻す
-    const [A,B] = b.y < GL.by ? [[GL.ax,GL.ay],[GL.bx,GL.by]] : [[GL.bx,GL.by],[GL.fx,GL.fy]];
+  if (b.y >= LOW && (dx < 0 ? (b.y < GL.by || b.x < GL.fx) : (b.y < GR.by || b.x > GR.fx))) {   // 真ん中から下の直線のガイド（左右）の内がわに押し戻す
+    const G = dx < 0 ? GL : GR;
+    const [A,B] = b.y < G.by ? [[G.ax,G.ay],[G.bx,G.by]] : [[G.bx,G.by],[G.fx,G.fy]];
     const ux = B[0]-A[0], uy = B[1]-A[1], len = Math.hypot(ux,uy);
-    let nx = -uy/len, ny = ux/len; if (nx < 0) { nx = -nx; ny = -ny; }
+    let nx = -uy/len, ny = ux/len;
+    const hx = CX-(A[0]+B[0])/2, hy = 300-(A[1]+B[1])/2;   // 玉のいる内がわ（盤の中ほど）を向くように、法線の向きをそろえる
+    if (nx*hx + ny*hy < 0) { nx = -nx; ny = -ny; }
     const d = (b.x-A[0])*nx + (b.y-A[1])*ny;
     if (d >= R) return;
     b.x += (R-d)*nx; b.y += (R-d)*ny;
@@ -473,6 +477,8 @@ function resize(){
   c.strokeStyle = "#c9d3e6"; c.lineWidth = 2.4; c.lineCap = "round"; c.beginPath();                    // レールの内がわ
   // 左のガイドは、真ん中から下も直線にする。ふちは金（盤面のふちと同じ）
   c.arc(CX,TOP,RI+1,Math.PI+EXIT,Math.PI,true); c.lineTo(GL.ax,GL.ay); c.lineTo(GL.bx,GL.by); c.lineTo(GL.fx,GL.fy);
+  c.strokeStyle = "#7a5200"; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = "#ffd34d"; c.lineWidth = 2.2; c.stroke();
+  c.beginPath(); c.moveTo(GR.ax,GR.ay); c.lineTo(GR.bx,GR.by); c.lineTo(GR.fx,GR.fy);
   c.strokeStyle = "#7a5200"; c.lineWidth = 4.6; c.stroke(); c.strokeStyle = "#ffd34d"; c.lineWidth = 2.2; c.stroke(); c.restore();
   c.strokeStyle = "#ff6b6b"; c.lineWidth = 5; c.beginPath(); c.moveTo(RUBBER[0],RUBBER[1]); c.lineTo(RUBBER[2],RUBBER[3]); c.stroke();
   c.fillStyle = "#05080f"; c.beginPath(); c.roundRect(CX-17,LOW+DEEP-13,34,13,4); c.fill(); label(c,"OUT",CX,LOW+DEEP-6,8,"#8fa0c4");
