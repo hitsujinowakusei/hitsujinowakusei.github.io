@@ -34,8 +34,13 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 #purse{flex:1;min-width:0;overflow:hidden;background:#16040a;border-radius:2.4cqw;height:16.6cqw;padding:1cqw 3cqw;font-size:3cqw;line-height:1.25}
 #purse small{display:block;font-size:3.1cqw;white-space:nowrap}
 .row>.wide{flex:1;width:auto;height:8.2cqw;font-size:3.9cqw;white-space:nowrap}
-.row>#cash{background:#ffd75e;color:#14203d}
+.row>#cash{background:#ffd75e;color:#14203d}.row>#lend{flex:1.4}.row>#home{flex:.8}
 #volume{width:100%;height:36px;margin:0;accent-color:#e0a800}
+dialog.sheet{margin:auto auto 0;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);max-width:none;border-radius:22px 22px 0 0;padding:18px 20px calc(20px + env(safe-area-inset-bottom));animation:rise .25s ease-out}
+@keyframes rise{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){dialog.sheet{animation:none}}
+dialog [hidden]{display:none}
+#count{font-size:3.2cqw;white-space:nowrap}#count b{font-size:4.6cqw;color:#ffd34d}#since{margin-left:2cqw;opacity:.85}
 dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{background:#dfe5f2}
 #purse b{display:block;font-size:5.6cqw;line-height:1.2;color:#ffd34d;white-space:nowrap;font-variant-numeric:tabular-nums}
 .row>#fire{position:relative;flex:none;width:52cqw;height:16.6cqw;padding:0;background:#16040a;border-radius:8.3cqw;box-shadow:inset 0 0 0 .5cqw #8a6412;touch-action:none;cursor:grab;-webkit-touch-callout:none;overflow:hidden}
@@ -72,7 +77,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <div id="app">
   <canvas id="board" aria-label="玉が釘に当たりながら落ちる盤面。4つの皿を全部抜けると大当たり"></canvas>
   <div id="top">
-    <button class="chip" id="home" type="button">メニューへ</button><span style="flex:1"></span>
+    <div class="chip" id="count" aria-live="polite">大当たり <b id="wins"></b>回<span id="since"></span></div><span style="flex:1"></span>
     <button class="chip" id="how" type="button">遊び方</button><button class="chip" id="soundBtn" type="button">音</button>
   </div>
   <div id="ctl">
@@ -80,7 +85,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
       <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
     <div class="row"><div id="purse">持ち玉<b id="have"></b><small>所持金 <span id="money"></span></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
-    <div class="row"><button id="lend" class="wide" type="button"></button><button id="cash" class="wide" type="button">換金する</button></div>
+    <div class="row"><button id="lend" class="wide" type="button"></button><button id="cash" class="wide" type="button">換金</button><button id="home" class="wide" type="button">退店</button></div>
   </div>
   <div id="screen">
     <canvas id="stage" aria-label="惑星の上に立つ羊"></canvas>
@@ -99,9 +104,11 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   </div>
 </div>
 <dialog id="help"><h2>遊び方</h2><p id="helpText"></p><form method="dialog"><button>閉じる</button></form></dialog>
-<dialog id="cashBox"><h2>換金所</h2><p id="cashText"></p><div class="two"><button class="sub" type="button" id="cashNo">やめる</button><button type="button" id="cashYes">換金する</button></div></dialog>
+<dialog id="cashBox" class="sheet"><h2>換金</h2><p id="cashText"></p>
+  <button type="button" id="cashYes"></button><button class="sub" type="button" id="cashHalf"></button><button class="sub" type="button" id="cashNo">閉じる</button></dialog>
 <dialog id="soundBox"><h2>音の設定</h2><p>音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
-<dialog id="leave"><h2>戻りますか？</h2><p id="leaveText"></p><div class="two"><button class="sub" type="button" id="leaveNo">続ける</button><button type="button" id="leaveYes">戻る</button></div></dialog>
+<dialog id="leave" class="sheet"><h2>退店しますか？</h2><p id="leaveText"></p>
+  <button type="button" id="leaveCash">換金して退店する</button><button class="sub" type="button" id="leaveYes"></button><button class="sub" type="button" id="leaveNo">続ける</button></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
 
 <script>
@@ -175,11 +182,12 @@ const $ = id => document.getElementById(id);
 let mode = "menu";                         // 今の画面：menu・pachi・job・shop
 const bonus = {left:0, t:0, keep:false, paid:false, total:0, tick:0};      // 大当たりのスロット：leftは残り回数、tは今の回の経過秒数
 const sheep = {love:0, own:[], wear:{}, color:""};           // 自分の羊：なつき度、持っている物、身につけている物、毛の色
+let wins = 0, since = 0;                    // 大当たりの回数と、前の大当たりから打った玉の数
 let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
    works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
-      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,sheep})); } catch(e){} }
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,sheep})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
 const busy = () => have > 0 || balls.length > 0 || bonus.left > 0;               // 玉が残っている間は、1玉の値段を変えられない
@@ -188,14 +196,16 @@ function lend(){                           // 玉を借りる：所持金を持�
   fit(); const n = Math.min(LEND, Math.floor(money/bet())); if (n < 1) return false;
   money -= n*bet(); have += n; tone(740,0,.06,.05); tone(990,.07,.08,.05); save(); update(); return true;
 }
-function cashText(){ $("cashText").textContent = `持ち玉 ${have.toLocaleString()}玉 × ${yen(bet())} ＝ ${yen(have*bet())}。全部お金にかえますか？（ゲームの中だけのお金です）`; }
-function exchange(){                       // 換金：持ち玉を全部、所持金にもどす（1玉の値段は、借りたときと同じ）
-  money += have*bet(); have = 0; best = Math.max(best, money); [880,1100,1320,1760].forEach((f,i) => tone(f, i*.07, .12, .06)); save(); update();
+function cashText(){ const half = Math.floor(have/2); $("cashText").textContent = `持ち玉 ${have.toLocaleString()}玉（1玉 ${yen(bet())}）　所持金 ${yen(money)}`;
+  $("cashYes").textContent = `全部換金する（＋${yen(have*bet())}）`; $("cashHalf").textContent = `半分だけ換金する（${half.toLocaleString()}玉で＋${yen(half*bet())}）`; $("cashHalf").hidden = half < 1; }
+function exchange(n = have){               // 換金：持ち玉を、所持金にもどす（1玉の値段は、借りたときと同じ）
+  money += n*bet(); have -= n; best = Math.max(best, money); [880,1100,1320,1760].forEach((f,i) => tone(f, i*.07, .12, .06)); save(); update();
 }
 function update(){
+  $("wins").textContent = wins.toLocaleString(); $("since").textContent = `前回から${since.toLocaleString()}玉`;
   $("have").textContent = have.toLocaleString()+"玉"; $("money").textContent = yen(money);
   $("betInfo").textContent = `1玉 ${yen(bet())}（${RATES[rate].toLocaleString()}倍）`; $("betInfo").title = busy() ? "換金すると変えられます" : "";
-  $("lend").textContent = `玉を借りる（${Math.max(1, Math.min(LEND, Math.floor(money/bet())))}玉）`; $("lend").disabled = money < bet(); $("cash").disabled = have === 0;
+  $("lend").textContent = `玉を${Math.max(1, Math.min(LEND, Math.floor(money/bet())))}個借りる`; $("lend").disabled = money < bet(); $("cash").disabled = have === 0;
   $("down").disabled = busy() || rate === 0; $("up").disabled = $("max").disabled = busy() || rate === RATES.length-1 || UNIT*RATES[rate+1] > money;
   const f = $("fire"); f.className = lock ? "lock" : firing ? "hold" : ""; f.setAttribute("aria-pressed", lock);
   $("knob").textContent = lock ? "止める" : "打つ";
@@ -234,7 +244,7 @@ function step(dt){                         // dt秒だけ進める
   wait -= dt;
   if ((firing || queued) && wait <= 0) {            // queuedは、短く押しても必ず1玉は打つための印
     wait = INTERVAL; queued = false;
-    if (have > 0 || lend()) { have--; shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
+    if (have > 0 || lend()) { have--; since++; shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
     else if (!balls.length) stop();
     update();
   }
@@ -300,7 +310,7 @@ function roll(b, dt){                      // 惑星の上：くぼんだ輪に�
 function drop(b, win){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
   if (!win) { if (b.dish === 3) { note3 = "おしい！"; noteT = 1.4; } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
   if (b.dish < 3) { tone(700+b.dish*200,0,.15,.08); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
-  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 2; joy = 6; if (!bonus.left) { bonus.total = 0; newSpin(1.6); } bonus.left++; update();      // スロットが回り始める
+  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 2; joy = 6; wins++; since = 0; save(); if (!bonus.left) { bonus.total = 0; newSpin(1.6); } bonus.left++; update();      // スロットが回り始める
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
 }
 const SPIN = 2.6, SHOW = 1.5;              // 回っている秒数と、結果を見せる秒数
@@ -571,7 +581,8 @@ setVolume(volume);
 // 換金所
 $("lend").onclick = () => { wake(); lend(); };
 $("cash").onclick = () => { wake(); stop(); cashText(); $("cashBox").showModal(); };
-$("cashNo").onclick = () => $("cashBox").close(); $("cashYes").onclick = () => { exchange(); $("cashBox").close(); };
+$("cashNo").onclick = () => $("cashBox").close(); $("cashYes").onclick = () => { exchange(); $("cashBox").close(); }; $("cashHalf").onclick = () => { exchange(Math.floor(have/2)); $("cashBox").close(); };
+for (const q of ["cashBox","leave"]) $(q).onclick = e => { if (e.target === $(q) && e.clientY < $(q).getBoundingClientRect().top) $(q).close(); };      // 外がわを押しても閉じる
 // 画面の切りかえ。メニュー以外に入ると、ブラウザの履歴を1つ足す（「戻る」でメニューに帰れるように）
 const framed = window.self !== window.top, guarded = () => history.state && history.state.guard;
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
@@ -584,13 +595,16 @@ function go(m){
 $("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); fit(); go("pachi"); update(); };
 $("goJob").onclick = () => { wake(); go("job"); }; $("goShop").onclick = () => { wake(); go("shop"); }; $("goRanch").onclick = () => { wake(); go("ranch"); };
 const goBack = () => go(mode === "job" || mode === "shop" ? "ranch" : "menu"); $("toMenu").onclick = goBack;
-function askLeave(){ stop(); $("leaveText").textContent = "メニューに戻ります。"+(have ? `持ち玉${have.toLocaleString()}玉は取っておくので、あとで続きから遊べます。` : "所持金は保存されています。"); if (!$("leave").open) $("leave").showModal(); }
+function askLeave(){                       // 退店の確認
+  stop(); $("leaveText").textContent = have ? `持ち玉が${have.toLocaleString()}玉（${yen(have*bet())}分）あります。` : "所持金は保存されています。";
+  $("leaveCash").hidden = !have; $("leaveYes").textContent = have ? "玉を残して退店する" : "退店する"; if (!$("leave").open) $("leave").showModal(); }
 $("home").onclick = askLeave;
 $("leaveNo").onclick = () => $("leave").close(); $("leave").addEventListener("close", () => { if (mode === "pachi") guard(); });
+$("leaveCash").onclick = () => { exchange(); go("menu"); $("leave").close(); };
 $("leaveYes").onclick = () => { save(); go("menu"); $("leave").close(); };
 addEventListener("popstate", () => { if (guarded() || mode === "menu") return; mode === "pachi" ? askLeave() : goBack(); });
 $("how").onclick = () => { stop(); $("help").showModal(); };
-$("helpText").textContent = `「打つ」を長押ししている間、玉が続けて飛び出します。押したまま右へスライドして離すと、打ちっぱなしになります。打ちっぱなしの間は、別のタブを見ていても続きます（スマホは止まることがあります）。もう一度さわると止まります。「強さ」で飛ぶ距離が変わります。まず「1」か「2」の穴を狙いましょう。入ると1玉もらえて、真ん中の扉が開きます。「1」は${OPEN.side}秒、「2」は${OPEN.low}秒で、続けて入ると長くなります。開いている間に玉が扉へ入ると、皿の上を回ります。金色の穴に落ちると次の皿へ。穴は上から2個、3個、4個、5個と増えます。2段目を抜けると${PASS[1]}玉、3段目で${PASS[2]}玉、4段全部抜けると大当たりです。うしろのスロットが回り、「${PAY.jackpot}倍」なら${PAY.jackpot}玉もらって終わり、「継続」なら${PAY.jackpot}玉もらって、もう1回まわります。「持ち玉」がなくなると、所持金から自動で50玉借ります。「換金する」で持ち玉をお金に戻せます。1玉の値段（倍率）は、換金して玉がなくなると変えられます。お金がなくなったら、メニューの「牧場へ向かう」から、毛刈りのバイトでかせげます。お金はゲームの中だけのものです。`;
+$("helpText").textContent = `「打つ」を長押ししている間、玉が続けて飛び出します。押したまま右へスライドして離すと、打ちっぱなしになります。打ちっぱなしの間は、別のタブを見ていても続きます（スマホは止まることがあります）。もう一度さわると止まります。「強さ」で飛ぶ距離が変わります。まず「1」か「2」の穴を狙いましょう。入ると1玉もらえて、真ん中の扉が開きます。「1」は${OPEN.side}秒、「2」は${OPEN.low}秒で、続けて入ると長くなります。開いている間に玉が扉へ入ると、皿の上を回ります。金色の穴に落ちると次の皿へ。穴は上から2個、3個、4個、5個と増えます。2段目を抜けると${PASS[1]}玉、3段目で${PASS[2]}玉、4段全部抜けると大当たりです。うしろのスロットが回り、「${PAY.jackpot}倍」なら${PAY.jackpot}玉もらって終わり、「継続」なら${PAY.jackpot}玉もらって、もう1回まわります。「持ち玉」がなくなると、所持金から自動で50玉借ります。下の「換金」で、持ち玉をお金に戻せます。「退店」でメニューに帰ります。1玉の値段（倍率）は、換金して玉がなくなると変えられます。お金がなくなったら、メニューの「牧場へ向かう」から、毛刈りのバイトでかせげます。お金はゲームの中だけのものです。`;
 $("overMenu").onclick = () => { $("over").close(); go("menu"); }; $("overJob").onclick = () => { $("over").close(); go("job"); };
 addEventListener("resize", resize);
 addEventListener("blur", () => { if (!lock) stop(); });      // 固定中は、別のタブや窓を見ていても続ける
