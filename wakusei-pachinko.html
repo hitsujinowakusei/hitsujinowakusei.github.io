@@ -255,7 +255,7 @@ applyDiff();
 function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
-const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0;               // 玉が残っている間は、1玉の値段を変えられない
+const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0 || paying > 0;               // 玉が残っている間は、1玉の値段を変えられない
 function fit(){ while (!busy() && rate > 0 && bet() > money) rate--; }
 function lend(){                           // 玉を借りる：所持金を持ち玉にかえる
   fit(); const n = Math.min(LEND, Math.floor(money/bet())); if (n < 1) return false;
@@ -355,7 +355,7 @@ function fill(){                           // 玉を使うとメーターがた�
 function spin(m, dt){ m.w *= Math.exp(-1.2*dt); m.a += m.w*dt; }      // 風車は、少しずつゆっくりになる
 function step(dt){                         // dt秒だけ進める
   mills.forEach(m => spin(m, dt)); moveDoor(dt); if (bonus.left) spinBonus(dt);
-  wait -= dt;
+  wait -= dt; sendPayout(dt);
   if ((firing || queued) && wait <= 0) {            // queuedは、短く押しても必ず1玉は打つための印
     wait = INTERVAL; queued = false;
     if (rush > 0) { rush--; shoot(strength()); save(); tone(700,0,.04,.04,"square"); if (!rush) { note3 = "ラッシュ終了"; noteT = 1.6; } }      // ラッシュ中は玉がへらない
@@ -364,6 +364,7 @@ function step(dt){                         // dt秒だけ進める
     update();
   }
   for (const b of balls) { if (b.hold > 0) { b.hold -= dt; if (b.hold <= 0) { b.hold = 0; enterSide(b); } continue; } b.life += dt; if (b.y < 0) b.flew = true; b.rail >= 0 ? ride(b, dt) : b.dish < 0 ? fall(b, dt) : b.slide ? glide(b, dt) : roll(b, dt); }
+  for (const b of balls) if (b.dead && b.payout) { have++; save(); update(); }   // 出口から出た玉が穴に落ちたら、持ち玉へ
   const n = balls.length; balls = balls.filter(b => !b.dead); if (n && !balls.length) { fit(); update(); }
   if (mode === "pachi" && !firing && !busy() && money < UNIT && !$("over").open) broke();
 }
@@ -385,7 +386,7 @@ function fall(b, dt){                      // 釘の間を落ちる
   if (b.y > 160 && b.y < 205) for (const w of wings()) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }      // 入口の扉
   if (door.o > .5 && b.y > 172 && b.y < 192 && ((b.vx > 0 && b.x > 139 && b.x < 149) || (b.vx < 0 && b.x > 211 && b.x < 221))) { tone(660,0,.12,.06); b.side = b.x < CX ? -1 : 1; b.hold = .5; b.vx = b.vy = 0; return; }   // 開いた扉から入った玉は、0.5秒ほど消えてから皿へ出る
   for (const p of pockets) if (p.type === "gate" ? !b.flew && b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5 : Math.abs(b.x-p.x) < p.w && b.y > p.y+1 && b.y < p.y+11) {      // 1と2は、箱の中までしっかり入ったら当たり
-    if (PAY[p.type]) gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
+    b.payout = false; if (PAY[p.type]) gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
     if (p.type === "gate") enter(b, 0); else { b.dead = true; openDoor(OPEN[p.type]); }
     return;
   }
@@ -450,10 +451,20 @@ function chime(d){                        // 皿の倍率の当たりの音（d:
   const now = performance.now()/1000; if (now - chimeAt < 1) return; chimeAt = now;      // 1秒のクールタイム
   tone(700*Math.pow(2, [0,4,7][d]/12), 0, .15, .08);      // 700Hz、長3度上、完全5度上（半音4つ・7つ分）
 }
+// 100倍の大当たりの玉は、皿の上の4つの出口から、いっぺんに順番に盤へ出る（持ち玉へは、出口の下の穴に落ちたとき入る）
+const PAY_EXITS = [[CX-60,300],[CX-20,300],[CX+20,300],[CX+60,300]];
+let paying = 0, payWait = 0, payN = 0;     // まだ出していない玉の数、次に出すまでの秒数、出口の順番
+function payout(n){ paying += n; }
+function sendPayout(dt){                    // 1玉ずつ、0.05秒おきに出口から出す
+  if (paying <= 0) return; payWait -= dt; if (payWait > 0) return;
+  payWait = .05; paying--; const [x,y] = PAY_EXITS[payN++ % PAY_EXITS.length];
+  balls.push({x, y, rail:-1, v0:0, v:0, vx:(Math.random()-.5)*40, vy:20, dish:-1, life:0, payout:true});   // 持ち玉から出た玉のしるし：穴に落ちたら持ち玉へ戻す
+  tone(880,0,.02,.03,"square");
+}
 function drop(b, win){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
   if (!win) { if (b.dish === 3) { note3 = "抽選スタート！"; noteT = 1.4; lottery(); } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
   if (b.dish < 3) { chime(b.dish); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
-  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; lottery(3); gain(b, PAY.jackpot, 180, DISH.y[3]-20);
+  b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; lottery(3); joy = 6; pops.push({x:180, y:DISH.y[3]-20, t:1, s:"+"+PAY.jackpot+"玉", big:true}); payout(PAY.jackpot);
   if (RATES[rate] === 100) unlock("jp100"); if (PAY.jackpot*bet() >= ACH_YEN) unlock("jpyen"); if (PAY.jackpot*bet() >= 1e8) unlock("oku"); checkAch();
   if (ac) bgm.rest = ac.currentTime+2.7;     // 歓喜の歌の間は、BGMを休む
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
@@ -893,7 +904,7 @@ function reset(){
   achLabel();
   money = best = START; have = works = rate = wins = since = rush = meter = 0;
   Object.assign(sheep, {love:0, own:[], wear:{}, color:"", fur:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
-  balls = []; pops = []; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
+  balls = []; pops = []; paying = 0; payWait = 0; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
   stop(); queued = false; wallet();
 }
 $("menuReset").onclick = () => { wake(); $("resetBox").showModal(); }; $("resetNo").onclick = () => $("resetBox").close();
