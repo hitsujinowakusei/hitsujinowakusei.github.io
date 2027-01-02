@@ -27,6 +27,9 @@ button:disabled{opacity:.6;cursor:default}
 #message{color:#ffd479;min-height:1.7em}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+#icon{width:96px;height:96px;border-radius:50%;border:2px solid var(--frame);background:var(--bar);object-fit:cover;display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}
+.row button{margin:0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -62,6 +65,12 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
   <section id="member" hidden>
     <h1><span id="who"></span> さん</h1>
     <p>ログインしています。<a href="./">ゲーム一覧へ</a></p>
+    <img id="icon" alt="あなたのアイコン">
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="row">
+      <button type="button" id="pick">画像を選ぶ</button>
+      <button type="button" id="remove">アイコンを消す</button>
+    </div>
     <button type="button" id="logout">ログアウト</button>
     <div id="admin" hidden>
       <h1 style="margin-top:32px">登録した人(管理者用)</h1>
@@ -109,6 +118,30 @@ function setMode(m) {
 // IDが admin のときだけ合言葉の欄を出す
 function showSetup() { $("setup").hidden = !(mode === "register" && $("name").value.trim().toLowerCase() === "admin"); }
 
+// アイコンがないときは、最初から入っているひつじの画像を出す
+function showIcon(icon) {
+  $("icon").src = icon || "favicon.png";
+  $("remove").hidden = !icon;
+}
+
+// 選んだ画像を、中央で正方形に切って128×128に縮める(送るのは小さいデータだけ)
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  const side = Math.min(img.width, img.height);
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = "#091226";   // 透明な部分はこの色になる
+  g.fillRect(0, 0, 128, 128);
+  g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
+  return c.toDataURL("image/jpeg", 0.85);
+}
+
+async function saveIcon(icon) {
+  await api("icon", { icon });
+  showIcon(icon);
+}
+
 async function show(user) {
   $("guest").hidden = !!user;
   $("member").hidden = !user;
@@ -117,6 +150,7 @@ async function show(user) {
   $("message").textContent = "";
   if (!user) return;
   $("who").textContent = user.name;
+  showIcon(user.icon);
   if (user.role !== "admin") return;
   const { users } = await api("users");
   for (const u of users) {
@@ -144,11 +178,27 @@ $("form").addEventListener("submit", async e => {
   try {
     const body = { name, key: await makeKey(name, password) };
     if (mode === "register" && name === "admin") body.setupKey = $("setupKey").value;
-    const { user } = await api(mode, body);
+    await api(mode, body);
     $("form").reset();
-    await show(user);
+    await show((await api("me")).user);
   } catch (err) { say(err.message); }
   $("submit").disabled = false;
+});
+
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", async () => {
+  const file = $("file").files[0];
+  $("file").value = "";
+  if (!file) return;
+  try {
+    const icon = await shrink(file).catch(() => { throw new Error("この画像は読めません"); });
+    await saveIcon(icon);
+    $("message").textContent = "アイコンを変えました";
+  } catch (err) { $("message").textContent = err.message; }
+});
+$("remove").addEventListener("click", async () => {
+  try { await saveIcon(null); $("message").textContent = "アイコンを消しました"; }
+  catch (err) { $("message").textContent = err.message; }
 });
 
 $("logout").addEventListener("click", async () => {

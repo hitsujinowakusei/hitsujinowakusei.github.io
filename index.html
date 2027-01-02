@@ -21,11 +21,15 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var
 .inner{max-width:1120px;width:100%;margin:0 auto;padding:0 20px;box-sizing:border-box}
 header{background:var(--bar);border-bottom:1px solid var(--line)}
 header .inner{padding-top:12px;padding-bottom:12px}
-h1{font-size:22px;line-height:1.3;margin:0}
+h1{font-size:22px;line-height:1.3;margin:0;flex:none}
 h1 a{display:inline-flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
 h1 img{border-radius:8px}
 header .inner{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.account{font-size:14px;color:var(--link);white-space:nowrap}
+/* 右上：ログインボタン。ログイン中は名前になる */
+.account{font-size:14px;color:var(--text);text-decoration:none;padding:6px 14px;border:1px solid var(--frame);border-radius:6px;background:var(--line);min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account.in{background:transparent}
+@media (max-width:420px){header .inner{padding-left:14px;padding-right:14px}h1{font-size:19px}.account{max-width:50%}}
+.account img{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:6px}
 main{flex:1;padding-top:32px!important;padding-bottom:56px!important}
 
 /* グリッド：1枠の最小幅は240px。画面の幅に合わせて列の数が変わる */
@@ -53,7 +57,7 @@ footer a{color:var(--link)}
 <body>
 <header><div class="inner">
   <h1><a href="./"><img src="logo.png" alt="" width="40" height="40">ひつじの惑星</a></h1>
-  <a class="account" href="account.html">ログイン・登録</a>
+  <a class="account" id="account" href="account.html">ログイン</a>
 </div></header>
 <main class="inner">
   <ul class="grid">
@@ -85,5 +89,20 @@ footer a{color:var(--link)}
   <span>個人でつくったゲームを置いています。</span>
   <a href="https://github.com/hitsujinowakusei">GitHub</a>
 </div></footer>
+<script>
+// ログインしていたら、右上のボタンを名前に変える(つながらないときはボタンのまま)
+fetch("/api/me").then(r => r.json()).then(d => {
+  if (!d.user) return;
+  const a = document.getElementById("account");
+  a.textContent = d.user.name + " さん";
+  if (d.user.icon) {
+    const img = document.createElement("img");
+    img.src = d.user.icon;
+    img.alt = "";
+    a.prepend(img);
+  }
+  a.classList.add("in");
+}).catch(() => {});
+</script>
 </body>
 </html>
