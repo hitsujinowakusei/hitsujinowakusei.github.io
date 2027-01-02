@@ -73,6 +73,11 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #ctl,#top{transition:filter .3s}#app.dark #ctl,#app.dark #top{filter:brightness(.25)}
 #toast{position:absolute;left:50%;top:118cqw;transform:translateX(-50%);z-index:9;background:#14203d;color:#ffd34d;border:.5cqw solid #ffd34d;border-radius:3cqw;padding:1.6cqw 4cqw;font-size:3.6cqw;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #toast.on{opacity:1}
+#diffPane button:disabled{opacity:.45}
+#sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
+#sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
+#sheepPane button small{font-size:3.2cqw;font-weight:600;opacity:.85}
+#sheepPane button.wear{border-color:#ffd34d}#sheepPane button:disabled{opacity:.45}
 #achList{list-style:none;margin:0;padding:0}#achList li{padding:8px 0;border-bottom:1px solid #dfe5f2}#achList small{color:#5a6685;font-size:13px}
 dialog{border:0;border-radius:16px;padding:20px 22px;width:min(320px,90vw);color:#14203d}
 dialog::backdrop{background:rgba(5,9,20,.7)}
@@ -99,11 +104,24 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <canvas id="stage" aria-label="惑星の上に立つ羊"></canvas>
     <div id="bar"><a class="chip" id="site" href="./">ひつじの惑星へ</a><button class="chip" id="toMenu" type="button" hidden>メニューへ</button><span class="chip" id="wallet"></span></div>
     <div class="pane" id="menuPane">
+      <button id="goNew" type="button">新しくゲームを始める<small>難易度を選んで、最初から</small></button>
+      <button id="goSheep" type="button">羊の色<small>白・グレー・金色・銀色・虹色</small></button>
       <button class="main" id="goPachi" type="button">パチンコを始める<small id="pachiNote"></small></button>
       <button id="goRanch" type="button">牧場へ向かう<small>毛刈りのバイトと、羊のおせわ</small></button>
       <button id="menuAch" type="button" class="low">実績</button>
       <button id="menuSound" type="button" class="low">音の設定</button>
       <button id="menuReset" type="button" class="low">データをリセット</button>
+    </div>
+    <div class="pane" id="sheepPane" hidden><p>羊の色を選びます</p>
+      <button class="low" id="sheepBack" type="button">メニューへ戻る</button>
+    </div>
+    <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
+      <button type="button" data-diff="easy" data-note="最初5万円。皿の穴が大きい">イージー / Easy<small>最初5万円。皿の穴が大きい</small></button>
+      <button type="button" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方">ノーマル / Normal<small>中級：最初1万円。いまの遊び方</small></button>
+      <button type="button" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい">ハード / Hard<small>上級：最初5千円。皿の穴が小さい</small></button>
+      <button type="button" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい" hidden>ハードコア / Hardcore<small>超級：最初3千円。皿の穴がさらに小さい</small></button>
+      <button type="button" disabled><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.2em;margin-right:.3em"><rect x="1" y="1" width="22" height="22" rx="3" fill="#fff" stroke="#2e9e4f" stroke-width="2"/><rect x="5" y="5" width="14" height="14" fill="#ffd34d"/><rect x="9" y="9" width="6" height="6" fill="#2e9e4f"/></svg>チュートリアル / Tutorial<small>初心者向け。次の版で作ります</small></button>
+      <button class="low" id="diffBack" type="button">メニューへ戻る</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
       <button class="main" id="goJob" type="button">毛刈りのバイトをする<small>羊の毛を刈って、お金をかせぐ</small></button>
@@ -122,6 +140,8 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <div class="two"><button class="sub" type="button" id="leaveNo">キャンセル</button><button type="button" id="leaveYes">メニューに戻る</button></div></dialog>
 <dialog id="resetBox"><h2>本当にリセットしますか？</h2><p>所持金・持ち玉・大当たりの回数・羊のデータが、全部最初に戻ります。元には戻せません。音の設定はそのままです。</p>
   <div class="two"><button class="sub" type="button" id="resetNo">キャンセル</button><button type="button" id="resetYes">リセットする</button></div></dialog>
+<dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が、全部消えます。元には戻せません。</p>
+  <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
 
 <script>
@@ -134,12 +154,18 @@ const RATES = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
 const PAY = {gate:0, side:1, low:1, jackpot:100};   // もらえる玉の数
 const OPEN = {side:1.2, low:2.4}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
 const LEND = 50;                          // 一度に借りる玉の数
-const KEEP = 1/3, RUSH = 110;              // 一番下の皿の抽選で「継続」が出る確率と、もこもこラッシュで打てる無料の玉の数
+let KEEP = 1/3;                         // 一番下の皿の抽選で「継続」が出る確率（難易度で変わる）
+const RUSH = 110;              // 一番下の皿の抽選で「継続」が出る確率と、もこもこラッシュで打てる無料の玉の数
 const FULL = 200, WIDE = 6;               // メーターが満タンになる玉の数と、そのとき扉が開く秒数
 const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
 const HOLES = [2,3,4,5], TURN = [90,270,270,54];                // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度。当たりの穴が、いつも中央の奥側（270度）に来るように回した
 const PASS = [2,5,10];                    // 1〜3段目の皿を抜けたときにもらえる玉の数。4段目はPAY.jackpot
+const DIFF = {easy:{keep:1/2, hole:4.6, start:50000}, normal:{keep:1/3, hole:3.8, start:10000}, hard:{keep:1/4, hole:3.3, start:5000}, hardcore:{keep:1/5, hole:2.9, start:3000}};   // 難易度：継続の出やすさと、皿の穴の大きさ（ノーマルは今のまま。数字は案で、戻りは測って決める）
+let diffName = "normal";
+function applyDiff(){ const d = DIFF[diffName] || DIFF.normal; KEEP = d.keep; DISH.hole = d.hole; }
+const SHEEP_COLORS = [{id:"white", name:"白", color:"", need:null}, {id:"gray", name:"グレー", color:"#9aa3b5", need:"g10"}, {id:"goldsheep", name:"金色", color:"#ffd95c", need:"g1000"}, {id:"silver", name:"銀色", color:"#d5dce8", need:"g100"}, {id:"rainbow", name:"虹色", color:"rainbow", need:"g1oku"}];   // 羊の色：白は最初から。ほかは目標を届けると選べる
+const GOALS = [{id:"g10", yen:1e5, name:"10万稼ぐ"}, {id:"g100", yen:1e6, name:"100万稼ぐ"}, {id:"g1000", yen:1e7, name:"1000万稼ぐ"}, {id:"g1oku", yen:1e8, name:"1億稼ぐ"}];   // 所持金がこの額に1回でも届くと解除
 const ACH_YEN = 1000000;                  // 実績「～～円あたりを引く」の金額（仮。まだ決めていない）。大当たりの玉の値段が、これ以上なら解除
 
 /* ---------- 2. 盤面 ---------- */
@@ -212,15 +238,16 @@ const $ = id => document.getElementById(id);
 let mode = "menu";                         // 今の画面：menu・pachi・job・shop
 const bonus = {left:0, t:0, keep:false, paid:false, tick:0};      // 一番下の皿の抽選：leftは残り回数、tは今の回の経過秒数
 let rush = 0, meter = 0;                   // もこもこラッシュの残り玉数と、メーターにたまった玉の数
-const sheep = {love:0, own:[], wear:{}, color:""};           // 自分の羊：なつき度、持っている物、身につけている物、毛の色
+const sheep = {love:0, own:[], wear:{}, color:"", fur:""};     // 自分の羊：なつき度、持っている物、身につけている物、羊の色（羊の色の画面）、おみせの色の毛（fur）
 let wins = 0, since = 0;                    // 大当たりの回数と、前の大当たりから打った玉の数
 let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
    works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
 const ach = {};                            // 実績：解除したものが true で入る。保存データの中にあるので、データを消すと一緒に消える
 try { Object.assign(ach, JSON.parse(localStorage.getItem("wakusei-pachinko")).ach); } catch(e){}
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
-      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); } } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach})); } catch(e){} }
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); if (DIFF[d.diff]) diffName = d.diff; } } catch(e){}
+applyDiff();
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
 const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0;               // 玉が残っている間は、1玉の値段を変えられない
@@ -235,6 +262,7 @@ function exchange(n = have){               // 換金：持ち玉を、所持金�
   money += n*bet(); have -= n; best = Math.max(best, money); [880,1100,1320,1760].forEach((f,i) => tone(f, i*.07, .12, .06)); save(); update();
 }
 function update(){
+  for (const g of GOALS) if (money >= g.yen) unlock(g.id);   // 目標：所持金が届いたら解除
   $("purse").classList.toggle("rush", rush > 0);
   $("wins").textContent = wins.toLocaleString(); $("since").textContent = rush ? `ラッシュ 残り${rush}玉` : `前の当たりから${since.toLocaleString()}玉`;
   $("have").textContent = have.toLocaleString()+"玉"; $("money").textContent = yen(money);
@@ -261,8 +289,8 @@ const ACH = [
 let toastId = 0;
 function toast(msg, sec = 2.6){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastId); toastId = setTimeout(() => t.classList.remove("on"), sec*1000); }
 function unlock(id){                       // 実績を解除して、保存し、控えめに知らせる
-  if (ach[id]) return; ach[id] = true; save(); achLabel();
-  toast(id === "clear" ? "ゲームクリア！" : `実績解除：${ACH.find(a => a.id === id).name}`, id === "clear" ? 5 : 2.6); tone(988,0,.1,.05); tone(1319,.1,.18,.05);
+  if (ach[id]) return; ach[id] = true; save(); achLabel(); refreshDiff(); refreshSheep();
+  toast(id === "clear" ? "ゲームクリア！" : `実績解除：${(ACH.find(a => a.id === id) || GOALS.find(g => g.id === id)).name}`, id === "clear" ? 5 : 2.6); tone(988,0,.1,.05); tone(1319,.1,.18,.05);
 }
 function checkAch(){                       // 買いものや大当たりのあとに確かめる。全実績解除、ゲームクリアは順番に
   if (!ach.wear && ITEMS.filter(it => it.slot || it.color).every(it => sheep.own.includes(it.id))) unlock("wear");
@@ -270,7 +298,7 @@ function checkAch(){                       // 買いものや大当たりのあ�
   if (!ach.clear && ach.all) unlock("clear");
 }
 function achLabel(){ $("menuAch").textContent = `実績（${ACH.filter(a => ach[a.id]).length}/${ACH.length}）`; }
-function achInfo(){ $("achList").innerHTML = ACH.map(a => `<li><b>${ach[a.id] ? "✓" : "□"} ${a.name}</b><br><small>${a.desc}</small></li>`).join(""); }
+function achInfo(){ $("achList").innerHTML = ACH.map(a => `<li><b>${ach[a.id] ? "✓" : "□"} ${a.name}</b><br><small>${a.desc}</small></li>`).join("") + GOALS.map(g => `<li><b>${ach[g.id] ? "✓" : "□"} ${g.name}</b><br><small>所持金が${yen(g.yen)}に届くと解除</small></li>`).join(""); }
 function gain(b, mult, x, y){
   have += mult; if (mult >= 3) joy = mult >= 20 ? 6 : 1.5;
   pops.push({x, y, t:1, s:"+"+mult+"玉", big:mult >= 20}); save(); update();
@@ -606,7 +634,8 @@ const ITEMS = [
   {id:"grass", name:"草", price:100, love:1}, {id:"apple", name:"りんご", price:500, love:6}, {id:"cake", name:"ケーキ", price:3000, love:40},
   {id:"ribbon", name:"リボン", price:2000, slot:"head"}, {id:"straw", name:"麦わら帽子", price:5000, slot:"head"}, {id:"shades", name:"サングラス", price:10000, slot:"face"},
   {id:"scarf", name:"マフラー", price:20000, slot:"neck"}, {id:"crown", name:"王かん", price:100000, slot:"head"}, {id:"helmet", name:"宇宙帽", price:1000000, slot:"head"},
-  {id:"pink", name:"もも色の毛", price:30000, color:"#ffc4d6"}, {id:"sky", name:"空色の毛", price:30000, color:"#bfe3ff"}, {id:"gold", name:"金色の毛", price:500000, color:"#ffd95c"}];
+  {id:"pink", name:"もも色の毛", price:30000, color:"#ffc4d6"}, {id:"sky", name:"空色の毛", price:30000, color:"#bfe3ff"}, {id:"gold", name:"金色の毛", price:500000, color:"#ffd95c"},
+  {id:"lemon", name:"レモン色の毛", price:30000, color:"#fff27a"}, {id:"mint", name:"ミント色の毛", price:30000, color:"#b8f0d0"}, {id:"lilac", name:"むらさきの毛", price:100000, color:"#d9c2ff"}];
 const hearts = () => Math.min(10, Math.floor(Math.sqrt(sheep.love/5)));          // なつき度（ハート0〜10個）。1個でバイト代が1割ふえる
 function shape(c, fill, path, w = 2.6){ c.beginPath(); path(c); c.fillStyle = fill; c.fill(); c.lineWidth = w; c.strokeStyle = INK; c.lineJoin = c.lineCap = "round"; c.stroke(); }
 function legs(c){ for (const x of [-26,-15,10,21]) shape(c, "#f5b800", c => { c.moveTo(x-5,34); c.lineTo(x-2,56); c.lineTo(x+2,56); c.lineTo(x+5,34); c.closePath(); }); }
@@ -629,10 +658,12 @@ const FOOD = {
   apple: c => { shape(c,"#e5484d",c=>c.ellipse(0,3,15,14,0,0,7)); c.lineWidth=3; c.beginPath(); c.moveTo(0,-10); c.lineTo(3,-18); c.stroke(); shape(c,"#3ecf78",c=>c.ellipse(9,-15,6,3,-.4,0,7),2); c.fillStyle="#fff9"; c.beginPath(); c.ellipse(-6,-1,3,5,.4,0,7); c.fill(); },
   cake: c => { shape(c,"#fff4e0",c=>c.roundRect(-19,-4,38,20,3)); c.fillStyle="#ff8fb0"; c.fillRect(-17.6,4,35.2,4); shape(c,"#fff",c=>c.roundRect(-20,-9,40,8,4)); shape(c,"#e5484d",c=>c.ellipse(0,-13,6,6,0,0,7)); }
 };
+function rainbowFill(c){ const g = c.createLinearGradient(-50,0,50,0); ["#ff8a8a","#ffd27a","#fff27a","#9af0a6","#8ad4ff","#c6a2ff"].forEach((col,i,a) => g.addColorStop(i/(a.length-1), col)); return g; }   // 虹色の羊の毛
 function drawSheep(c, x, y, z, o){         // 羊を1頭描く。zは大きさ、oは見た目（wear・color・happy）
   c.save(); c.translate(x,y); c.scale(z,z); legs(c);
   c.fillStyle = INK; for (const [a,b,q] of WOOL) { c.beginPath(); c.arc(a,b,q+2.6,0,7); c.fill(); }
-  c.fillStyle = o.color || "#fff1ea"; c.beginPath(); c.ellipse(0,-4,50,36,0,0,7); c.fill(); for (const [a,b,q] of WOOL) { c.beginPath(); c.arc(a,b,q,0,7); c.fill(); }
+  const col = o.fur || o.color;   // おみせの色の毛を着ているときは、それが優先（羊の色の画面の色は、選んだまま残る）
+  c.fillStyle = col === "rainbow" ? rainbowFill(c) : col || "#fff1ea"; c.beginPath(); c.ellipse(0,-4,50,36,0,0,7); c.fill(); for (const [a,b,q] of WOOL) { c.beginPath(); c.arc(a,b,q,0,7); c.fill(); }
   c.strokeStyle = "#0000001c"; c.lineWidth = 2; for (const [a,b] of [[24,-8],[36,8],[14,12],[-34,14]]) { c.beginPath(); c.arc(a,b,7,.3,2.6); c.stroke(); }
   const w = o.wear || {}; face(c, o.happy); for (const q of ["neck","face","head"]) if (WEAR[w[q]]) WEAR[w[q]](c);
   c.restore();
@@ -666,12 +697,12 @@ function tap(it){                          // 品物を押した：買う、ま�
   if (!own) { if (money < it.price) { say(`あと${yen(it.price-money)}たりません`); tone(200,0,.15,.06); return; } money -= it.price; }
   if (it.love) { const h = hearts(); sheep.love += it.love; SHOP.eat = it.id; SHOP.t = 1.2; joy = 1.6; say(hearts() > h ? `ハートが${hearts()}個に！ バイト代も＋${hearts()}割` : "もぐもぐ……おいしい！"); }
   else { if (!own) { sheep.own.push(it.id); joy = 1.6; }
-    if (it.slot) { if (sheep.wear[it.slot] === it.id) delete sheep.wear[it.slot]; else sheep.wear[it.slot] = it.id; } else sheep.color = sheep.color === it.color ? "" : it.color;
+    if (it.slot) { if (sheep.wear[it.slot] === it.id) delete sheep.wear[it.slot]; else sheep.wear[it.slot] = it.id; } else sheep.fur = sheep.fur === it.color ? "" : it.color;   // おみせの色の毛は、羊の色の画面とは別の持ち物
     say(own ? "きがえました" : `${it.name}を買いました`); }
   tone(880,0,.1,.06); tone(1175,.08,.14,.06); save(); wallet(); shopInfo(); checkAch();
 }
 function say(m){ SHOP.msg = m; SHOP.msgT = 2.2; }
-function shopInfo(){ ITEMS.forEach(it => { const own = sheep.own.includes(it.id), on = it.slot ? sheep.wear[it.slot] === it.id : it.color && sheep.color === it.color;
+function shopInfo(){ ITEMS.forEach(it => { const own = sheep.own.includes(it.id), on = it.slot ? sheep.wear[it.slot] === it.id : it.color && sheep.fur === it.color;
   it.btn.className = (own ? "own " : money < it.price ? "poor " : "")+(on ? "wear" : ""); it.tag.textContent = own ? (on ? "使用中" : "持っている") : yen(it.price); }); }
 function wallet(){ $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
 for (const it of ITEMS) {                  // おみせの棚を作る
@@ -838,7 +869,7 @@ function reset(){
   for (const k in ach) delete ach[k];      // 実績も消す（保存データの中にあるので、同じく最初に戻す）
   achLabel();
   money = best = START; have = works = rate = wins = since = rush = meter = 0;
-  Object.assign(sheep, {love:0, own:[], wear:{}, color:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
+  Object.assign(sheep, {love:0, own:[], wear:{}, color:"", fur:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
   balls = []; pops = []; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
   stop(); queued = false; wallet();
 }
@@ -848,12 +879,41 @@ $("resetYes").onclick = () => { reset(); $("resetBox").close(); tone(660,0,.15,.
 const framed = window.self !== window.top, guarded = () => history.state && history.state.guard;
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
 function go(m){
-  stop(); mode = m; $("screen").hidden = m === "pachi"; for (const q of ["menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
+  stop(); mode = m; $("diffPane").hidden = $("sheepPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
   $("toMenu").hidden = m === "menu"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed || m !== "menu"; job.down = false; wallet();
   if (m === "job") { job.sum = job.count = 0; nextSheep(); jobInfo(); } if (m === "shop") shopInfo();
   if (m === "menu") { if (!framed && guarded()) history.back(); } else guard();
 }
 $("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); fit(); go("pachi"); update(); };
+// 新しく始める：難易度を選ぶ。保存データがあるときは、消してよいか1回確認する
+let pendingDiff = "";
+const hasSave = () => { try { return !!localStorage.getItem("wakusei-pachinko"); } catch(e){ return false; } };
+function startNew(name){ diffName = name; pendingDiff = ""; reset(); applyDiff(); money = best = DIFF[name].start; wallet(); save(); go("pachi"); update(); }   // 最初の所持金は難易度で変わる
+// 難易度の解除：解除条件の目標を届けると選べる。超級は、見つけるまで隠す
+function refreshDiff(){
+  for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach[need];
+    b.disabled = !ok; if (b.dataset.secret) b.hidden = !ok;
+    b.querySelector("small").textContent = ok ? b.dataset.note : `${GOALS.find(g => g.id === need).name}と解除`; }
+}
+// 羊の色の画面。色の絵は、いま選べるかどうかで見た目を変える
+const sheepBtns = SHEEP_COLORS.map(c => {
+  const b = document.createElement("button"), cv = document.createElement("canvas"), q = cv.getContext("2d"); b.type = "button"; cv.width = 160; cv.height = 100;
+  q.translate(80,50); q.scale(.9,.9); drawSheep(q,0,0,1,{color:c.color});
+  const tag = document.createElement("small"); b.append(cv, c.name, document.createElement("br"), tag); b.onclick = () => { wake(); pickSheep(c); }; $("sheepPane").insertBefore(b, $("sheepBack")); return {c, b, tag};
+});
+function refreshSheep(){
+  for (const {c, b, tag} of sheepBtns) { const locked = !!c.need && !ach[c.need], on = sheep.color === c.color;
+    b.disabled = locked; b.classList.toggle("wear", on);
+    tag.textContent = locked ? `${GOALS.find(g => g.id === c.need).name}と解除` : on ? "使用中" : "えらぶ"; }
+}
+function pickSheep(c){ sheep.color = c.color; save(); refreshSheep(); tone(880,0,.1,.06); }
+$("goSheep").onclick = () => { wake(); refreshSheep(); $("menuPane").hidden = true; $("sheepPane").hidden = false; };
+$("sheepBack").onclick = () => { wake(); $("sheepPane").hidden = true; $("menuPane").hidden = false; };
+$("goNew").onclick = () => { wake(); refreshDiff(); $("menuPane").hidden = true; $("diffPane").hidden = false; };
+$("diffBack").onclick = () => { wake(); $("diffPane").hidden = true; $("menuPane").hidden = false; };
+for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
+$("newNo").onclick = () => $("newBox").close();
+$("newYes").onclick = () => { $("newBox").close(); startNew(pendingDiff); };
 $("menuAch").onclick = () => { wake(); achInfo(); $("achBox").showModal(); };
 $("goJob").onclick = () => { wake(); go("job"); }; $("goShop").onclick = () => { wake(); go("shop"); }; $("goRanch").onclick = () => { wake(); go("ranch"); };
 const goBack = () => go(mode === "job" || mode === "shop" ? "ranch" : "menu"); $("toMenu").onclick = goBack;
