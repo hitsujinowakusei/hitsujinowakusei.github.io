@@ -74,6 +74,8 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #toast{position:absolute;left:50%;top:118cqw;transform:translateX(-50%);z-index:9;background:#14203d;color:#ffd34d;border:.5cqw solid #ffd34d;border-radius:3cqw;padding:1.6cqw 4cqw;font-size:3.6cqw;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #toast.on{opacity:1}
 #diffPane button:disabled{opacity:.45}
+#menuPane.saved{grid-template-columns:1fr 1fr}#menuPane.saved>button{grid-column:1/-1}
+#menuPane.saved>#menuReset,#menuPane.saved>#goNew{grid-column:auto;height:12cqw;font-size:4cqw}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
 #sheepPane button small{font-size:3.2cqw;font-weight:600;opacity:.85}
@@ -738,7 +740,13 @@ function tap(it){                          // 品物を押した：買う、ま�
 function say(m){ SHOP.msg = m; SHOP.msgT = 2.2; }
 function shopInfo(){ ITEMS.forEach(it => { const own = sheep.own.includes(it.id), on = it.slot ? sheep.wear[it.slot] === it.id : it.color && sheep.fur === it.color;
   it.btn.className = (own ? "own " : money < it.price ? "poor " : "")+(on ? "wear" : ""); it.tag.textContent = own ? (on ? "使用中" : "持っている") : yen(it.price); }); }
-function wallet(){ $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
+function menuOrder(){                      // 保存データがあれば「パチンコを始める」を一番上、「新しく始める」を一番下にする
+  let saved = false; try { saved = !!localStorage.getItem("wakusei-pachinko"); } catch(e){}
+  const pane = $("menuPane"), nw = $("goNew");
+  pane.classList.toggle("saved", saved);   // 保存があるときは、一番下で「リセット」と「新しく始める」を横に並べる
+  if (saved) { pane.prepend($("goPachi")); pane.append(nw); } else { pane.prepend(nw); nw.after($("goSheep"), $("goPachi")); }
+}
+function wallet(){ menuOrder(); $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
 for (const it of ITEMS) {                  // おみせの棚を作る
   const b = it.btn = document.createElement("button"), c = document.createElement("canvas"), q = c.getContext("2d"); b.type = "button"; c.width = 180; c.height = 110; q.translate(90,55); q.scale(2.3,2.3);
   if (it.love) FOOD[it.id](q); else if (it.slot) { q.translate(17, {head:33, face:10, neck:-18}[it.slot]); if (it.id === "helmet") { q.scale(.66,.66); q.translate(-9,-31); } WEAR[it.id](q); } else { q.scale(.42,.42); drawSheep(q,0,0,1,{color:it.color}); }
