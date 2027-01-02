@@ -84,8 +84,10 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane .d-hard{background:#b5472f}
 #diffPane .d-hardcore{background:#6a2c8c}
 #diffPane .tut{background:#2e9e4f;border-color:#ffd34d;margin-top:3.5cqw}
-#diffPane .bdg{position:absolute;top:-3.6cqw;right:3cqw;display:flex;align-items:center;gap:1cqw;background:#fff;color:#2e9e4f;border:.4cqw solid #2e9e4f;border-radius:2cqw;padding:.6cqw 2cqw;font-size:3cqw;font-weight:800;white-space:nowrap}
-#diffPane .bdg svg{flex:none}
+#titlePane button{position:relative}
+.bdg{position:absolute;top:-3.6cqw;right:3cqw;display:flex;align-items:center;gap:1cqw;background:#fff;color:#2e9e4f;border:.4cqw solid #2e9e4f;border-radius:2cqw;padding:.6cqw 2cqw;font-size:3cqw;font-weight:800;white-space:nowrap}
+.bdg svg{flex:none}
+.bdg[hidden]{display:none}
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
@@ -120,7 +122,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div id="bar"><a class="chip" id="site" href="https://hitsujinowakusei.com/">ひつじの惑星へ</a><button class="chip" id="toMenu" type="button" hidden>メニューへ</button><span class="chip" id="wallet"></span></div>
     <div class="pane" id="titlePane">
       <button id="goCont" type="button">コンティニュー<small id="contNote"></small></button>
-      <button id="goNew" type="button">ニューゲーム<small>難易度を選んで、最初から</small></button>
+      <button id="goNew" type="button">ニューゲーム<small>難易度を選んで、最初から</small><span class="bdg" id="newBadge" hidden><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="3" fill="#fff" stroke="#2e9e4f" stroke-width="2"/><rect x="5" y="5" width="14" height="14" fill="#ffd34d"/><rect x="9" y="9" width="6" height="6" fill="#2e9e4f"/></svg>初心者マーク</span></button>
       <button id="titleAch" type="button">実績</button>
       <button id="goSet" type="button">設定<small>音、データのリセット</small></button>
     </div>
@@ -768,7 +770,7 @@ const DIFF_NAME = {easy:"イージー", normal:"ノーマル", hard:"ハード",
 function hasSave(){ try { return Number.isFinite(JSON.parse(localStorage.getItem("wakusei-pachinko")).money); } catch(e){ return false; } }
 function titleInfo(){                      // タイトル画面：セーブがあればコンティニュー、なければニューゲームを目立たせる
   const saved = hasSave();
-  $("goCont").disabled = !saved; $("goCont").className = saved ? "main" : ""; $("goNew").className = saved ? "" : "main";
+  $("goCont").disabled = !saved; $("goCont").className = saved ? "main" : ""; $("goNew").className = saved ? "" : "main"; $("newBadge").hidden = saved;   // 初めて（保存データなし）のときだけ初心者マーク
   $("contNote").textContent = saved ? `${DIFF_NAME[diffName]}　所持金 ${yen(money)}` : "セーブデータがありません";
 }
 function wallet(){ titleInfo(); $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
