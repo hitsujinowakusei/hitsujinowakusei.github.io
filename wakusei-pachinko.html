@@ -126,7 +126,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 </style>
 </head>
 <body>
-<div id="devBar" hidden><button id="devGrid" type="button">グリッド表示</button><span>開発用（pre だけに出る）</span></div>
+<div id="devBar" hidden><button id="devGrid" type="button">グリッド表示</button><button id="devGauge" type="button">ゲージ満タン</button><span>開発用（pre だけに出る）</span></div>
 <div id="app">
   <canvas id="board" aria-label="玉が釘に当たりながら落ちる盤面。4つの皿を全部抜けると大当たり"></canvas>
   <div id="top">
@@ -196,7 +196,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.34pre</div>
+<div id="ver">β1.0.35pre</div>
 
 <script>
 "use strict";
@@ -302,6 +302,7 @@ if (IS_PRE) {
   $("devBar").hidden = false;
   const btn = $("devGrid"), label = () => { btn.textContent = "グリッド表示：" + (DEBUG_GRID ? "入" : "切"); };
   label(); btn.onclick = () => { DEBUG_GRID = !DEBUG_GRID; label(); };
+  $("devGauge").onclick = () => { wake(); if (!STAGE[rate].gold) return toast("ここが最高のステージです"); addGauge(STAGE[rate].full); save(); update(); };   // 昇格ゲージを満タンにする（テスト用）
 }
 let mode = "title";                        // 今の画面：title・menu・pachi・ranch・job・shop
 const bonus = {left:0, t:0, keep:false, paid:false, tick:0};      // 一番下の皿の抽選：leftは残り回数、tは今の回の経過秒数
