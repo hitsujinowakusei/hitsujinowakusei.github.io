@@ -29,7 +29,15 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 .pwrap{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}#power{height:4.6cqw;width:100%;min-width:0;accent-color:#ffd34d;margin:0}.ticks{position:absolute;left:2.4cqw;right:2.4cqw;top:100%;height:1.6cqw;margin-top:-.6cqw;pointer-events:none;border-radius:.8cqw;background:linear-gradient(to right,rgba(255,255,255,.35),rgba(255,211,77,.4),rgba(230,60,60,.45))}.ticks i{position:absolute;top:0;bottom:0;width:.4cqw;margin-left:-.2cqw;background:#edf2fc;opacity:.75}
 .row label{line-height:1.2;font-size:3.8cqw;font-weight:700;align-self:center}
 .row>button{background:#43325c;border-radius:2.4cqw;font-size:5.4cqw;width:11cqw;height:8.2cqw}
-.row>#max{font-size:3.8cqw;width:14cqw}
+.row>#chal{width:36cqw;font-size:3.7cqw;line-height:1.15;padding:0}.row>#chal small{display:block;font-size:2.7cqw;font-weight:700}
+.row>#chal.ready{background:#ffd34d;color:#7a0020;opacity:1;animation:hot .45s infinite alternate}   /* 挑戦できるとき：金と赤で光る */
+.row>#chal.on{background:#e0245e;opacity:1}
+@keyframes hot{from{box-shadow:0 0 0 0 #ff3b5c}to{box-shadow:0 0 3cqw 1.2cqw #ff3b5c;background:#fff27a}}
+@media (prefers-reduced-motion:reduce){.row>#chal.ready{animation:none}}
+#betInfo small{display:block;font-size:2.8cqw;line-height:1.1}#betInfo{line-height:1.15;text-align:center;align-content:center}
+.score{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.score td{text-align:left;padding:4px 2px;border-bottom:1px solid #dfe5f2}.score td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+#goalBox{text-align:center}#goalTitle{font-size:24px;color:#c2283a}#goalSheep{display:block;margin:0 auto;width:150px;height:110px}#goalRec{font-weight:800;color:#c2283a}
+#party{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}   /* クリアの紙ふぶき */
 #betInfo{flex:1;background:#edf2fc;color:#14203d;border-radius:2.4cqw;display:grid;place-items:center;font-size:4.2cqw;font-weight:800;white-space:nowrap}
 #purse{flex:1;min-width:0;overflow:hidden;background:#16040a;border-radius:2.4cqw;height:16.6cqw;padding:1cqw 3cqw;font-size:3cqw;line-height:1.25}
 #purse small{display:block;font-size:3.1cqw;white-space:nowrap}
@@ -77,17 +85,30 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 /* 難易度ボタン：羊を左に置き、ボタンごとに色を変える。hidden は必ず隠す */
 #diffPane button{display:flex;align-items:center;gap:3cqw;height:16cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent;position:relative}
 #diffPane button[hidden]{display:none}
-#diffPane .dsheep{width:18cqw;height:11.25cqw;flex:none}
+#diffPane .dsheep{width:10cqw;height:6.25cqw;flex:none}   /* 羊は、どのボタンも同じ大きさ */
 #diffPane .dtx{flex:1;min-width:0}
-#diffPane .d-easy{background:#2a7fd4}
-#diffPane .d-normal{background:#2b3a7a}
-#diffPane .d-hard{background:#b5472f}
-#diffPane .d-hardcore{background:#6a2c8c}
-#diffPane .tut{background:#2e9e4f;border-color:#ffd34d;margin-top:3.5cqw}
-#titlePane button{position:relative}
-.bdg{position:absolute;top:-3.6cqw;right:3cqw;display:flex;align-items:center;gap:1cqw;background:#fff;color:#2e9e4f;border:.4cqw solid #2e9e4f;border-radius:2cqw;padding:.6cqw 2cqw;font-size:3cqw;font-weight:800;white-space:nowrap}
-.bdg svg{flex:none}
-.bdg[hidden]{display:none}
+#diffPane button:not(.low){background:#0b1233;color:#fff;border:.9cqw solid var(--dc);isolation:isolate}   /* 中は夜空の色。難易度の色 --dc を、縁と地面に使う */
+#diffPane button:not(.low)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:3cqw;background:var(--dc);opacity:.4;clip-path:circle(180cqw at 7.7cqw 186.7cqw)}   /* 弧を描いた地面。大きな円の上のほうだけを見せる。頂上は羊の真下 */
+#diffPane button.ghost{background:none;border-color:#232e63;opacity:1}   /* 隠しの難易度。解除までは、背景になじむ枠線だけを出す */
+#diffPane button.ghost::before,#diffPane button.ghost>*{display:none}
+#diffPane .d-easy{--dc:#669a75}
+#diffPane .d-normal{--dc:#c9b056}
+#diffPane .d-hard{--dc:#a84d43}
+#diffPane .d-hardcore{--dc:#6e2a31}
+#diffPane .tut{--dc:#d5dacf}
+#diffPane .d-free{--dc:#84b7c8}
+/* 初心者マーク：案Jの形（🔰だけを、羊の頭の横に置く。白い丸はなし） */
+#diffPane .mark{position:absolute;left:7.4cqw;top:5cqw;font-size:2.5cqw;line-height:1;pointer-events:none}
+/* 下のボタンだけ2列で詰める。上の形（惑星の下に出る）は前のまま */
+#diffPane{grid-template-columns:1fr 1fr}
+#diffPane>p{grid-column:1/-1}   /* 2列×3行：チュートリアル、イージー／ノーマル、ハード／ハードコア、戻る */
+#diffPane .tut{height:12cqw}   /* ボタンの高さは全部同じ */
+#diffPane>.low{grid-column:1/-1;height:9cqw}
+#diffPane button:not(.tut){height:12cqw;font-size:4.2cqw;padding:0 3cqw;gap:2cqw}
+#diffPane .tut{font-size:3.2cqw;padding:0 2.5cqw;gap:1.5cqw}   /* 2列では、チュートリアルも同じ文字の大きさ */
+#diffPane button small{font-size:2.3cqw;line-height:1.15;margin:0;white-space:pre-line}
+#diffPane button:not(.tut):not(.low){font-size:3.8cqw;line-height:1.1}   /* 2行の説明でも縁に触れない大きさ */
+#diffPane .en{display:none}   /* 2列では英語の名前を出さない */
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
@@ -98,11 +119,13 @@ dialog{border:0;border-radius:16px;padding:20px 22px;width:min(320px,90vw);color
 dialog::backdrop{background:rgba(5,9,20,.7)}
 dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:8px 0;font-size:15px;line-height:1.7}
 dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;background:#ffd34d;font-size:17px}
-/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.0pre」 */
+/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.2pre」 */
 #ver{position:fixed;left:6px;bottom:4px;z-index:10;font-size:12px;font-weight:700;color:#aab4cc;pointer-events:none}
+#devBar{position:fixed;top:0;left:0;right:0;z-index:50;background:#7a1030;color:#fff;font:12px/1.2 sans-serif;padding:3px 6px;display:flex;gap:8px;align-items:center}#devBar[hidden]{display:none}#devBar button{font:inherit;padding:2px 8px;border-radius:4px;border:1px solid #fff;background:#fff3;color:#fff}
 </style>
 </head>
 <body>
+<div id="devBar" hidden><button id="devGrid" type="button">グリッド表示</button><span>開発用（pre だけに出る）</span></div>
 <div id="app">
   <canvas id="board" aria-label="玉が釘に当たりながら落ちる盤面。4つの皿を全部抜けると大当たり"></canvas>
   <div id="top">
@@ -111,8 +134,8 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   </div>
   <div id="ctl">
     <div class="row"><label for="power">強さ</label><span class="pwrap"><input id="power" type="range" min="0" max="100" step="any" value="0"><span class="ticks" aria-hidden="true"><i style="left:0%"></i><i style="left:8%"></i><i style="left:17%"></i><i style="left:25%"></i><i style="left:33%"></i><i style="left:42%"></i><i style="left:50%"></i><i style="left:58%"></i><i style="left:67%"></i><i style="left:75%"></i><i style="left:83%"></i><i style="left:92%"></i><i style="left:100%"></i></span></span></div>
-    <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
-      <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
+    <div class="row"><button id="down" type="button" aria-label="前のステージに戻る">−</button><div id="betInfo" aria-live="polite"></div>
+      <button id="chal" type="button"></button></div>
     <div class="row"><div id="purse">持ち玉<b id="have"></b><small id="since"></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
     <div class="row"><button id="lend" class="wide two-line" type="button">玉を借りる<small></small></button><button id="cash" class="wide two-line" type="button">お金に戻す<small></small></button><button id="home" class="wide" type="button">退店</button></div>
   </div>
@@ -122,7 +145,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div id="bar"><a class="chip" id="site" href="https://hitsujinowakusei.com/">ひつじの惑星へ</a><button class="chip" id="toMenu" type="button" hidden>メニューへ</button><span class="chip" id="wallet"></span></div>
     <div class="pane" id="titlePane">
       <button id="goCont" type="button">コンティニュー<small id="contNote"></small></button>
-      <button id="goNew" type="button">ニューゲーム<small>難易度を選んで、最初から</small><span class="bdg" id="newBadge" hidden><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="3" fill="#fff" stroke="#2e9e4f" stroke-width="2"/><rect x="5" y="5" width="14" height="14" fill="#ffd34d"/><rect x="9" y="9" width="6" height="6" fill="#2e9e4f"/></svg>初心者マーク</span></button>
+      <button id="goNew" type="button">ニューゲーム<small>難易度を選んで、最初から</small></button>
       <button id="titleAch" type="button">実績</button>
       <button id="goSet" type="button">設定<small>音、データのリセット</small></button>
     </div>
@@ -142,11 +165,13 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
       <button class="low" id="sheepBack" type="button">メニューへ戻る</button>
     </div>
     <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
-      <button type="button" class="tut" data-diff="tutorial" data-note="初心者向け。所持金1万円から"><span class="bdg"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="3" fill="#fff" stroke="#2e9e4f" stroke-width="2"/><rect x="5" y="5" width="14" height="14" fill="#ffd34d"/><rect x="9" y="9" width="6" height="6" fill="#2e9e4f"/></svg>初心者マーク</span><span class="dtx">チュートリアル / Tutorial<small>初心者向け。所持金1万円から</small></span></button>
-      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="dtx">イージー / Easy<small>最初5万円。皿の穴が大きい</small></span></button>
-      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="dtx">ノーマル / Normal<small>中級：最初1万円。いまの遊び方</small></span></button>
-      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="dtx">ハード / Hard<small>上級：最初5千円。皿の穴が小さい</small></span></button>
-      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい" hidden><span class="dtx">ハードコア / Hardcore<small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
+      <button type="button" class="d-easy" data-diff="easy" data-note="初めての人へ"><span class="dtx">イージー<span class="en"> / Easy</span><small>初めての人へ</small></span></button>
+      <button type="button" class="d-normal" data-diff="normal" data-need="easy" data-note="ほどよく遊びたい人へ"><span class="dtx">ノーマル<span class="en"> / Normal</span><small>ほどよく遊びたい人へ</small></span></button>
+      <button type="button" class="d-hard" data-diff="hard" data-need="normal" data-note="慣れてきた人へ"><span class="dtx">ハード<span class="en"> / Hard</span><small>慣れてきた人へ</small></span></button>
+      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="hard" data-secret="1" data-note="腕に自信がある人へ"><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>腕に自信がある人へ</small></span></button>
+      <button type="button" class="tut" data-diff="tutorial" data-note="遊び方を知りたい人へ"><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル<span class="en"> / Tutorial</span><small>遊び方を知りたい人へ</small></span></button>
+      <button type="button" class="d-free" id="diffFree" disabled><span class="dtx">フリー<small>ずっと遊びたい人へ
+終わりなし・準備中</small></span></button>
       <button class="low" id="diffBack" type="button">戻る</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
@@ -168,29 +193,32 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <div class="two"><button class="sub" type="button" id="resetNo">キャンセル</button><button type="button" id="resetYes">リセットする</button></div></dialog>
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
-<dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.0</div>
+<dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
+<dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
+<div id="ver">β1.0.33</div>
 
 <script>
 "use strict";
 /* ---------- 1. 設定：ここの数字で遊び心地が変わる ---------- */
-const START = 10000;                     // 最初の所持金（円）
+const START = 30000;                     // 最初の所持金（円）
 const WAGE = {tuft:20, done:500, gold:5};  // バイト代：毛のかたまり1つ、1頭刈り終わったとき、金の羊は何倍か
-const UNIT = 100;                        // 1倍のときの、1玉の値段（円）
-const RATES = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
+const UNIT = 100;                        // ステージ1の、1玉の値段（円）
+// ステージ：1玉の値段は RATES 倍。keep は継続の確率、rush は継続で打てる玉の数（かけ算はどこもほぼ同じ。後ろほど、めったに来ないかわりに大きい）
+// 昇格チャレンジ：full はゲージの満タン（当たって出た玉の数）、cost は使う割合、gold は金色の玉の数、goal は入れる場所（0＝皿、1＝2倍、2＝5倍の穴）、open は2秒ごとに扉が開く秒数、up は昇格したときのラッシュ
+const RATES = [1,5,50,500];
+const STAGE = [{keep:1/2, rush:70, full:600, cost:.3, gold:5, goal:0, open:1, up:110}, {keep:1/3, rush:110, full:700, cost:.5, gold:8, goal:1, open:.9, up:150}, {keep:1/4, rush:150, full:800, cost:.8, gold:12, goal:2, open:.8, up:220}, {keep:1/6, rush:220}];
+const AIM = ["皿に入れば昇格", "2倍の穴で昇格", "5倍の穴で昇格"];
 const PAY = {gate:0, side:1, low:1, jackpot:100};   // もらえる玉の数
 const OPEN = {side:1.2, low:2.4}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
-const LEND = 50;                          // 一度に借りる玉の数
-let KEEP = 1/3;                         // 一番下の皿の抽選で「継続」が出る確率（難易度で変わる）
-const RUSH = 110;              // 一番下の皿の抽選で「継続」が出る確率と、もこもこラッシュで打てる無料の玉の数
+const LEND = 100;                         // 一度に借りる玉の数
 const FULL = 200, WIDE = 6;               // メーターが満タンになる玉の数と、そのとき扉が開く秒数
 const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
 const HOLES = [2,3,4,5], TURN = [90,270,270,54];                // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度。当たりの穴が、いつも中央の奥側（270度）に来るように回した
 const PASS = [2,5,10];                    // 1〜3段目の皿を抜けたときにもらえる玉の数。4段目はPAY.jackpot
-const DIFF = {easy:{keep:1/2, hole:4.6, start:50000}, normal:{keep:1/3, hole:3.8, start:10000}, hard:{keep:1/4, hole:3.3, start:5000}, hardcore:{keep:1/5, hole:2.9, start:3000}, tutorial:{keep:1/2, hole:4.6, start:10000}};   // チュートリアルは、いまはイージーの設定で、所持金1万円から   // 難易度：継続の出やすさと、皿の穴の大きさ（ノーマルは今のまま。数字は案で、戻りは測って決める）
+const DIFF = {easy:{goal:1e5}, normal:{goal:1e6}, hard:{goal:1e7}, hardcore:{goal:1e8}, tutorial:{goal:2e4, start:10000}};   // 難易度：ルールと盤面は同じで、どこまで行ったらクリアかだけがちがう
+const goalYen = n => n >= 1e8 ? n/1e8+"億円" : n/1e4+"万円";   // goal：所持金がこの額に届いたら、その難易度はクリア
 let diffName = "normal";
-function applyDiff(){ const d = DIFF[diffName] || DIFF.normal; KEEP = d.keep; DISH.hole = d.hole; }
 const SHEEP_COLORS = [{id:"white", name:"白", color:"", need:null}, {id:"gray", name:"グレー", color:"#9aa3b5", need:"g10"}, {id:"goldsheep", name:"金色", color:"#ffd95c", need:"g1000"}, {id:"silver", name:"銀色", color:"#d5dce8", need:"g100"}, {id:"rainbow", name:"虹色", color:"rainbow", need:"g1oku"}];   // 羊の色：白は最初から。ほかは目標を届けると選べる
 const GOALS = [{id:"g10", yen:1e5, name:"10万稼ぐ"}, {id:"g100", yen:1e6, name:"100万稼ぐ"}, {id:"g1000", yen:1e7, name:"1000万稼ぐ"}, {id:"g1oku", yen:1e8, name:"1億稼ぐ"}];   // 所持金がこの額に1回でも届くと解除
 const ACH_YEN = 1000000;                  // 実績「～～円あたりを引く」の金額（仮。まだ決めていない）。大当たりの玉の値段が、これ以上なら解除
@@ -201,7 +229,8 @@ const W = 360, H = 490, R = 3.5, PIN = 1.5;   // Rは玉の半径（上皿の玉
 const GRID = 10;
 const cell = (c, r) => [c*GRID, r*GRID];      // マス番号（列・行）を、盤面のpxに直す。例: cell(18, 22) → [180, 220]
 // デバッグ用：アドレスの最後に ?grid を付けると、マスの線を薄く出す（通常の画面には出ない）
-const DEBUG_GRID = new URLSearchParams(location.search).has("grid");
+let DEBUG_GRID = new URLSearchParams(location.search).has("grid");
+const IS_PRE = location.hostname === "pre.hitsujinowakusei.pages.dev";   // preで開いたときだけ、開発者用のバーを出す（本番では出ない）
 // 盤面の形：上は円、真ん中はまっすぐ、下はだ円。左側にはせまいレール（玉の通り道）がある
 const CX = 180, TOP = 226, LOW = 280, RO = 169, RI = 153, DEEP = 162;   // ROは外がわ、RIはレールの内がわの半径
 const GL = {ax: CX-RI-1, ay: LOW, bx: CX-RI-1, by: LOW+DEEP-13, fx: CX-17, fy: LOW+DEEP};   // 左の下のガイド：真ん中（LOW）から下は鉛直の直線、そのあと出口（OUT）へ少し下る床。描くのも当たりも、この点を使う
@@ -209,12 +238,12 @@ const GR = {ax: CX+RI+1, ay: LOW, bx: CX+RI+1, by: LOW+DEEP-13, fx: CX+17, fy: L
 const EXIT = Math.PI*.25;
 const RAIL_S = (LOW+40-TOP) + ((RI+RO)/2)*EXIT;   // レールの下から出口まで、玉が進む長さ（px）
 const RAIL_DECEL = GRAVITY;                        // レールの中で、どの位置でも同じ減速（重力分。固定倍率で強くしてもよい）                          // レールの出口の角度（左から45度）
-const LOWBOX = 414;
+const LOWBOX = 410;
 const pins = [], rails = [], walls = [], pockets = [];
 // 皿：物理の計算はどの皿も同じ大きさで行い、画面に出すときだけsize倍する（一番上は小さく、下の3枚は大きい）
 const DISH = {r:43, ring:26, hole:3.8, y:[186,236,287,338], size:[.74,1.5,1.5,1.5], squash:Math.sin(20*Math.PI/180), win:[1,0,0,3]};
 const GATE = 148;                                  // 入口の高さ
-pockets.push({x:74,y:338,w:9.5,type:"side"}, {x:286,y:338,w:9.5,type:"side"}, {x:180,y:LOWBOX,w:11,type:"low"});
+pockets.push({x:70,y:340,w:9.5,type:"side"}, {x:290,y:340,w:9.5,type:"side"}, {x:180,y:LOWBOX,w:11,type:"low"});
 // 皿をかこむ塔：上は細く、途中から左右に張り出す
 const TOWER = [[167,GATE],[144,GATE+20],[144,196],[97,222],[103,350],[126,376]];
 for (let i=1;i<TOWER.length;i++) { const [a,b] = TOWER[i-1], [c,d] = TOWER[i]; walls.push([a,b,c,d],[W-a,b,W-c,d]); }
@@ -235,25 +264,25 @@ const line = (x1, y1, x2, y2, n) => { for (let i=0;i<n;i++) one(x1+(x2-x1)*i/(n-
 const row  = (x1, y1, x2, y2, n) => { line(x1,y1,x2,y2,n); line(W-x1,y1,W-x2,y2,n); };
 const arc = (r, a, b) => { const n = Math.max(1, Math.round(Math.abs(b-a)*Math.PI/180*r/11.5)); for (let i=0;i<=n;i++) { const q = (a+(b-a)*i/n)*Math.PI/180; one(CX+Math.sin(q)*r, TOP-Math.cos(q)*r); } };   // ふちに沿った列。角度は真上が0度
 const slope = (x1,y1,x2,y2,n) => { line(x1,y1,x2,y2,n); rails.push([x1,y1,x2,y2]); };      // 坂：列のすき間に引っかからず、上をなめらかに転がる
-one(CX,94); line(146,108, 163,98, 2); line(197,98, 214,108, 2);          // 天釘：玉が左右に分かれる
-slope(129,119, 149,131, 3);                                    // 左は「入口へ続く道」
-slope(214,124, 238,138, 3);                                    // 右は「外へ流れる道」
-line(246,92, 248,114, 3);                                      // 戻し釘：強く打った玉が、真ん中へ戻るのを止める
+one(CX,90); line(150,110, 160,100, 2); line(200,100, 210,110, 2);          // 天釘：玉が左右に分かれる
+slope(130,120, 150,130, 3);                                    // 左は「入口へ続く道」
+slope(210,120, 240,140, 3);                                    // 右は「外へ流れる道」
+line(250,90, 250,110, 3);                                      // 戻し釘：強く打った玉が、真ん中へ戻るのを止める
 // 三枚ばね：天釘の下に、左右と真ん中の3枚の板。玉をはね分ける（ふさいだ入り口の真上）
-const springs = [[160,120,168,114], [W-160,120,W-168,114], [CX,108,CX,120]];
+const springs = [[160,120,170,110], [W-160,120,W-170,110], [CX,110,CX,120]];
 for (const s of springs) slope(...s, 2);
-nail(122,154); nail(118,182); nail(76,206);      // すきまを埋める釘：左の中ほどが、スカスカだった
+nail(120,150); nail(120,180); nail(80,210);      // すきまを埋める釘：左の中ほどが、スカスカだった
 arc(128,-62,-47); arc(128,45,62); arc(104,-66,-52); arc(104,52,66);      // ふちに沿った列
 arc(138,-92,-78); arc(138,78,92);
-nail(50,238); nail(84,246);                          // よろい釘：こぼれた玉を、風車へ集める
-slope(31,284, 43,294, 2); slope(W-31,284, W-43,294, 2); nail(82,288); 
+nail(50,240); nail(80,250);                          // よろい釘：こぼれた玉を、風車へ集める
+slope(30,280, 40,290, 2); slope(W-30,280, W-40,290, 2); nail(80,290); 
 // 「1」の箱へ玉を集める坂と、下の坂を「2」の箱まで伸ばした所（戻りを合わせるため）
-slope(60,321, 67.5,334, 3); slope(W-60,321, W-67.5,334, 3); slope(88,321, 80.5,334, 3); slope(W-88,321, W-80.5,334, 3);
-slope(151,400, 173,411, 3); slope(W-151,400, W-173,411, 3);
-slope(88,378, 116,389, 4); slope(W-88,378, W-116,389, 4); slope(135,393, 151,400, 2); slope(W-135,393, W-151,400, 2);                       // 「2」の穴へ続く坂
+slope(60,320, 70,330, 3); slope(W-60,320, W-70,330, 3); slope(90,320, 80,330, 3); slope(W-90,320, W-80,330, 3);
+slope(150,400, 170,410, 3); slope(W-150,400, W-170,410, 3);
+slope(90,380, 120,390, 4); slope(W-90,380, W-120,390, 4); slope(140,390, 150,400, 2); slope(W-140,390, W-150,400, 2);                       // 「2」の穴へ続く坂
 for (const p of pockets) if (p.type !== "gate") {              // 「1」「2」の箱：左右のふちと底は固く、上の口からしか入れない
   const a = p.x-p.w-PIN, b = p.x+p.w+PIN; rails.push([a,p.y-3,a,p.y+11], [b,p.y-3,b,p.y+11], [a,p.y+11,b,p.y+11]); }
-const mills = [[62,262],[W-62,262],[104,118],[268,140]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
+const mills = [[60,260],[W-60,260],[100,120],[270,140]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
 const BLADE = 12;                         // 風車の羽根の長さ
 const holeAt = (d,i) => { const a = TURN[d]*Math.PI/180 + i*2*Math.PI/HOLES[d]; return [Math.cos(a)*DISH.ring, Math.sin(a)*DISH.ring]; };
 function view(d, x, y){                            // 皿の上の位置を、手前の20度上から見た画面の位置に直す（奥行きがsin20度＝約0.34倍に縮む）
@@ -267,26 +296,41 @@ function chute(d, u){                              // すべり台：d段目の�
 
 /* ---------- 3. 状態と保存 ---------- */
 const $ = id => document.getElementById(id);
+// 開発者用（pre のみ）：上のバーで、マス目の線を出したり消したりする
+if (IS_PRE) {
+  $("devBar").hidden = false;
+  const btn = $("devGrid"), label = () => { btn.textContent = "グリッド表示：" + (DEBUG_GRID ? "入" : "切"); };
+  label(); btn.onclick = () => { DEBUG_GRID = !DEBUG_GRID; label(); };
+}
 let mode = "title";                        // 今の画面：title・menu・pachi・ranch・job・shop
 const bonus = {left:0, t:0, keep:false, paid:false, tick:0};      // 一番下の皿の抽選：leftは残り回数、tは今の回の経過秒数
+let gauge = 0, chal = null, push = false;  // 昇格ゲージ、挑戦中のチャレンジ（なければ null）、降格せずに突っ張っているか
+const newStats = () => ({time:0, shots:0, hits:0, jack:0, rush:0, ok:0, ng:0, down:0, over:0}), st = newStats(), rec = {};   // スコアと、難易度ごとの最短クリアタイム
 let rush = 0, meter = 0;                   // もこもこラッシュの残り玉数と、メーターにたまった玉の数
 const sheep = {love:0, own:[], wear:{}, color:"", fur:""};     // 自分の羊：なつき度、持っている物、身につけている物、羊の色（羊の色の画面）、おみせの色の毛（fur）
+let cleared = false;                       // いまの遊びで、難易度の目標をクリアしたか（お知らせは1回だけ）
 let wins = 0, since = 0;                    // 大当たりの回数と、前の大当たりから打った玉の数
 let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
    works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
 const ach = {};                            // 実績：解除したものが true で入る。保存データの中にあるので、データを消すと一緒に消える
 try { Object.assign(ach, JSON.parse(localStorage.getItem("wakusei-pachinko")).ach); } catch(e){}
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
-      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); if (DIFF[d.diff]) diffName = d.diff; } } catch(e){}
-applyDiff();
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0));
+        gauge = d.gauge || 0; push = !!d.push; Object.assign(st, d.st);
+        // ステージができる前の保存：持ち玉をお金に戻して、ステージ1から
+        if (!(d.rule >= 3)) { money += have*UNIT*([1,2,5,10,20,50,100,200,500,1000,2000,5000,10000][d.rate|0] || 1); best = Math.max(best, money); have = rate = rush = 0; }
+        if (DIFF[d.diff]) diffName = d.diff; cleared = !!d.cleared; }
+      Object.assign(rec, d.rec); if (d.ach && !(d.rule >= 2)) { if (ach.g10) ach.c_easy = true; if (ach.g100) ach.c_normal = true; if (ach.g1000) ach.c_hard = true; if (d.cleared) ach["c_"+diffName] = true; }   // 前の決まり（稼いだ額）で解除した難易度は、そのまま残す
+      } catch(e){}
 try { const c = JSON.parse(localStorage.getItem("wakusei-pachinko")).color; if (c !== undefined) sheep.color = c; } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName})); } catch(e){} }
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName,cleared,gauge:gauge+(chal ? chal.paid : 0),push,st,rec,rule:3})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
-const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0 || paying > 0;               // 玉が残っている間は、1玉の値段を変えられない
-function fit(){ while (!busy() && rate > 0 && bet() > money) rate--; }
-function lend(){                           // 玉を借りる：所持金を持ち玉にかえる
-  fit(); const n = Math.min(LEND, Math.floor(money/bet())); if (n < 1) return false;
+const moving = () => balls.length > 0 || bonus.left > 0 || rush > 0 || paying > 0 || !!chal;   // 玉が動いている間は、ステージを戻れない
+const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0 || paying > 0 || !!chal;
+function lend(all){                           // 玉を借りる：所持金を持ち玉にかえる
+  const n = all ? Math.min(LEND, Math.floor(money/bet())) : LEND; if (n < 1 || money < n*bet()) return false;      // 100玉ずつ買う。all は、残りのお金で買えるだけ（突っ張り）
+  push = !!all;
   money -= n*bet(); have += n; tone(740,0,.06,.05); tone(990,.07,.08,.05); save(); update(); return true;
 }
 function cashText(){ const half = Math.floor(have/2); $("cashText").textContent = `持ち玉 ${have.toLocaleString()}玉（1玉 ${yen(bet())}）　所持金 ${yen(money)}`;
@@ -294,27 +338,31 @@ function cashText(){ const half = Math.floor(have/2); $("cashText").textContent 
 function exchange(n = have){               // 換金：持ち玉を、所持金にもどす（1玉の値段は、借りたときと同じ）
   money += n*bet(); have -= n; best = Math.max(best, money); [880,1100,1320,1760].forEach((f,i) => tone(f, i*.07, .12, .06)); save(); update();
 }
+let nearGoal = false;                          // 持ち玉をお金に戻せばクリアできるとき
 function update(){
   for (const g of GOALS) if (money >= g.yen) unlock(g.id);   // 目標：所持金が届いたら解除
+  checkGoal();
+  const rich = !cleared && money+have*bet() >= DIFF[diffName].goal; if (rich && !nearGoal && mode === "pachi") toast("お金に戻すとクリア！", 4); nearGoal = rich;
   $("purse").classList.toggle("rush", rush > 0);
   $("wins").textContent = wins.toLocaleString(); $("since").textContent = rush ? `ラッシュ 残り${rush}玉` : `前の当たりから${since.toLocaleString()}玉`;
   $("have").textContent = have.toLocaleString()+"玉"; $("money").textContent = yen(money);
-  $("betInfo").textContent = `1玉 ${yen(bet())}（${RATES[rate].toLocaleString()}倍）`; $("betInfo").title = busy() ? "玉をお金に戻すと変えられます" : "";
-  const n = Math.max(1, Math.min(LEND, Math.floor(money/bet()))); $("lend").lastChild.textContent = `${yen(n*bet())} → ${n}玉`; $("cash").lastChild.textContent = have ? `${have.toLocaleString()}玉 → ${yen(have*bet())}` : "玉がありません"; $("lend").disabled = money < bet(); $("cash").disabled = have === 0;
-  $("down").disabled = busy() || rate === 0; $("up").disabled = $("max").disabled = busy() || rate === RATES.length-1 || UNIT*RATES[rate+1] > money;
+  $("betInfo").innerHTML = `ステージ${rate+1}<small>1玉 ${yen(bet())}</small>`;
+  $("lend").lastChild.textContent = `${yen(LEND*bet())} → ${LEND}玉`; $("cash").lastChild.textContent = have ? `${have.toLocaleString()}玉 → ${yen(have*bet())}` : "玉がありません"; $("lend").disabled = money < LEND*bet(); $("cash").disabled = have === 0;
+  $("down").disabled = moving() || rate === 0;
+  const S = STAGE[rate], c = $("chal"), ok = canChal(); c.className = chal ? "on" : ok ? "ready" : ""; c.disabled = !ok;
+  c.innerHTML = chal ? (chal.ready ? `金の玉 残り${chal.left}個<small>${AIM[S.goal]}</small>` : "チャレンジ準備中") : !S.gold ? "最高ステージ" : gauge >= S.full*S.cost ? `昇格チャレンジ！<small>金の玉${S.gold}個・${AIM[S.goal]}</small>` : `昇格チャレンジ<small>ゲージ ${Math.floor(gauge/S.full*100)}%（${S.cost*10}割で挑戦）</small>`;
   const f = $("fire"); f.className = lock ? "lock" : firing ? "hold" : ""; f.setAttribute("aria-pressed", lock);
   $("knob").textContent = lock ? "止める" : "打つ";
   $("fireText").textContent = lock ? "打ちっぱなし中\nタップで停止" : firing ? "右へスライドで\n打ちっぱなし →" : "長押しで打つ\n右へで固定 →";
   $("money").style.fontSize = Math.min(5, 33/$("money").textContent.length) + "cqw";
   if ($("cashBox").open) cashText();
-  $("betInfo").style.fontSize = Math.min(4.2, 62/$("betInfo").textContent.length) + "cqw";
   $("have").style.fontSize = Math.min(5.6, 48/$("have").textContent.length) + "cqw";       // けた数が増えたら、字を小さくする
 }
 /* 実績：条件を満たすと解除して、保存する。全実績解除の次に、ゲームクリア */
 const ACH = [
-  {id:"jp100", name:"100倍で大当たり", desc:"倍率100倍のときに、大当たりを出す"},
+  {id:"jp100", name:"高いステージで大当たり", desc:"ステージ3か4で、大当たりを出す"},
   {id:"jpyen", name:`${yen(ACH_YEN)}あたりを引く`, desc:`大当たりで、${yen(ACH_YEN)}分以上の玉をもらう`},
-  {id:"oku", name:"1億円あたりを引く", desc:"大当たりで、1億円分以上の玉をもらう"},
+  {id:"oku", name:"最高ステージに昇格", desc:"昇格チャレンジに成功して、ステージ4へ行く"},
   {id:"wear", name:"変えるもの全部買う", desc:"きせかえと毛の色を、全部買う"},
   {id:"all", name:"全実績解除", desc:"上の4つの実績を、すべて解除する"},
   {id:"clear", name:"ゲームクリア", desc:"全実績解除の、次の段階"}
@@ -325,6 +373,31 @@ function unlock(id){                       // 実績を解除して、保存し�
   if (ach[id]) return; ach[id] = true; save(); achLabel(); refreshDiff(); refreshSheep();
   toast(id === "clear" ? "ゲームクリア！" : `実績解除：${(ACH.find(a => a.id === id) || GOALS.find(g => g.id === id)).name}`, id === "clear" ? 5 : 2.6); tone(988,0,.1,.05); tone(1319,.1,.18,.05);
 }
+function checkGoal(){                      // 所持金が、難易度の目標に届いたらクリア。続けて遊ぶこともできる
+  const goal = DIFF[diffName].goal; if (cleared || mode === "title" || money < goal) return;
+  const next = {easy:"normal", normal:"hard", hard:"hardcore"}[diffName], first = next && !ach["c_"+diffName];
+  cleared = true; ach["c_"+diffName] = true; save(); refreshDiff(); stop(); job.down = false;
+  $("goalText").textContent = `目標の${goalYen(goal)}に届きました。${first ? `${DIFF_NAME[next]}で遊べるようになりました。` : ""}`; $("goalTitle").textContent = `${DIFF_NAME[diffName]} クリア！`;
+  const t = Math.floor(st.time), old = rec[diffName]; $("goalRec").textContent = !old ? "はじめてのクリア、おめでとう！" : t < old ? `最短記録を更新！（前は ${clock(old)}）` : `最短記録は ${clock(old)}`; if (!old || t < old) rec[diffName] = t; save();
+  $("goalScore").innerHTML = scoreTable("クリアタイム"); startParty(); $("goalBox").showModal(); $("goalGo").focus();
+  if (ac) bgm.rest = ac.currentTime+3.2;
+  [[523,0],[523,.15],[523,.3],[784,.45],[659,.8],[784,1],[1047,1.2]].forEach(([f,a]) => { tone(f, a, .4, .08); tone(f*1.25, a, .4, .04); tone(f/2, a, .4, .06); });      // お祝いのファンファーレ
+  for (let i=0;i<14;i++) tone(1047*2**([0,4,7,12][i%4]/12), 1.6+i*.08, .18, .035);
+}
+const pad2 = n => String(Math.floor(n)).padStart(2,"0");
+const clock = s => (s >= 3600 ? Math.floor(s/3600)+"時間" : "")+Math.floor(s/60)%60+"分"+pad2(s%60)+"秒";
+function scoreTable(head){                 // スコア：時間、打った玉、当たった玉、チャレンジの成功と失敗など
+  const n = v => v.toLocaleString(), rows = [[head, clock(st.time)], ["打った玉", n(st.shots)+"玉"], ["当たった玉", `${n(st.hits)}玉（${st.shots ? Math.round(st.hits/st.shots*100) : 0}%）`], ["大当たり", n(st.jack)+"回"], ["もこもこラッシュ", n(st.rush)+"回"],
+    ["昇格チャレンジ", `成功${n(st.ok)}回・失敗${n(st.ng)}回`], ["前のステージに戻った", n(st.down)+"回"], ["ゲームオーバー", n(st.over)+"回"]];
+  return `<table class="score">${rows.map(([a,b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>`;
+}
+let bits = [], partyT = 0;                 // 紙ふぶき
+function startParty(){ partyT = 0; bits = matchMedia("(prefers-reduced-motion:reduce)").matches ? [] : Array.from({length:130}, () => ({x:Math.random(), y:-Math.random()*1.3, v:.16+Math.random()*.2, a:Math.random()*7, w:5+Math.random()*6, c:["#ffd34d","#ff6b8f","#84b7c8","#669a75","#fff"][Math.random()*5|0]})); }
+function drawParty(dt){                    // クリア画面：羊がよろこんで跳ねて、紙ふぶきがふる
+  partyT += dt; const q = $("goalSheep").getContext("2d"); q.clearRect(0,0,300,220); drawSheep(q, 150, 130-Math.abs(Math.sin(partyT*5))*32, 1.35, {...sheep, happy:true});
+  const c = $("party"), x = c.getContext("2d"); if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; } x.clearRect(0,0,c.width,c.height);
+  for (const b of bits) { b.y += b.v*dt; if (b.y > 1.05 && partyT < 8) b.y = -.05; x.save(); x.translate((b.x+Math.sin(partyT*1.5+b.a)*.03)*c.width, b.y*c.height); x.rotate(partyT*3+b.a); x.fillStyle = b.c; x.fillRect(-b.w/2,-b.w/4,b.w,b.w/2); x.restore(); }
+}
 function checkAch(){                       // 買いものや大当たりのあとに確かめる。全実績解除、ゲームクリアは順番に
   if (!ach.wear && ITEMS.filter(it => it.slot || it.color).every(it => sheep.own.includes(it.id))) unlock("wear");
   if (!ach.all && ["jp100","jpyen","oku","wear"].every(id => ach[id])) unlock("all");
@@ -333,8 +406,39 @@ function checkAch(){                       // 買いものや大当たりのあ�
 function achLabel(){ $("menuAch").textContent = $("titleAch").textContent = `実績（${[...ACH, ...GOALS].filter(a => ach[a.id]).length}/${ACH.length + GOALS.length}）`; }
 function achInfo(){ $("achList").innerHTML = ACH.map(a => `<li><b>${ach[a.id] ? "✓" : "□"} ${a.name}</b><br><small>${a.desc}</small></li>`).join("") + GOALS.map(g => `<li><b>${ach[g.id] ? "✓" : "□"} ${g.name}</b><br><small>所持金が${yen(g.yen)}に届くと解除</small></li>`).join(""); }
 function gain(b, mult, x, y){
-  have += mult; if (mult >= 3) joy = mult >= 20 ? 6 : 1.5;
+  have += mult; addGauge(mult); if (!b.hit) { b.hit = true; st.hits++; } if (mult >= 3) joy = mult >= 20 ? 6 : 1.5;
   pops.push({x, y, t:1, s:"+"+mult+"玉", big:mult >= 20}); save(); update();
+}
+
+/* 昇格チャレンジ：ゲージを使って金色の玉を打つ。ねらった場所に1個でも入れば、次のステージへ */
+const canChal = () => !chal && !!STAGE[rate].gold && gauge >= STAGE[rate].full*STAGE[rate].cost && !bonus.left && !rush && !paying;
+function addGauge(n){ const S = STAGE[rate]; if (!S.gold) return; const was = gauge >= S.full*S.cost; gauge = Math.min(S.full, gauge+n); if (!was && gauge >= S.full*S.cost) { toast("昇格チャレンジできます！", 3.5); kyuin(2); } }
+function kyuin(n){                         // キュインキュイン：音が急に上がるのを、n回くり返す。回を重ねるほど高くなる
+  for (let i=0;i<n;i++) { const a = i*.17, u = 1+i*.09; sweep(520*u, 2700*u, a, .17, .055, "sawtooth"); sweep(528*u, 2760*u, a, .17, .03, "square"); sweep(1040*u, 4300*u, a+.03, .13, .03); }
+}
+function startChal(){
+  if (!canChal()) return; const S = STAGE[rate], paid = S.full*S.cost; stop(); queued = false; gauge -= paid; chal = {left:S.gold, paid, ready:false, t:0, wide:false}; flash = 1.3; joy = 3;
+  kyuin(7+rate*3); const e = (7+rate*3)*.17;                                         // ステージが上がるほど、長く鳴る
+  for (let i=0;i<10+rate*4;i++) tone(1568*2**([0,4,7,12,7,4][i%6]/12), .1+i*.09, .09, .03, "square");      // キラキラ
+  sweep(160, 38, 0, .7, .2); sweep(160, 38, e, .9, .24); [523,659,784,1047].forEach(f => tone(f, e, .7, .06, "sawtooth"));      // ドーン、ジャーン
+  if (ac) bgm.rest = ac.currentTime+e+.5;
+  note3 = "昇格チャレンジ！"; noteT = 2.2; save(); update();
+}
+function moveChal(dt){                       // 前の玉がなくなったら始まる。全部はずれたら失敗（なくなるのは、使ったゲージだけ）
+  if (!chal.ready) { if (rush || paying || bonus.left || balls.length || noteT > .8) return; chal.ready = true; note3 = `金の玉 ${chal.left}個！`; noteT = 1.8; kyuin(2); update(); return; }
+  chal.t += dt; const S = STAGE[rate]; if (chal.t%2 < S.open) { if (!chal.wide) tone(1200,0,.06,.05); chal.wide = true; door.t = Math.max(door.t, .02); } else chal.wide = false;      // チャレンジの間は、2秒ごとに扉が開く。開く時に合わせて打つのがコツ
+  if (chal.left > 0 || balls.some(b => b.gold)) return;
+  chal = null; st.ng++; stop(); note3 = "昇格ならず…"; noteT = 2.2; sweep(600, 90, 0, .7, .09); tone(110,.5,.5,.08); save(); update();
+}
+function goldIn(b, place){                 // 金色の玉が place（0＝皿、1＝2倍、2＝5倍）に入った
+  if (!b.gold || !chal || place !== STAGE[rate].goal) return; const S = STAGE[rate];
+  chal = null; st.ok++; money += have*bet(); have = 0; best = Math.max(best, money); rate++; gauge = 0; push = false; rush += S.up;      // 持ち玉は前の値段でお金に戻し、ラッシュは新しい値段で始まる
+  flash = 2.5; joy = 6; note3 = `ステージ${rate+1}に昇格！`; noteT = 3; kyuin(4); sweep(160, 38, 0, .8, .22);
+  [523,659,784,1047,1319,1568,2093].forEach((f,i) => { tone(f, .5+i*.09, .3, .08); tone(f*1.5, .5+i*.09, .3, .035, "square"); });
+  if (rate === RATES.length-1) unlock("oku"); save(); update();
+}
+function demote(to = rate-1){              // 前のステージに戻る。上がるには、もう一度チャレンジがいる
+  if (moving() || rate === 0) return; stop(); money += have*bet(); have = 0; best = Math.max(best, money); rate = Math.max(0, to); push = false; st.down++; toast(`ステージ${rate+1}に戻りました`); sweep(500, 220, 0, .3, .06); save(); update();
 }
 
 /* ---------- 4. 動き ---------- */
@@ -355,7 +459,7 @@ function ride(b, dt){                      // レールの中：一定の減速�
   const r = (RI+RO)/2, up = LOW+40-TOP;
   if (b.u === undefined) b.u = b.v0;
   b.u -= RAIL_DECEL*dt; b.rail += b.u*dt;
-  if (b.rail <= 0 && b.u < 0) { b.dead = true; have++; update(); save(); return; }   // 出口へ届かずに戻った玉は、持ち玉に1つ戻す
+  if (b.rail <= 0 && b.u < 0) { b.dead = true; if (b.gold && chal) chal.left++; else if (!b.free) have++; else rush++; st.shots--; update(); save(); return; }   // 出口へ届かずに戻った玉は、持ち玉に1つ戻す
   if (b.rail < up) { b.x = CX-r; b.y = LOW+40-b.rail; return; }
   const a = Math.min(EXIT+.06, (b.rail-up)/r);
   b.x = CX - Math.cos(a)*r; b.y = TOP - Math.sin(a)*r;
@@ -383,18 +487,19 @@ function fill(){                           // 玉を使うとメーターがた�
 function spin(m, dt){ m.w *= Math.exp(-1.2*dt); m.a += m.w*dt; }      // 風車は、少しずつゆっくりになる
 function step(dt){                         // dt秒だけ進める
   mills.forEach(m => spin(m, dt)); moveDoor(dt); if (bonus.left) spinBonus(dt);
-  wait -= dt; sendPayout(dt);
+  wait -= dt; sendPayout(dt); if (chal) moveChal(dt);
   if ((firing || queued) && wait <= 0) {            // queuedは、短く押しても必ず1玉は打つための印
     wait = INTERVAL; queued = false;
-    if (rush > 0) { rush--; shoot(strength()); save(); tone(700,0,.04,.04,"square"); if (!rush) { note3 = "ラッシュ終了"; noteT = 1.6; } }      // ラッシュ中は玉がへらない
-    else if (have > 0 || lend()) { have--; since++; fill(); shoot(strength()); save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
+    if (chal && !rush) { if (chal.ready && chal.left > 0) { const no = STAGE[rate].gold-chal.left--; shoot(strength()); st.shots++; balls[balls.length-1].gold = true; const u = 1+no*.06; sweep(500*u, 2400*u, 0, .2, .06, "sawtooth"); tone(90,0,.2,.12); } }      // 金色の玉。1個ごとに音が高くなる
+    else if (rush > 0) { rush--; shoot(strength()); st.shots++; balls[balls.length-1].free = true; save(); tone(700,0,.04,.04,"square"); if (!rush) { note3 = "ラッシュ終了"; noteT = 1.6; } }      // ラッシュ中は玉がへらない
+    else if (have > 0 || lend()) { have--; since++; fill(); shoot(strength()); st.shots++; save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
     else if (!balls.length) stop();
     update();
   }
   for (const b of balls) { if (b.hold > 0) { b.hold -= dt; if (b.hold <= 0) { b.hold = 0; enterSide(b); } continue; } b.life += dt; if (b.y < 0) b.flew = true; b.rail >= 0 ? ride(b, dt) : b.dish < 0 ? fall(b, dt) : b.slide ? glide(b, dt) : roll(b, dt); }
-  for (const b of balls) if (b.dead && b.payout) { have++; save(); update(); }   // 出口から出た玉が穴に落ちたら、持ち玉へ
-  const n = balls.length; balls = balls.filter(b => !b.dead); if (n && !balls.length) { fit(); update(); }
-  if (mode === "pachi" && !firing && !busy() && money < UNIT && !$("over").open) broke();
+  for (const b of balls) if (b.dead && b.payout) { have++; addGauge(1); save(); update(); }   // 出口から出た玉が穴に落ちたら、持ち玉へ
+  const n = balls.length; balls = balls.filter(b => !b.dead); if (n && !balls.length) update();
+  if (mode === "pachi" && !firing && !busy() && money < LEND*bet() && !$("over").open && !$("goalBox").open) broke();
 }
 function fall(b, dt){                      // 釘の間を落ちる
   b.vy += GRAVITY*dt; b.x += b.vx*dt; b.y += b.vy*dt;
@@ -453,13 +558,14 @@ function hitPoint(b, x, y, r){             // 点にぶつかったら、外向�
 }
 // 横の扉から入った玉は、扉の出口（皿のふち）から、皿の中心へなめらかにすべり込む
 function enterSide(b){
-  const s = b.side; b.dish = 0; b.life = 0; b.slide = null;
+  goldIn(b, 0); const s = b.side; b.dish = 0; b.life = 0; b.slide = null;
   b.x = s*40; b.y = -16; b.vx = -s*(45 + Math.random()*70); b.vy = Math.random()*70 - 20;      // 毎回ちがう勢いにする（同じだと、毎回同じ穴に入って当たらない）
 }
 function enter(b, d){                      // 皿に入る。1段目はふちのどこかから、2段目からはすべり台の出口から回り始める
   const a = d ? -.1 : Math.random()*2*Math.PI, r = d ? 31 : 36, v = (d ? 120 + Math.random()*130 : 150 + Math.random()*70) * (Math.random() < .5 ? -1 : 1);
   b.dish = d; b.life = 0; b.slide = null; b.x = Math.cos(a)*r; b.y = Math.sin(a)*r; b.vx = -Math.sin(a)*v; b.vy = Math.cos(a)*v;
   if (d === 3) [0,.25,.5].forEach(t => tone(196,t,.22,.08));      // 一番下の皿：まわりが暗くなる
+  if (d) sweep(400, 1600, 0, .32, .06);   // 皿から次の皿へ移る音：「てゅううん」。音が上へ跳ねて、最後に長く伸びる（ゲートから入るときは鳴らさない）
 }
 function roll(b, dt){                      // 惑星の上：くぼんだ輪に引かれながら、まさつで遅くなる
   const r = Math.hypot(b.x,b.y) || 1, pull = -90*(r-DISH.ring) - (b.vx*b.vx+b.vy*b.vy)/r;
@@ -491,19 +597,19 @@ function sendPayout(dt){                    // 1玉ずつ、0.05秒おきに出�
 }
 function drop(b, win){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
   if (!win) { if (b.dish === 3) { note3 = "抽選スタート！"; noteT = 1.4; lottery(); } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
-  if (b.dish < 3) { chime(b.dish); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
+  goldIn(b, b.dish+1); if (b.dish < 3) { chime(b.dish); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
   b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; lottery(3); joy = 6; pops.push({x:180, y:DISH.y[3]-20, t:1, s:"+"+PAY.jackpot+"玉", big:true}); payout(PAY.jackpot);
-  if (RATES[rate] === 100) unlock("jp100"); if (PAY.jackpot*bet() >= ACH_YEN) unlock("jpyen"); if (PAY.jackpot*bet() >= 1e8) unlock("oku"); checkAch();
+  st.jack++; if (rate >= 2) unlock("jp100"); if (PAY.jackpot*bet() >= ACH_YEN) unlock("jpyen"); checkAch();
   if (ac) bgm.rest = ac.currentTime+2.7;     // 歓喜の歌の間は、BGMを休む
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
 }
 const SPIN = 2.4, SHOW = 1.1;              // 回っている秒数と、結果を見せる秒数
-function newSpin(rest){ bonus.t = -rest; bonus.keep = Math.random() < KEEP; bonus.paid = false; bonus.tick = 0; }
+function newSpin(rest){ bonus.t = -rest; bonus.keep = Math.random() < STAGE[rate].keep; bonus.paid = false; bonus.tick = 0; }
 const reel = () => (bonus.keep ? 24 : 25)*(1-(1-Math.max(0, Math.min(1, bonus.t/SPIN)))**3);      // リールの位置。偶数が「継続」、奇数が「外れ」
 function spinBonus(dt){
   bonus.t += dt; const n = Math.round(reel()); if (n !== bonus.tick) { bonus.tick = n; tone(500+n*14,0,.03,.03,"square"); }
   if (bonus.t >= SPIN && !bonus.paid) { bonus.paid = true;
-    if (bonus.keep) { rush += RUSH; flash = 1.2; joy = 4; note3 = "もこもこラッシュ！"; noteT = 2.4; [660,880,1100,1320,1760].forEach((f,i) => tone(f, i*.09, .16, .08)); } else tone(180,0,.25,.06);
+    if (bonus.keep) { rush += STAGE[rate].rush; st.rush++; flash = 1.2; joy = 4; note3 = "もこもこラッシュ！"; noteT = 2.4; [660,880,1100,1320,1760].forEach((f,i) => tone(f, i*.09, .16, .08)); } else tone(180,0,.25,.06);
     save(); update(); }
   if (bonus.t >= SPIN+SHOW) { bonus.left--; if (bonus.left) newSpin(.3); else update(); }
 }
@@ -540,20 +646,29 @@ function drawMeter(){                      // 右下のメーター
   const x = 329, y = 444, v = meter/FULL; circle(g,x,y,20,"#0c0912"); g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = "#43325c"; g.beginPath(); g.arc(x,y,16,0,7); g.stroke();
   if (v > 0) { g.strokeStyle = v > .85 ? "#ff6b8f" : "#ffd34d"; g.beginPath(); g.arc(x,y,16,-Math.PI/2,-Math.PI/2+v*Math.PI*2); g.stroke(); } label(g, Math.floor(v*100)+"%", x, y+.5, 9.5, "#fff"); label(g, "扉全開", x, y-27, 9, "#ffe78a");
 }
-const RUSH_STEPS = 20;                     // ラッシュゲージの段数
-function drawRushMeter(){                  // 右の枠線とガイドの間に立てたゲージ。まっすぐ縦に、枠線に当たらない上端まで。太さは隙間に合わせる。金の枠つき
-  const x0 = CX+RI+3, x1 = CX+RO+4, top = 120, bottom = LOW+DEEP-26, w = x1-x0, seg = (bottom-top)/RUSH_STEPS, lit = Math.min(RUSH_STEPS, Math.ceil(rush/RUSH*RUSH_STEPS));
+const GAUGE_STEPS = 20;                    // 昇格ゲージの段数
+function drawGauge(){                  // 右の枠線とガイドの間に立てたゲージ。まっすぐ縦に、枠線に当たらない上端まで。太さは隙間に合わせる。金の枠つき
+  const x0 = CX+RI+3, x1 = CX+RO+4, top = 120, bottom = LOW+DEEP-26, w = x1-x0, seg = (bottom-top)/GAUGE_STEPS, S = STAGE[rate], lit = S.gold ? Math.floor(gauge/S.full*GAUGE_STEPS+1e-6) : 0, hot = canChal() && Math.sin(performance.now()/90) > 0;
   g.fillStyle = "#0c0912"; g.fillRect(x0, top, w, bottom-top);
-  for (let i=0;i<RUSH_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(RUSH_STEPS-1), col = on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#1f1830";   // 下が黄色、上が赤
+  for (let i=0;i<GAUGE_STEPS;i++) { const y = bottom-(i+1)*seg, on = i < lit, t = i/(GAUGE_STEPS-1), col = on && hot ? "#fff" : on ? `rgb(255,${Math.round(211-(211-60)*t)},${Math.round(77-(77-60)*t)})` : "#1f1830";   // 下が黄色、上が赤
     g.fillStyle = col; g.fillRect(x0+1, y+.5, w-2, seg-1); }
   g.strokeStyle = "#7a5200"; g.lineWidth = 3; g.strokeRect(x0, top, w, bottom-top);
   g.strokeStyle = "#ffd34d"; g.lineWidth = 1.4; g.strokeRect(x0, top, w, bottom-top);
+  if (S.gold) { const y = bottom-(bottom-top)*S.cost; g.fillStyle = "#fff"; g.fillRect(x0-5, y-1, w+6, 2); label(g, "挑戦", x0-13, y, 8, "#fff"); }      // ここまでたまると、挑戦できる
 }
 function glide(b, dt){                     // 穴に沈む（0.2秒）→ すべり台を転がる（0.6秒）→ 次の皿へ
   b.slide.t += dt;
   if (b.slide.out ? b.slide.t > .2 : b.slide.t > .8) b.slide.out ? b.dead = true : enter(b, b.dish+1);
 }
-function broke(){ stop(); $("overText").textContent = `残りは${yen(money)}。牧場の毛刈りのバイトで、かせぎに行きますか？`; $("over").showModal(); }
+function broke(){                          // 100玉借りられなくなった：前のステージに戻るか、残りで突っ張るかを選ぶ。突っ張って全部なくなったら、ゲームオーバー
+  stop(); const n = Math.min(LEND, Math.floor(money/bet())), dead = n < 1 && (push || rate === 0); let to = rate-1; while (to > 0 && money < LEND*UNIT*RATES[to]) to--;
+  $("overTitle").textContent = dead ? "ゲームオーバー" : "玉が借りられない！"; $("overDown").hidden = dead || rate === 0; $("overPush").hidden = dead || n < 1; $("overScore").innerHTML = "";
+  $("overJob").className = rate && !dead ? "sub" : ""; $("overJob").hidden = rate > 0 && !dead;
+  if (dead) { st.over++; $("overText").textContent = `ステージ${rate+1}で、お金がなくなりました。牧場のバイトから、ステージ1でやり直しです。羊や実績は残ります。`; $("overScore").innerHTML = scoreTable("プレイ時間"); money = rate = gauge = 0; push = false; sweep(400, 60, 0, 1.2, .1); [392,370,349,330].forEach((f,i) => tone(f, i*.3, .35, .07)); save(); update(); }
+  else { $("overText").textContent = `残りは${yen(money)}。100玉（${yen(LEND*bet())}）には足りません。${rate ? "突っ張って全部なくなると、ゲームオーバーです。" : ""}`;
+    $("overDown").textContent = `ステージ${to+1}に戻る（1玉 ${yen(UNIT*RATES[Math.max(0,to)])}）`; $("overDown").onclick = () => { $("over").close(); demote(to); }; $("overPush").textContent = `残りのお金で${rate ? "突っ張る" : "打つ"}（${n}玉）`; }
+  $("over").showModal();
+}
 
 /* ---------- 5. 描く：動かない物は最初に1回だけ描いておく ---------- */
 const cv = $("board"), g = cv.getContext("2d"), back = document.createElement("canvas");
@@ -624,10 +739,13 @@ function windmill(m){                       // 三つまたの羽根
   for (let i=0;i<3;i++) { const q = m.a + i*Math.PI*2/3; circle(g, m.x+Math.cos(q)*BLADE, m.y+Math.sin(q)*BLADE, 2.6, "#ff6b6b"); }
   circle(g,m.x,m.y,3.6,"#ff6b6b"); circle(g,m.x,m.y,1.6,"#fff");
 }
-function ball(x, y, z = 1){                // zは大きさ（穴に沈むとき小さくする）
+function goldBall(x, y, z){                // 金色の玉：まわりも光る
+  g.globalAlpha = .3+.15*Math.sin(performance.now()/60); circle(g, x, y, R*z*2.6, "#ffe45e"); g.globalAlpha = 1; circle(g, x, y, R*z*1.25, "#a86d00"); circle(g, x-.5*z, y-.5*z, R*z, "#ffd34d"); circle(g, x-1.7*z, y-1.8*z, 1.6*z, "#fff");
+}
+function plainBall(x, y, z = 1){                // zは大きさ（穴に沈むとき小さくする）
   circle(g, x, y, R*z, "#8f9bb3"); circle(g, x-.6*z, y-.6*z, (R-1)*z, "#d3dbe8"); circle(g, x-2*z, y-2.2*z, 2*z, "#fff");
 }
-let spotAmt = 0;                           // スポットライトの明るさ（0〜1。100倍のときに少しずつ明るくなる）
+let spotAmt = 0;                           // スポットライトの明るさ（0〜1。ステージ3からは少しずつ明るくなる）
 // 玉が今いる画面の場所。スポットライトを当てる場所に使う（下の玉の描き方と同じ計算）
 function ballSpots(){
   const out = [];
@@ -648,12 +766,12 @@ function drawGrid(){                           // 10pxごとに薄い線を引�
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
   if (DEBUG_GRID) drawGrid();                  // デバッグ時だけ、マスの線を描く
-  drawTray(dt); if (rush > 0) drawRush(); drawMeter(); drawRushMeter();
+  drawTray(dt); if (rush > 0) drawRush(); drawMeter(); drawGauge();
   for (const m of mills) windmill(m);
   for (const [wide,col] of [[7,"#7a5200"],[4.4,door.t > 0 ? "#fff27a" : "#ff8fc7"]]) for (const w of wings()) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
   if (door.t > 0) { const w = Math.min(1, door.t/OPEN_MAX)*60; g.fillStyle = "#fff3"; g.fillRect(150,166,60,4); g.fillStyle = "#fff27a"; g.fillRect(180-w/2,166,w,4); }      // 扉が閉まるまでの残り時間
   // 100倍のとき：盤面を少し暗くして、上の光源から玉へ光の線を引く（スポットライト）
-  spotAmt = Math.max(0, Math.min(1, spotAmt + dt*(RATES[rate] === 100 && mode === "pachi" ? 3 : -3)));
+  spotAmt = Math.max(0, Math.min(1, spotAmt + dt*(rate >= 2 && mode === "pachi" ? 3 : -3)));
   if (spotAmt > 0) {
     // 盤面を暗くするが、100倍の皿の上だけは明るいまま残す（楕円の穴をくり抜く）
     g.fillStyle = `rgba(2,3,12,${.55*spotAmt})`; g.beginPath(); g.rect(0,0,W,H); g.ellipse(CX,DISH.y[3]+5,72,32,0,0,Math.PI*2,true); g.fill("evenodd");
@@ -677,9 +795,10 @@ function draw(dt){
   }
   for (const b of balls) {
     if (b.hold > 0) continue;                       // 扉に入って、出るまでの間は見えない
-    if (b.dish < 0) { ball(b.x, b.y); continue; }
+    const ball = b.gold ? goldBall : plainBall;
+    if (b.dish < 0) { ball(b.x, b.y, 1); continue; }
     const [x,y] = view(b.dish, b.x, b.y), t = b.slide ? b.slide.t : 0;
-    if (!b.slide) ball(x, y-4); else if (t < .2) ball(x, y-4+t*25, 1-t*4); else if (!b.slide.out) { const [u,v] = chute(b.dish, ((t-.2)/.6)**1.4); ball(u, v-4); }
+    if (!b.slide) ball(x, y-4, 1); else if (t < .2) ball(x, y-4+t*25, 1-t*4); else if (!b.slide.out) { const [u,v] = chute(b.dish, ((t-.2)/.6)**1.4); ball(u, v-4, 1); }
   }
   joy = Math.max(0, joy-dt); drawSheep(g, 31, 445-(joy ? Math.abs(Math.sin(joy*9))*9 : 0), .33, {...sheep, happy:joy > 0});      // 応援している羊
   if (flash > 0 || noteT > 0) LAMPS.forEach(([x,y],i) => { if ((i + Math.floor(performance.now()/120)) % 2) circle(g,x,y,7,"#fff27a"); });
@@ -748,7 +867,7 @@ function shear(x0, y0, x1, y1){            // なぞった線の近くの毛を�
   if (!job.left) { const b = wage(WAGE.done); earn(b); job.state = "done"; job.t = 0; job.count++; works++; job.bonus = b; [660,880,1100,1320].forEach((f,i) => tone(f,i*.08,.14,.06)); save(); }
   jobInfo();
 }
-function earn(n){ money += n; job.sum += n; best = Math.max(best, money); save(); wallet(); }
+function earn(n){ money += n; job.sum += n; best = Math.max(best, money); save(); wallet(); checkGoal(); }
 function jobInfo(){
   $("jobText").textContent = job.gold ? "金の羊！ バイト代が5倍。なぞって刈ろう" : "バリカンで、毛をなぞって刈ろう"; $("jobBar").firstChild.style.width = (1-job.left/Math.max(1,job.tufts.length))*100+"%";
   $("jobSum").textContent = `今日のバイト代 ${yen(job.sum)}（${job.count}頭）${hearts() ? `　なつき度で＋${hearts()}割` : ""}`;
@@ -770,7 +889,7 @@ const DIFF_NAME = {easy:"イージー", normal:"ノーマル", hard:"ハード",
 function hasSave(){ try { return Number.isFinite(JSON.parse(localStorage.getItem("wakusei-pachinko")).money); } catch(e){ return false; } }
 function titleInfo(){                      // タイトル画面：セーブがあればコンティニュー、なければニューゲームを目立たせる
   const saved = hasSave();
-  $("goCont").disabled = !saved; $("goCont").className = saved ? "main" : ""; $("goNew").className = saved ? "" : "main"; $("newBadge").hidden = saved;   // 初めて（保存データなし）のときだけ初心者マーク
+  $("goCont").disabled = !saved; $("goCont").className = saved ? "main" : ""; $("goNew").className = saved ? "" : "main"; 
   $("contNote").textContent = saved ? `${DIFF_NAME[diffName]}　所持金 ${yen(money)}` : "セーブデータがありません";
 }
 function wallet(){ titleInfo(); $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
@@ -834,6 +953,13 @@ function setVolume(v){                    // 全体音量：全部の音をま�
   if (master) master.gain.value = lvl(v)*1.6;
   try { localStorage.setItem("wakusei-volume", v); } catch(e){}
 }
+// 音の高さが f0 から f1 へ上がる音（レーザーのような音）。at秒後に鳴り始め、len秒で消える
+function sweep(f0, f1, at, len, vol, type = "sine"){
+  if (!volume || !ac || document.hidden) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime+at;
+  o.type = type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+len*.7); o.frequency.setValueAtTime(f1,t+len*.7);
+  v.gain.setValueAtTime(vol,t); v.gain.setValueAtTime(vol,t+len*.7); v.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(v).connect(se); o.start(t); o.stop(t+len);
+}
 function tone(f, at, len, vol, type = "triangle"){
   if (!volume || !ac || document.hidden) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime+at;
   o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.0001,t+len); o.connect(v).connect(se); o.start(t); o.stop(t+len);
@@ -888,7 +1014,7 @@ function playBgm(){                        // 毎コマ呼ばれて、少し先�
   const quiet = balls.some(b => b.dish === 3) || bonus.left > 0;               // 一番下の皿と抽選の間は、小さくする
   bgm.out.gain.setTargetAtTime(!on || now < bgm.rest ? 0 : lvl(bgm.vol)*.5*(mode === "pachi" && quiet ? .35 : 1), now, .03);
   if (!on || now < bgm.rest) { bgm.song = null; return; }
-  const s = SONGS[mode !== "pachi" ? "ranch" : rush > 0 ? "rush" : "pachi"];
+  const s = SONGS[mode !== "pachi" ? "ranch" : rush > 0 || chal ? "rush" : "pachi"];
   if (bgm.song !== s) { bgm.song = s; bgm.step = 0; bgm.at = Math.max(bgm.at, now+.05); }      // 場面が変わったら、曲の頭から
   const len = 30/s.bpm; if (bgm.at < now) bgm.at = now+.02;                    // おくれた分は、まとめて鳴らさず飛ばす
   while (bgm.at < now+.15) { playStep(s, bgm.step, bgm.at, len); bgm.step = (bgm.step+1)%s.steps; bgm.at += len; } }
@@ -899,8 +1025,7 @@ $("seVolume").oninput = () => { wake(); setSe(Number($("seVolume").value)); }; $
 setSe(seVol);
 document.addEventListener("visibilitychange", () => { if (document.hidden && ac) { bgm.out.gain.cancelScheduledValues(0); bgm.out.gain.value = 0; } });      // 別のタブに行ったら、すぐ止める
 for (const q of ["click","keydown"]) addEventListener(q, wake);      // ブラウザの決まりで、最初にどこかを押すまで音は出せない
-const change = d => { rate = Math.max(0, Math.min(RATES.length-1, rate+d)); fit(); save(); update(); };
-$("down").onclick = () => change(-1); $("up").onclick = () => change(1); $("max").onclick = () => change(RATES.length);
+$("down").onclick = () => { wake(); demote(); }; $("chal").onclick = () => { wake(); startChal(); };
 // 打つボタン：長押しの間だけ打つ。押したまま右へスライドして離すと、打ちっぱなし（固定）になる
 const fire = $("fire");
 let startX = 0, slide = 0;                 // slideはつまみの位置（0が左はし、1が右はし）
@@ -934,10 +1059,10 @@ $("cashNo").onclick = () => $("cashBox").close(); $("cashYes").onclick = () => {
 for (const q of ["cashBox","leave"]) $(q).onclick = e => { if (e.target === $(q) && e.clientY < $(q).getBoundingClientRect().top) $(q).close(); };      // 外がわを押しても閉じる
 // データのリセット：保存したデータを消して、最初の状態に戻す（音の設定は別に保存しているので、変わらない）
 function reset(keepAch){                 // keepAch：実績・解除と、選んだ羊の色は残す
-  const kept = keepAch ? {ach:{...ach}, color:sheep.color} : null;
+  const kept = keepAch ? {ach:{...ach}, color:sheep.color, rec:{...rec}, rule:3} : null;
   try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
   for (const k in ach) delete ach[k];
-  money = best = START; have = works = rate = wins = since = rush = meter = 0;
+  money = best = START; have = works = rate = wins = since = rush = meter = gauge = 0; cleared = push = false; chal = null; Object.assign(st, newStats());
   Object.assign(sheep, {love:0, own:[], wear:{}, color:"", fur:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
   balls = []; pops = []; paying = 0; payWait = 0; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
   if (kept) { Object.assign(ach, kept.ach); sheep.color = kept.color; try { localStorage.setItem("wakusei-pachinko", JSON.stringify(kept)); } catch(e){} }
@@ -951,7 +1076,7 @@ $("menuReset").onclick = () => askReset(false); $("achWipe").onclick = () => ask
 function clearAch(){                       // 実績だけを消す。解除した色は使えなくなるので、羊は白に戻す
   const saved = hasSave();
   for (const k in ach) delete ach[k];
-  sheep.color = "";
+  sheep.color = ""; cleared = false;
   if (saved) save(); else try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
   achLabel(); refreshDiff(); refreshSheep(); titleInfo(); achInfo();
 } $("resetNo").onclick = () => $("resetBox").close();
@@ -959,21 +1084,37 @@ $("resetYes").onclick = () => { achOnly ? clearAch() : reset(true); $("resetBox"
 // 画面の切りかえ。タイトル以外に入ると、ブラウザの履歴を1つ足す（「戻る」で1つ前の画面に帰れるように）
 const framed = window.self !== window.top, guarded = () => history.state && history.state.guard;
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
+// 画面スリープ防止：打っている間（pachi）だけ、画面を消えないようにする。使えない端末では何もしない
+let wakeLock = null;
+async function keepAwake(on){
+  try {
+    if (!("wakeLock" in navigator)) return;
+    if (on) {
+      if (wakeLock || document.hidden) return;
+      const w = await navigator.wakeLock.request("screen");
+      if (mode !== "pachi") { w.release(); return; }   // 取得中に画面を離れたら、すぐ手放す
+      wakeLock = w; w.addEventListener("release", () => { if (wakeLock === w) wakeLock = null; });
+    } else if (wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+  } catch (e) {}   // 失敗しても遊びは続ける
+}
+// 別のタブから戻ってきたとき、打っていれば取り直す（ブラウザは隠れると自動で手放すため）
+document.addEventListener("visibilitychange", () => { if (!document.hidden && mode === "pachi") keepAwake(true); });
+
 function go(m){
-  stop(); mode = m; $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
+  stop(); mode = m; keepAwake(m === "pachi"); $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
   $("toMenu").hidden = m === "menu" || m === "title"; $("wallet").hidden = m === "title"; $("ver").hidden = m !== "title"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed; job.down = false; wallet();
   if (m === "job") { job.sum = job.count = 0; nextSheep(); jobInfo(); } if (m === "shop") shopInfo();
   if (m === "title") { if (!framed && guarded()) history.back(); } else guard();   // 「戻る」の基点はタイトル
 }
-$("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); fit(); go("pachi"); update(); };
+$("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); go("pachi"); update(); };
 // 新しく始める：難易度を選ぶ。保存データがあるときは、消してよいか1回確認する
 let pendingDiff = "";
-function startNew(name){ diffName = name; pendingDiff = ""; reset(true); applyDiff(); money = best = DIFF[name].start; save(); go("menu"); }   // 最初の所持金は難易度で変わる
+function startNew(name){ diffName = name; pendingDiff = ""; reset(true); money = best = DIFF[name].start || START; save(); go("menu"); }
 // 難易度の解除：解除条件の目標を届けると選べる。超級は、見つけるまで隠す
 function refreshDiff(){
-  for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach[need];
-    b.disabled = !ok; if (b.dataset.secret) b.hidden = !ok;
-    b.querySelector("small").textContent = ok ? b.dataset.note : `${GOALS.find(g => g.id === need).name}と解除`; }
+  for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach["c_"+need];   // 1つ前の難易度をクリアすると解除
+    b.disabled = !ok; if (b.dataset.secret) { b.classList.toggle("ghost", !ok); b.setAttribute("aria-hidden", !ok); }   // 隠しは、解除まで枠線だけ
+    b.querySelector("small").textContent = ok ? `${b.dataset.note}\n目指せ ${goalYen(DIFF[b.dataset.diff].goal)}` : `${DIFF_NAME[need]}を\nクリアすると解除`; }
 }
 // メニューから開く画面（難易度、羊の色）。履歴を1つ足して、ブラウザの「戻る」でメニューに帰れるようにする
 const homePane = () => mode + "Pane";      // サブ画面を開いた元（titlePane か menuPane）
@@ -998,8 +1139,12 @@ $("goCont").onclick = () => { wake(); go("menu"); }; $("goTitle").onclick = () =
 $("goSheep").onclick = () => { wake(); refreshSheep(); openSub("sheepPane"); };
 $("sheepBack").onclick = () => { wake(); backToHome(); };
 // 難易度の各ボタンに、羊を1頭ずつ置く（drawSheep のあとで描く）
-for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; const q = cv.getContext("2d"); q.translate(80,52); q.scale(.9,.9); drawSheep(q,0,0,1,{}); b.prepend(cv); }
-$("goNew").onclick = () => { wake(); refreshDiff(); openSub("diffPane"); };
+const diffSheep = [];   // 難易度の羊（上のチュートリアルの羊も含む）。羊の色の画面で選んだ色に合わせる
+for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; b.prepend(cv); diffSheep.push(cv); }
+{ const fb = document.getElementById("diffFree"), cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; fb.prepend(cv); diffSheep.push(cv); }   // フリーの羊（まだ遊べない。中身は承認後）
+function drawDiffSheep(){ for (const cv of diffSheep) { const q = cv.getContext("2d"); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,cv.width,cv.height); q.translate(80,50); q.scale(.72,.72); drawSheep(q,0,0,1,{color:sheep.color}); } }
+drawDiffSheep();
+$("goNew").onclick = () => { wake(); refreshDiff(); drawDiffSheep(); openSub("diffPane"); };
 $("diffBack").onclick = () => { wake(); backToHome(); };
 for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
 $("newNo").onclick = () => $("newBox").close();
@@ -1021,13 +1166,15 @@ for (const id of BOXES) $(id).addEventListener("close", () => { if (onTitle() &&
 addEventListener("popstate", () => { if (guarded()) return; const box = mode !== "pachi" && openBox(); if (box) { box.close(); if (!onTitle()) guard(); return; } if (subOpen()) { closeSub(); if (mode === "menu") guard(); return; } if (mode === "title") return; if (mode !== "pachi") return goBack(); askLeave(); guard(); });   // 打っているときの「戻る」は退店と同じ。続けて押してもサイトを出ない
 $("how").onclick = () => { stop(); $("help").showModal(); $("help").scrollTop = 0; };
 $("helpText").innerHTML = [
-  ["お金と玉", ["所持金（左上）で「玉を借りる」", "玉を打って、当たりで玉をふやす", "「お金に戻す」で、玉が所持金になる", "お金がなくなったら、牧場で毛刈りのバイト"]],
+  ["お金と玉", ["所持金（左上）で「玉を借りる」", "玉を打って、当たりで玉をふやす", "「お金に戻す」で、玉が所持金になる", "玉は"+LEND+"玉ずつ借りる。借りられなくなったら、前のステージに戻るか、残りのお金で突っ張る", "突っ張って全部なくなるとゲームオーバー。牧場のバイトから、ステージ1でやり直し"]],
+  ["ステージと昇格", ["当たって玉が出ると、右のゲージがたまる。「挑戦」の線まで来たら「昇格チャレンジ」", "金色の玉を打って、ねらった場所に1個でも入れば昇格。1玉の値段が上がり、ラッシュが始まる", "後ろのステージほど、もこもこラッシュは出にくいが、玉の数が多い", "「−」で前のステージに戻れる。上がるには、もう一度チャレンジ"]],
   ["打ち方", ["「打つ」を長押しで打つ。押したまま右へずらして離すと、打ちっぱなし", "「強さ」で、玉が飛ぶ距離が変わる"]],
   ["皿に入れるには", ["「1」か「2」の穴に入ると、真ん中の扉が開く（2のほうが長い）", "開いている間に入った玉が、皿へ進む"]],
-  ["皿の倍数", ["金色の穴に入ると、皿に書いてある数の玉がもらえて、次の皿へ", "一番下の皿では抽選もある。「継続」なら、玉がへらない「もこもこラッシュ」（"+RUSH+"玉分）"]],
+  ["皿の倍数", ["金色の穴に入ると、皿に書いてある数の玉がもらえて、次の皿へ", "一番下の皿では抽選もある。「継続」なら、玉がへらない「もこもこラッシュ」（"+STAGE[0].rush+"〜"+STAGE[3].rush+"玉分）"]],
   ["右下のメーター", [FULL+"玉使うと満タンになり、扉が"+WIDE+"秒開きっぱなし"]]
 ].map(([h,l]) => `<h3>${h}</h3><ul>${l.map(t => `<li>${t}</li>`).join("")}</ul>`).join("")+"<p>お金はゲームの中だけのものです。</p>";
-$("overMenu").onclick = () => { $("over").close(); go("menu"); }; $("overJob").onclick = () => { $("over").close(); go("job"); };
+$("goalGo").onclick = () => $("goalBox").close(); $("goalMenu").onclick = () => { $("goalBox").close(); save(); go("menu"); };
+$("overPush").onclick = () => { $("over").close(); lend(true); }; $("overMenu").onclick = () => { $("over").close(); go("menu"); }; $("overJob").onclick = () => { $("over").close(); go("job"); };
 addEventListener("resize", resize);
 addEventListener("blur", () => { if (!lock) stop(); });      // 固定中は、別のタブや窓を見ていても続ける
 // 裏に回ったタブは画面の更新が止まるので、かわりに時計役（Worker）の合図でゲームを進める
@@ -1038,13 +1185,13 @@ $("site").hidden = window.self !== window.top;
 let last = performance.now(), rest = 0;
 const DT = 1/240;                          // 細かく刻むと、釘をすり抜けない
 function advance(now, most){               // 前回からたった時間だけ進める（mostは一度に進める最大の秒数）
-  const dt = Math.min(most, Math.max(0,(now-last)/1000)); last = now; rest += dt;
+  const dt = Math.min(most, Math.max(0,(now-last)/1000)); last = now; rest += dt; if ((mode === "pachi" || mode === "job") && !document.querySelector("dialog[open]")) st.time += dt;      // クリアタイム
   while (rest >= DT) { step(DT); rest -= DT; }
   return dt;
 }
-function loop(now){ const dt = advance(now, .05); playBgm(); mode === "pachi" ? draw(dt) : drawStage(dt); requestAnimationFrame(loop); }
+function loop(now){ const dt = advance(now, .05); playBgm(); if ($("goalBox").open) drawParty(dt); mode === "pachi" ? draw(dt) : drawStage(dt); requestAnimationFrame(loop); }
 checkAch(); achLabel();                    // 読みこみ時にも確かめる（前から持っている物で解除されることもある）
-fit(); resize(); go("title"); requestAnimationFrame(loop);
+resize(); go("title"); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
