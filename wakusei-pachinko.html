@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>惑星パチンコ（仮）</title>
+<title>惑星パチンコ ～目指せ一億～</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:title" content="惑星パチンコ（仮）">
+<meta property="og:title" content="惑星パチンコ ～目指せ一億～">
 <meta property="og:description" content="玉を打ち出して、4つの皿を抜けたら大当たり。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hitsujinowakusei.com/wakusei-pachinko">
@@ -74,8 +74,7 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #toast{position:absolute;left:50%;top:118cqw;transform:translateX(-50%);z-index:9;background:#14203d;color:#ffd34d;border:.5cqw solid #ffd34d;border-radius:3cqw;padding:1.6cqw 4cqw;font-size:3.6cqw;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #toast.on{opacity:1}
 #diffPane button:disabled{opacity:.45}
-#menuPane.saved{grid-template-columns:1fr 1fr}#menuPane.saved>button{grid-column:1/-1}
-#menuPane.saved>#menuReset,#menuPane.saved>#goNew{grid-column:auto;height:12cqw;font-size:4cqw}
+#titlePane{gap:4cqw;padding-top:8cqw}#titlePane button:disabled{opacity:.4}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
 #sheepPane button small{font-size:3.2cqw;font-weight:600;opacity:.85}
@@ -105,14 +104,24 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <div id="screen">
     <canvas id="stage" aria-label="惑星の上に立つ羊"></canvas>
     <div id="bar"><a class="chip" id="site" href="./">ひつじの惑星へ</a><button class="chip" id="toMenu" type="button" hidden>メニューへ</button><span class="chip" id="wallet"></span></div>
-    <div class="pane" id="menuPane">
-      <button id="goNew" type="button">新しくゲームを始める<small>難易度を選んで、最初から</small></button>
-      <button id="goSheep" type="button">羊の色<small>白・グレー・金色・銀色・虹色</small></button>
+    <div class="pane" id="titlePane">
+      <button id="goCont" type="button">コンティニュー<small id="contNote"></small></button>
+      <button id="goNew" type="button">ニューゲーム<small>難易度を選んで、最初から</small></button>
+      <button id="titleAch" type="button">実績</button>
+      <button id="goSet" type="button">設定<small>音、データのリセット</small></button>
+    </div>
+    <div class="pane" id="setPane" hidden><p>設定</p>
+      <button id="menuSound" type="button">音の設定</button>
+      <button id="menuReset" type="button">データをリセット<small>実績と解除は残ります</small></button>
+      <button id="menuWipe" type="button">全部削除<small>実績と解除も消します</small></button>
+      <button class="low" id="setBack" type="button">戻る</button>
+    </div>
+    <div class="pane" id="menuPane" hidden>
       <button class="main" id="goPachi" type="button">パチンコを始める<small id="pachiNote"></small></button>
       <button id="goRanch" type="button">牧場へ向かう<small>毛刈りのバイトと、羊のおせわ</small></button>
+      <button id="goSheep" type="button">羊の色<small>白・グレー・金色・銀色・虹色</small></button>
       <button id="menuAch" type="button" class="low">実績</button>
-      <button id="menuSound" type="button" class="low">音の設定</button>
-      <button id="menuReset" type="button" class="low">データをリセット</button>
+      <button id="goTitle" type="button" class="low">タイトルへ</button>
     </div>
     <div class="pane" id="sheepPane" hidden><p>羊の色を選びます</p>
       <button class="low" id="sheepBack" type="button">メニューへ戻る</button>
@@ -123,7 +132,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
       <button type="button" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい">ハード / Hard<small>上級：最初5千円。皿の穴が小さい</small></button>
       <button type="button" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい" hidden>ハードコア / Hardcore<small>超級：最初3千円。皿の穴がさらに小さい</small></button>
       <button type="button" data-diff="tutorial" data-note="初心者向け。いまはイージーと同じ設定で、所持金1万円から"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.2em;margin-right:.3em"><rect x="1" y="1" width="22" height="22" rx="3" fill="#fff" stroke="#2e9e4f" stroke-width="2"/><rect x="5" y="5" width="14" height="14" fill="#ffd34d"/><rect x="9" y="9" width="6" height="6" fill="#2e9e4f"/></svg>チュートリアル / Tutorial<small>初心者向け。いまはイージーと同じ設定で、所持金1万円から</small></button>
-      <button class="low" id="diffBack" type="button">メニューへ戻る</button>
+      <button class="low" id="diffBack" type="button">戻る</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
       <button class="main" id="goJob" type="button">毛刈りのバイトをする<small>羊の毛を刈って、お金をかせぐ</small></button>
@@ -140,9 +149,9 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="soundBox"><h2>音の設定</h2><p>全体音量 <b id="volText"></b></p><input id="volume" type="range" min="0" max="100" value="50" aria-label="音量"><p>BGM <b id="bgmText"></b></p><input id="bgmVolume" type="range" min="0" max="100" value="50" aria-label="BGMの音量"><p>SE <b id="seText"></b></p><input id="seVolume" type="range" min="0" max="100" value="50" aria-label="SEの音量"><div class="two"><button class="sub" type="button" id="mute"></button><button type="button" id="soundOk">閉じる</button></div></dialog>
 <dialog id="leave" class="sheet"><h2>退店しますか？</h2><p id="leaveText"></p>
   <div class="two"><button class="sub" type="button" id="leaveNo">キャンセル</button><button type="button" id="leaveYes">メニューに戻る</button></div></dialog>
-<dialog id="resetBox"><h2>本当にリセットしますか？</h2><p>所持金・持ち玉・大当たりの回数・羊のデータが、全部最初に戻ります。元には戻せません。音の設定はそのままです。</p>
+<dialog id="resetBox"><h2>本当にリセットしますか？</h2><p id="resetText"></p>
   <div class="two"><button class="sub" type="button" id="resetNo">キャンセル</button><button type="button" id="resetYes">リセットする</button></div></dialog>
-<dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が、全部消えます。元には戻せません。</p>
+<dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
 
@@ -242,7 +251,7 @@ function chute(d, u){                              // すべり台：d段目の�
 
 /* ---------- 3. 状態と保存 ---------- */
 const $ = id => document.getElementById(id);
-let mode = "menu";                         // 今の画面：menu・pachi・job・shop
+let mode = "title";                        // 今の画面：title・menu・pachi・ranch・job・shop
 const bonus = {left:0, t:0, keep:false, paid:false, tick:0};      // 一番下の皿の抽選：leftは残り回数、tは今の回の経過秒数
 let rush = 0, meter = 0;                   // もこもこラッシュの残り玉数と、メーターにたまった玉の数
 const sheep = {love:0, own:[], wear:{}, color:"", fur:""};     // 自分の羊：なつき度、持っている物、身につけている物、羊の色（羊の色の画面）、おみせの色の毛（fur）
@@ -254,6 +263,7 @@ try { Object.assign(ach, JSON.parse(localStorage.getItem("wakusei-pachinko")).ac
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
       if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); if (DIFF[d.diff]) diffName = d.diff; } } catch(e){}
 applyDiff();
+try { const c = JSON.parse(localStorage.getItem("wakusei-pachinko")).color; if (c !== undefined) sheep.color = c; } catch(e){}
 function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
@@ -304,7 +314,7 @@ function checkAch(){                       // 買いものや大当たりのあ�
   if (!ach.all && ["jp100","jpyen","oku","wear"].every(id => ach[id])) unlock("all");
   if (!ach.clear && ach.all) unlock("clear");
 }
-function achLabel(){ $("menuAch").textContent = `実績（${ACH.filter(a => ach[a.id]).length}/${ACH.length}）`; }
+function achLabel(){ $("menuAch").textContent = $("titleAch").textContent = `実績（${ACH.filter(a => ach[a.id]).length}/${ACH.length}）`; }
 function achInfo(){ $("achList").innerHTML = ACH.map(a => `<li><b>${ach[a.id] ? "✓" : "□"} ${a.name}</b><br><small>${a.desc}</small></li>`).join("") + GOALS.map(g => `<li><b>${ach[g.id] ? "✓" : "□"} ${g.name}</b><br><small>所持金が${yen(g.yen)}に届くと解除</small></li>`).join(""); }
 function gain(b, mult, x, y){
   have += mult; if (mult >= 3) joy = mult >= 20 ? 6 : 1.5;
@@ -740,13 +750,14 @@ function tap(it){                          // 品物を押した：買う、ま�
 function say(m){ SHOP.msg = m; SHOP.msgT = 2.2; }
 function shopInfo(){ ITEMS.forEach(it => { const own = sheep.own.includes(it.id), on = it.slot ? sheep.wear[it.slot] === it.id : it.color && sheep.fur === it.color;
   it.btn.className = (own ? "own " : money < it.price ? "poor " : "")+(on ? "wear" : ""); it.tag.textContent = own ? (on ? "使用中" : "持っている") : yen(it.price); }); }
-function menuOrder(){                      // 保存データがあれば「パチンコを始める」を一番上、「新しく始める」を一番下にする
-  let saved = false; try { saved = !!localStorage.getItem("wakusei-pachinko"); } catch(e){}
-  const pane = $("menuPane"), nw = $("goNew");
-  pane.classList.toggle("saved", saved);   // 保存があるときは、一番下で「リセット」と「新しく始める」を横に並べる
-  if (saved) { pane.prepend($("goPachi")); pane.append(nw); } else { pane.prepend(nw); nw.after($("goSheep"), $("goPachi")); }
+const DIFF_NAME = {easy:"イージー", normal:"ノーマル", hard:"ハード", hardcore:"ハードコア", tutorial:"チュートリアル"};
+function hasSave(){ try { return Number.isFinite(JSON.parse(localStorage.getItem("wakusei-pachinko")).money); } catch(e){ return false; } }
+function titleInfo(){                      // タイトル画面：セーブがあればコンティニュー、なければニューゲームを目立たせる
+  const saved = hasSave();
+  $("goCont").disabled = !saved; $("goCont").className = saved ? "main" : ""; $("goNew").className = saved ? "" : "main";
+  $("contNote").textContent = saved ? `${DIFF_NAME[diffName]}　所持金 ${yen(money)}` : "セーブデータがありません";
 }
-function wallet(){ menuOrder(); $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
+function wallet(){ titleInfo(); $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
 for (const it of ITEMS) {                  // おみせの棚を作る
   const b = it.btn = document.createElement("button"), c = document.createElement("canvas"), q = c.getContext("2d"); b.type = "button"; c.width = 180; c.height = 110; q.translate(90,55); q.scale(2.3,2.3);
   if (it.love) FOOD[it.id](q); else if (it.slot) { q.translate(17, {head:33, face:10, neck:-18}[it.slot]); if (it.id === "helmet") { q.scale(.66,.66); q.translate(-9,-31); } WEAR[it.id](q); } else { q.scale(.42,.42); drawSheep(q,0,0,1,{color:it.color}); }
@@ -765,7 +776,7 @@ function drawStage(dt){
   if (mode === "job") drawJob(c, dt); else {
     const hop = joy ? Math.abs(Math.sin(joy*8))*14 : Math.sin(now*2)*1.5, y = 188-hop; drawSheep(c, 180, y, 1.5, {...sheep, happy:joy > 0});
     if (SHOP.t > 0 && SHOP.eat) { c.save(); c.translate(90-SHOP.t*6, 195); c.scale(SHOP.t*.7+.25, SHOP.t*.7+.25); FOOD[SHOP.eat](c); c.restore(); }
-    if (mode === "ranch") label(c, "ひつじの牧場", 180, 70, 30, "#ffe78a"); else if (mode === "menu") label(c, "惑星パチンコ（仮）", 180, 70, 30, "#ffe78a");
+    if (mode === "ranch") label(c, "ひつじの牧場", 180, 70, 30, "#ffe78a"); else if (mode === "menu" || mode === "title") { label(c, "惑星パチンコ", 180, 58, 30, "#ffe78a"); label(c, "～目指せ一億～", 180, 88, 17, "#ffe78a"); }
     else { const n = hearts(); for (let i=0;i<10;i++) heart(c, 72+i*24, 62, i < n ? "#ff6b8f" : "#ffffff2a"); label(c, `なつき度で、バイト代＋${n}割`, 180, 86, 13, "#cfd8ff"); }
     if (SHOP.msgT > 0 && mode === "shop") { c.fillStyle = "#fff"; c.beginPath(); c.roundRect(40,338,280,34,12); c.fill(); label(c, SHOP.msg, 180, 356, 15, "#14203d"); }
   }
@@ -906,31 +917,33 @@ $("cash").onclick = () => { wake(); stop(); cashText(); $("cashBox").showModal()
 $("cashNo").onclick = () => $("cashBox").close(); $("cashYes").onclick = () => { exchange(); $("cashBox").close(); }; $("cashHalf").onclick = () => { exchange(Math.floor(have/2)); $("cashBox").close(); };
 for (const q of ["cashBox","leave"]) $(q).onclick = e => { if (e.target === $(q) && e.clientY < $(q).getBoundingClientRect().top) $(q).close(); };      // 外がわを押しても閉じる
 // データのリセット：保存したデータを消して、最初の状態に戻す（音の設定は別に保存しているので、変わらない）
-function reset(){
+function reset(keepAch){                 // keepAch：実績・解除と、選んだ羊の色は残す
+  const kept = keepAch ? {ach:{...ach}, color:sheep.color} : null;
   try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
-  for (const k in ach) delete ach[k];      // 実績も消す（保存データの中にあるので、同じく最初に戻す）
-  achLabel();
+  for (const k in ach) delete ach[k];
   money = best = START; have = works = rate = wins = since = rush = meter = 0;
   Object.assign(sheep, {love:0, own:[], wear:{}, color:"", fur:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
   balls = []; pops = []; paying = 0; payWait = 0; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
-  stop(); queued = false; wallet();
+  if (kept) { Object.assign(ach, kept.ach); sheep.color = kept.color; try { localStorage.setItem("wakusei-pachinko", JSON.stringify(kept)); } catch(e){} }
+  achLabel(); stop(); queued = false; wallet();
 }
-$("menuReset").onclick = () => { wake(); $("resetBox").showModal(); }; $("resetNo").onclick = () => $("resetBox").close();
-$("resetYes").onclick = () => { reset(); $("resetBox").close(); tone(660,0,.15,.07); };
-// 画面の切りかえ。メニュー以外に入ると、ブラウザの履歴を1つ足す（「戻る」でメニューに帰れるように）
+let wipeAll = false;                       // 全部削除（実績も消す）か、遊んだデータだけのリセットか
+function askReset(all){ wake(); wipeAll = all; $("resetText").textContent = all ? "実績と解除した難易度・羊の色もふくめて、全部消えます。元には戻せません。音の設定はそのままです。" : "所持金・持ち玉・大当たりの回数・羊のデータが最初に戻ります。実績と解除は残ります。元には戻せません。"; $("resetYes").textContent = all ? "全部削除する" : "リセットする"; $("resetBox").showModal(); }
+$("menuReset").onclick = () => askReset(false); $("menuWipe").onclick = () => askReset(true); $("resetNo").onclick = () => $("resetBox").close();
+$("resetYes").onclick = () => { reset(!wipeAll); $("resetBox").close(); tone(660,0,.15,.07); };
+// 画面の切りかえ。タイトル以外に入ると、ブラウザの履歴を1つ足す（「戻る」で1つ前の画面に帰れるように）
 const framed = window.self !== window.top, guarded = () => history.state && history.state.guard;
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
 function go(m){
-  stop(); mode = m; $("diffPane").hidden = $("sheepPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
-  $("toMenu").hidden = m === "menu"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed || m !== "menu"; job.down = false; wallet();
+  stop(); mode = m; $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
+  $("toMenu").hidden = m === "menu" || m === "title"; $("wallet").hidden = m === "title"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed || m !== "title"; job.down = false; wallet();
   if (m === "job") { job.sum = job.count = 0; nextSheep(); jobInfo(); } if (m === "shop") shopInfo();
-  if (m === "menu") { if (!framed && guarded()) history.back(); } else guard();
+  if (m === "title") { if (!framed && guarded()) history.back(); } else guard();   // 「戻る」の基点はタイトル
 }
 $("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); fit(); go("pachi"); update(); };
 // 新しく始める：難易度を選ぶ。保存データがあるときは、消してよいか1回確認する
 let pendingDiff = "";
-const hasSave = () => { try { return !!localStorage.getItem("wakusei-pachinko"); } catch(e){ return false; } };
-function startNew(name){ diffName = name; pendingDiff = ""; reset(); applyDiff(); money = best = DIFF[name].start; wallet(); save(); go("pachi"); update(); }   // 最初の所持金は難易度で変わる
+function startNew(name){ diffName = name; pendingDiff = ""; reset(true); applyDiff(); money = best = DIFF[name].start; save(); go("menu"); }   // 最初の所持金は難易度で変わる
 // 難易度の解除：解除条件の目標を届けると選べる。超級は、見つけるまで隠す
 function refreshDiff(){
   for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach[need];
@@ -938,10 +951,11 @@ function refreshDiff(){
     b.querySelector("small").textContent = ok ? b.dataset.note : `${GOALS.find(g => g.id === need).name}と解除`; }
 }
 // メニューから開く画面（難易度、羊の色）。履歴を1つ足して、ブラウザの「戻る」でメニューに帰れるようにする
-function openSub(id){ $("menuPane").hidden = true; $(id).hidden = false; guard(); }
-const subOpen = () => !$("diffPane").hidden || !$("sheepPane").hidden;
-function closeSub(){ $("newBox").close(); $("diffPane").hidden = $("sheepPane").hidden = true; $("menuPane").hidden = false; }
-function backToMenu(){ closeSub(); if (!framed && guarded()) history.back(); }
+const homePane = () => mode + "Pane";      // サブ画面を開いた元（titlePane か menuPane）
+function openSub(id){ $(homePane()).hidden = true; $(id).hidden = false; guard(); }
+const subOpen = () => ["diffPane","sheepPane","setPane"].some(id => !$(id).hidden);
+function closeSub(){ $("newBox").close(); $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $(homePane()).hidden = false; titleInfo(); }
+function backToHome(){ closeSub(); if (mode === "title" && !framed && guarded()) history.back(); }
 // 羊の色の画面。色の絵は、いま選べるかどうかで見た目を変える
 const sheepBtns = SHEEP_COLORS.map(c => {
   const b = document.createElement("button"), cv = document.createElement("canvas"), q = cv.getContext("2d"); b.type = "button"; cv.width = 160; cv.height = 100;
@@ -954,23 +968,25 @@ function refreshSheep(){
     tag.textContent = locked ? `${GOALS.find(g => g.id === c.need).name}と解除` : on ? "使用中" : "えらぶ"; }
 }
 function pickSheep(c){ sheep.color = c.color; save(); refreshSheep(); tone(880,0,.1,.06); }
+$("goSet").onclick = () => { wake(); openSub("setPane"); }; $("setBack").onclick = () => { wake(); backToHome(); };
+$("goCont").onclick = () => { wake(); go("menu"); }; $("goTitle").onclick = () => { wake(); go("title"); };
 $("goSheep").onclick = () => { wake(); refreshSheep(); openSub("sheepPane"); };
-$("sheepBack").onclick = () => { wake(); backToMenu(); };
+$("sheepBack").onclick = () => { wake(); backToHome(); };
 $("goNew").onclick = () => { wake(); refreshDiff(); openSub("diffPane"); };
-$("diffBack").onclick = () => { wake(); backToMenu(); };
+$("diffBack").onclick = () => { wake(); backToHome(); };
 for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
 $("newNo").onclick = () => $("newBox").close();
 $("newYes").onclick = () => { $("newBox").close(); startNew(pendingDiff); };
-$("menuAch").onclick = () => { wake(); achInfo(); $("achBox").showModal(); };
+$("menuAch").onclick = $("titleAch").onclick = () => { wake(); achInfo(); $("achBox").showModal(); };
 $("goJob").onclick = () => { wake(); go("job"); }; $("goShop").onclick = () => { wake(); go("shop"); }; $("goRanch").onclick = () => { wake(); go("ranch"); };
-const goBack = () => go(mode === "job" || mode === "shop" ? "ranch" : "menu"); $("toMenu").onclick = goBack;
+const goBack = () => go(mode === "job" || mode === "shop" ? "ranch" : mode === "menu" ? "title" : "menu"); $("toMenu").onclick = goBack;
 function askLeave(){                       // 退店の確認
   stop(); $("leaveText").textContent = have ? `持ち玉が${have.toLocaleString()}玉（${yen(have*bet())}分）あります。取っておくので、次に続きから打てます。` : "所持金は保存されています。";
   if (!$("leave").open) $("leave").showModal(); }
 $("home").onclick = askLeave;
 $("leaveNo").onclick = () => $("leave").close(); $("leave").addEventListener("close", () => { if (mode === "pachi") guard(); });
 $("leaveYes").onclick = () => { save(); go("menu"); $("leave").close(); };
-addEventListener("popstate", () => { if (guarded()) return; if (mode === "menu") { if (subOpen()) closeSub(); return; } if (mode !== "pachi") return goBack(); askLeave(); guard(); });   // 打っているときの「戻る」は退店と同じ。続けて押してもサイトを出ない
+addEventListener("popstate", () => { if (guarded()) return; if (subOpen()) { closeSub(); if (mode === "menu") guard(); return; } if (mode === "title") return; if (mode !== "pachi") return goBack(); askLeave(); guard(); });   // 打っているときの「戻る」は退店と同じ。続けて押してもサイトを出ない
 $("how").onclick = () => { stop(); $("help").showModal(); $("help").scrollTop = 0; };
 $("helpText").innerHTML = [
   ["お金と玉", ["所持金（左上）で「玉を借りる」", "玉を打って、当たりで玉をふやす", "「お金に戻す」で、玉が所持金になる", "お金がなくなったら、牧場で毛刈りのバイト"]],
@@ -996,7 +1012,7 @@ function advance(now, most){               // 前回からたった時間だけ�
 }
 function loop(now){ const dt = advance(now, .05); playBgm(); mode === "pachi" ? draw(dt) : drawStage(dt); requestAnimationFrame(loop); }
 checkAch(); achLabel();                    // 読みこみ時にも確かめる（前から持っている物で解除されることもある）
-fit(); resize(); go("menu"); requestAnimationFrame(loop);
+fit(); resize(); go("title"); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
