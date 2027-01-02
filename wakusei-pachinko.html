@@ -158,9 +158,9 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     </div>
     <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
       <button type="button" class="d-easy" data-diff="easy" data-note="初めての人へ"><span class="dtx">イージー<span class="en"> / Easy</span><small>初めての人へ</small></span></button>
-      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="ほどよく遊びたい人へ"><span class="dtx">ノーマル<span class="en"> / Normal</span><small>ほどよく遊びたい人へ</small></span></button>
-      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="慣れてきた人へ"><span class="dtx">ハード<span class="en"> / Hard</span><small>慣れてきた人へ</small></span></button>
-      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="腕に自信がある人へ"><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>腕に自信がある人へ</small></span></button>
+      <button type="button" class="d-normal" data-diff="normal" data-need="easy" data-note="ほどよく遊びたい人へ"><span class="dtx">ノーマル<span class="en"> / Normal</span><small>ほどよく遊びたい人へ</small></span></button>
+      <button type="button" class="d-hard" data-diff="hard" data-need="normal" data-note="慣れてきた人へ"><span class="dtx">ハード<span class="en"> / Hard</span><small>慣れてきた人へ</small></span></button>
+      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="hard" data-secret="1" data-note="腕に自信がある人へ"><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>腕に自信がある人へ</small></span></button>
       <button type="button" class="tut" data-diff="tutorial" data-note="遊び方を知りたい人へ"><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル<span class="en"> / Tutorial</span><small>遊び方を知りたい人へ</small></span></button>
       <button type="button" class="d-free" id="diffFree" disabled><span class="dtx">フリー<small>ずっと遊びたい人へ
 終わりなし・準備中</small></span></button>
@@ -187,7 +187,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
 <dialog id="goalBox"><h2 id="goalTitle"></h2><p id="goalText"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div></dialog>
-<div id="ver">β1.0.30pre</div>
+<div id="ver">β1.0.31pre</div>
 
 <script>
 "use strict";
@@ -304,10 +304,12 @@ let money = START, have = 0, best = START,            // moneyは所持金（円
 const ach = {};                            // 実績：解除したものが true で入る。保存データの中にあるので、データを消すと一緒に消える
 try { Object.assign(ach, JSON.parse(localStorage.getItem("wakusei-pachinko")).ach); } catch(e){}
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
-      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); if (DIFF[d.diff]) diffName = d.diff; cleared = !!d.cleared; } } catch(e){}
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); if (DIFF[d.diff]) diffName = d.diff; cleared = !!d.cleared; }
+      if (d.ach && d.rule !== 2) { if (ach.g10) ach.c_easy = true; if (ach.g100) ach.c_normal = true; if (ach.g1000) ach.c_hard = true; if (d.cleared) ach["c_"+diffName] = true; }   // 前の決まり（稼いだ額）で解除した難易度は、そのまま残す
+      } catch(e){}
 applyDiff();
 try { const c = JSON.parse(localStorage.getItem("wakusei-pachinko")).color; if (c !== undefined) sheep.color = c; } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName,cleared})); } catch(e){} }
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName,cleared,rule:2})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
 const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0 || paying > 0;               // 玉が残っている間は、1玉の値段を変えられない
@@ -355,8 +357,9 @@ function unlock(id){                       // 実績を解除して、保存し�
 }
 function checkGoal(){                      // 所持金が、難易度の目標に届いたらクリア。続けて遊ぶこともできる
   const goal = DIFF[diffName].goal; if (cleared || mode === "title" || money < goal) return;
-  cleared = true; save(); stop(); job.down = false;
-  $("goalText").textContent = `目標の${goalYen(goal)}に届きました。`; $("goalTitle").textContent = `${DIFF_NAME[diffName]} クリア！`; $("goalBox").showModal();
+  const next = {easy:"normal", normal:"hard", hard:"hardcore"}[diffName], first = next && !ach["c_"+diffName];
+  cleared = true; ach["c_"+diffName] = true; save(); refreshDiff(); stop(); job.down = false;
+  $("goalText").textContent = `目標の${goalYen(goal)}に届きました。${first ? `${DIFF_NAME[next]}で遊べるようになりました。` : ""}`; $("goalTitle").textContent = `${DIFF_NAME[diffName]} クリア！`; $("goalBox").showModal();
   [784,988,1175,1568].forEach((f,i) => tone(f, i*.12, .25, .06));
 }
 function checkAch(){                       // 買いものや大当たりのあとに確かめる。全実績解除、ゲームクリアは順番に
@@ -976,7 +979,7 @@ $("cashNo").onclick = () => $("cashBox").close(); $("cashYes").onclick = () => {
 for (const q of ["cashBox","leave"]) $(q).onclick = e => { if (e.target === $(q) && e.clientY < $(q).getBoundingClientRect().top) $(q).close(); };      // 外がわを押しても閉じる
 // データのリセット：保存したデータを消して、最初の状態に戻す（音の設定は別に保存しているので、変わらない）
 function reset(keepAch){                 // keepAch：実績・解除と、選んだ羊の色は残す
-  const kept = keepAch ? {ach:{...ach}, color:sheep.color} : null;
+  const kept = keepAch ? {ach:{...ach}, color:sheep.color, rule:2} : null;
   try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
   for (const k in ach) delete ach[k];
   money = best = START; have = works = rate = wins = since = rush = meter = 0; cleared = false;
@@ -993,7 +996,7 @@ $("menuReset").onclick = () => askReset(false); $("achWipe").onclick = () => ask
 function clearAch(){                       // 実績だけを消す。解除した色は使えなくなるので、羊は白に戻す
   const saved = hasSave();
   for (const k in ach) delete ach[k];
-  sheep.color = "";
+  sheep.color = ""; cleared = false;
   if (saved) save(); else try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
   achLabel(); refreshDiff(); refreshSheep(); titleInfo(); achInfo();
 } $("resetNo").onclick = () => $("resetBox").close();
@@ -1029,9 +1032,9 @@ let pendingDiff = "";
 function startNew(name){ diffName = name; pendingDiff = ""; reset(true); applyDiff(); money = best = DIFF[name].start; save(); go("menu"); }   // 最初の所持金は難易度で変わる
 // 難易度の解除：解除条件の目標を届けると選べる。超級は、見つけるまで隠す
 function refreshDiff(){
-  for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach[need];
+  for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach["c_"+need];   // 1つ前の難易度をクリアすると解除
     b.disabled = !ok; if (b.dataset.secret) { b.classList.toggle("ghost", !ok); b.setAttribute("aria-hidden", !ok); }   // 隠しは、解除まで枠線だけ
-    b.querySelector("small").textContent = ok ? `${b.dataset.note}\n目指せ ${goalYen(DIFF[b.dataset.diff].goal)}` : `${GOALS.find(g => g.id === need).name}と解除`; }
+    b.querySelector("small").textContent = ok ? `${b.dataset.note}\n目指せ ${goalYen(DIFF[b.dataset.diff].goal)}` : `${DIFF_NAME[need]}を\nクリアすると解除`; }
 }
 // メニューから開く画面（難易度、羊の色）。履歴を1つ足して、ブラウザの「戻る」でメニューに帰れるようにする
 const homePane = () => mode + "Pane";      // サブ画面を開いた元（titlePane か menuPane）
