@@ -170,6 +170,11 @@ const ACH_YEN = 1000000;                  // 実績「～～円あたりを引�
 
 /* ---------- 2. 盤面 ---------- */
 const W = 360, H = 490, R = 3.5, PIN = 1.5;   // Rは玉の半径（上皿の玉と同じ3.5）、PINは釘の半径（1.5）
+// グリッド：盤面の位置を「マス番号」で書くときの目安。1マス10px（横36マス、縦49マス）。今の値はまだ変えていない
+const GRID = 10;
+const cell = (c, r) => [c*GRID, r*GRID];      // マス番号（列・行）を、盤面のpxに直す。例: cell(18, 22) → [180, 220]
+// デバッグ用：アドレスの最後に ?grid を付けると、マスの線を薄く出す（通常の画面には出ない）
+const DEBUG_GRID = new URLSearchParams(location.search).has("grid");
 // 盤面の形：上は円、真ん中はまっすぐ、下はだ円。左側にはせまいレール（玉の通り道）がある
 const CX = 180, TOP = 226, LOW = 280, RO = 169, RI = 153, DEEP = 162;   // ROは外がわ、RIはレールの内がわの半径
 const GL = {ax: CX-RI-1, ay: LOW, bx: CX-RI-1, by: LOW+DEEP-13, fx: CX-17, fy: LOW+DEEP};   // 左の下のガイド：真ん中（LOW）から下は鉛直の直線、そのあと出口（OUT）へ少し下る床。描くのも当たりも、この点を使う
@@ -594,8 +599,16 @@ function ballSpots(){
   }
   return out;
 }
+function drawGrid(){                           // 10pxごとに薄い線を引く。盤面の座標そのままに描く
+  g.save(); g.strokeStyle = "rgba(120,255,200,.18)"; g.lineWidth = .5;
+  g.beginPath();
+  for (let x = 0; x <= W; x += GRID) { g.moveTo(x, 0); g.lineTo(x, H); }
+  for (let y = 0; y <= H; y += GRID) { g.moveTo(0, y); g.lineTo(W, y); }
+  g.stroke(); g.restore();
+}
 function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
+  if (DEBUG_GRID) drawGrid();                  // デバッグ時だけ、マスの線を描く
   drawTray(dt); if (rush > 0) drawRush(); drawMeter(); drawRushMeter();
   for (const m of mills) windmill(m);
   for (const [wide,col] of [[7,"#7a5200"],[4.4,door.t > 0 ? "#fff27a" : "#ff8fc7"]]) for (const w of wings()) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
