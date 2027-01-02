@@ -74,6 +74,18 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #toast{position:absolute;left:50%;top:118cqw;transform:translateX(-50%);z-index:9;background:#14203d;color:#ffd34d;border:.5cqw solid #ffd34d;border-radius:3cqw;padding:1.6cqw 4cqw;font-size:3.6cqw;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #toast.on{opacity:1}
 #diffPane button:disabled{opacity:.45}
+/* 難易度ボタン：羊を左に置き、ボタンごとに色を変える。hidden は必ず隠す */
+#diffPane button{display:flex;align-items:center;gap:3cqw;height:16cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent;position:relative}
+#diffPane button[hidden]{display:none}
+#diffPane .dsheep{width:18cqw;height:11.25cqw;flex:none}
+#diffPane .dtx{flex:1;min-width:0}
+#diffPane .d-easy{background:#2a7fd4}
+#diffPane .d-normal{background:#2b3a7a}
+#diffPane .d-hard{background:#b5472f}
+#diffPane .d-hardcore{background:#6a2c8c}
+#diffPane .tut{background:#2e9e4f;border-color:#ffd34d;margin-top:3.5cqw}
+#diffPane .bdg{position:absolute;top:-3.6cqw;right:3cqw;display:flex;align-items:center;gap:1cqw;background:#fff;color:#2e9e4f;border:.4cqw solid #2e9e4f;border-radius:2cqw;padding:.6cqw 2cqw;font-size:3cqw;font-weight:800;white-space:nowrap}
+#diffPane .bdg svg{flex:none}
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
@@ -128,11 +140,11 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
       <button class="low" id="sheepBack" type="button">メニューへ戻る</button>
     </div>
     <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
-      <button type="button" data-diff="easy" data-note="最初5万円。皿の穴が大きい">イージー / Easy<small>最初5万円。皿の穴が大きい</small></button>
-      <button type="button" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方">ノーマル / Normal<small>中級：最初1万円。いまの遊び方</small></button>
-      <button type="button" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい">ハード / Hard<small>上級：最初5千円。皿の穴が小さい</small></button>
-      <button type="button" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい" hidden>ハードコア / Hardcore<small>超級：最初3千円。皿の穴がさらに小さい</small></button>
-      <button type="button" data-diff="tutorial" data-note="初心者向け。いまはイージーと同じ設定で、所持金1万円から"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.2em;margin-right:.3em"><rect x="1" y="1" width="22" height="22" rx="3" fill="#fff" stroke="#2e9e4f" stroke-width="2"/><rect x="5" y="5" width="14" height="14" fill="#ffd34d"/><rect x="9" y="9" width="6" height="6" fill="#2e9e4f"/></svg>チュートリアル / Tutorial<small>初心者向け。いまはイージーと同じ設定で、所持金1万円から</small></button>
+      <button type="button" class="tut" data-diff="tutorial" data-note="初心者向け。所持金1万円から"><span class="bdg"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="3" fill="#fff" stroke="#2e9e4f" stroke-width="2"/><rect x="5" y="5" width="14" height="14" fill="#ffd34d"/><rect x="9" y="9" width="6" height="6" fill="#2e9e4f"/></svg>初心者マーク</span><span class="dtx">チュートリアル / Tutorial<small>初心者向け。所持金1万円から</small></span></button>
+      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="dtx">イージー / Easy<small>最初5万円。皿の穴が大きい</small></span></button>
+      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="dtx">ノーマル / Normal<small>中級：最初1万円。いまの遊び方</small></span></button>
+      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="dtx">ハード / Hard<small>上級：最初5千円。皿の穴が小さい</small></span></button>
+      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい" hidden><span class="dtx">ハードコア / Hardcore<small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
       <button class="low" id="diffBack" type="button">戻る</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
@@ -983,6 +995,8 @@ $("goSet").onclick = () => { wake(); openSub("setPane"); }; $("setBack").onclick
 $("goCont").onclick = () => { wake(); go("menu"); }; $("goTitle").onclick = () => { wake(); go("title"); };
 $("goSheep").onclick = () => { wake(); refreshSheep(); openSub("sheepPane"); };
 $("sheepBack").onclick = () => { wake(); backToHome(); };
+// 難易度の各ボタンに、羊を1頭ずつ置く（drawSheep のあとで描く）
+for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; const q = cv.getContext("2d"); q.translate(80,52); q.scale(.9,.9); drawSheep(q,0,0,1,{}); b.prepend(cv); }
 $("goNew").onclick = () => { wake(); refreshDiff(); openSub("diffPane"); };
 $("diffBack").onclick = () => { wake(); backToHome(); };
 for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
