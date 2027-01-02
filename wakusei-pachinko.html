@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.62pre</div>
+<div id="ver">β1.0.63pre</div>
 
 <script>
 "use strict";
@@ -525,9 +525,9 @@ const NEED = 2*RAIL_DECEL*RAIL_S;
 function strength(){ const t = Number($("power").value)/100;   // 今の打ち出しの速さ
   if (t <= STOP) return V0_MIN + (V0_STOP-V0_MIN)*t/STOP;
   const out = OUT_MIN + (OUT_MAX-OUT_MIN)*t; return Math.sqrt(out*out + NEED); }
-function shoot(v0){                        // レールの下から打ち出す。v0は打ち出しの速さ。毎回わずかにばらつく
-  const k = 1 + (Math.random()-.5)*.06;
-  v0 = v0 > V0_STOP ? Math.sqrt((v0*v0 - NEED)*k*k + NEED) : v0*k;   // 盤に届く玉は、出口での速さをばらつかせる
+function shoot(v0){                        // レールの下から打ち出す。v0は打ち出しの速さ。毎回すこしばらつく
+  const reach = v0 > V0_STOP, k = 1 + (Math.random()-.5)*(reach ? .09 : .06);      // 盤に届く玉は±4.5%、届かない玉は±3%
+  v0 = reach ? Math.sqrt((v0*v0 - NEED)*k*k + NEED) : v0*k;   // 盤に届く玉は、出口での速さをばらつかせる
   balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v0, v:0, vx:0, vy:0, dish:-1, life:0});
 }
 function ride(b, dt){                      // レールの中：一定の減速で上がる。出口まで届かなければ、レールを下へ戻って、発射のところで消える
