@@ -947,7 +947,7 @@ const framed = window.self !== window.top, guarded = () => history.state && hist
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
 function go(m){
   stop(); mode = m; $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
-  $("toMenu").hidden = m === "menu" || m === "title"; $("wallet").hidden = m === "title"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed; job.down = false; wallet();
+  $("toMenu").hidden = m === "menu" || m === "title"; $("wallet").hidden = m === "title"; $("ver").hidden = m !== "title"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed; job.down = false; wallet();
   if (m === "job") { job.sum = job.count = 0; nextSheep(); jobInfo(); } if (m === "shop") shopInfo();
   if (m === "title") { if (!framed && guarded()) history.back(); } else guard();   // 「戻る」の基点はタイトル
 }
