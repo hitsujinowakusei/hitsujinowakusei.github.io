@@ -124,7 +124,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 dialog{overscroll-behavior:contain}
 @media (max-height:700px){dialog{padding:14px 18px;max-height:calc(100dvh - 16px)}dialog h2{font-size:18px;margin-bottom:4px}dialog p{font-size:14px;line-height:1.5;margin:5px 0}dialog button{padding:9px;font-size:15px;margin-top:7px}.score{font-size:12.5px;margin:4px 0}.score td{padding:2px}#goalSheep{width:96px;height:70px}#goalTitle{font-size:20px}}   /* 低い画面では、小窓を小さくして収める */
 @media (orientation:landscape) and (max-height:500px){dialog.sheet{width:min(360px,94vw)}}
-/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.56pre」 */
+/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.58pre」 */
 #ver{position:fixed;left:6px;bottom:4px;z-index:10;font-size:12px;font-weight:700;color:#aab4cc;pointer-events:none}
 #devBar{position:fixed;top:0;left:0;right:0;z-index:50;background:#7a1030;color:#fff;font:12px/1.2 sans-serif;padding:3px 6px;display:flex;gap:8px;align-items:center}#devBar[hidden]{display:none}#devBar button{font:inherit;padding:2px 8px;border-radius:4px;border:1px solid #fff;background:#fff3;color:#fff}
 </style>
@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.56pre</div>
+<div id="ver">β1.0.58pre</div>
 
 <script>
 "use strict";
@@ -289,6 +289,10 @@ for (const p of pockets) if (p.type !== "gate") {              // 「1」「2」
   const a = p.x-p.w-PIN, b = p.x+p.w+PIN; rails.push([a,p.y-3,a,p.y+11], [b,p.y-3,b,p.y+11], [a,p.y+11,b,p.y+11]); }
 const mills = [[60,260],[W-60,260],[100,120],[270,140]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
 const BLADE = 12;                         // 風車の羽根の長さ
+// 動く釘：横へ動く2本（左右対称）と、縦へ動く3本。位置は時間で決まり、当たりも描くのも同じ位置を使う
+const movers = [[46,150,8,0],[314,150,-8,0],[40,172,0,5],[320,172,0,5],[105,195,0,5]];   // [中心x, 中心y, 横の振れ幅, 縦の振れ幅]
+let moverT = 0;                           // 動く釘の時計（秒）
+function moverAt(m){ const s = Math.sin(moverT*1.3 + m[0]*.1); return [m[0] + m[2]*s, m[1] + m[3]*s]; }   // 今の位置（ゆっくり往復する）
 const holeAt = (d,i) => { const a = TURN[d]*Math.PI/180 + i*2*Math.PI/HOLES[d]; return [Math.cos(a)*DISH.ring, Math.sin(a)*DISH.ring]; };
 const TOWER_FLOOR = 376;                           // 塔の底の線。皿の穴に沈む玉は、この線より下へ描かない（見かけでぶつからないように）
 function view(d, x, y){                            // 皿の上の位置を、手前の20度上から見た画面の位置に直す（奥行きがsin20度＝約0.34倍に縮む）
@@ -557,7 +561,7 @@ function fill(){                           // 玉を使うとメーターがた�
 }
 function spin(m, dt){ m.w *= Math.exp(-1.2*dt); m.a += m.w*dt; }      // 風車は、少しずつゆっくりになる
 function step(dt){                         // dt秒だけ進める
-  mills.forEach(m => spin(m, dt)); moveDoor(dt); if (bonus.left) spinBonus(dt);
+  mills.forEach(m => spin(m, dt)); moverT += dt; moveDoor(dt); if (bonus.left) spinBonus(dt);
   wait -= dt; sendPayout(dt); if (chal) moveChal(dt);
   if ((firing || queued) && wait <= 0) {            // queuedは、短く押しても必ず1玉は打つための印
     wait = INTERVAL; queued = false;
@@ -574,12 +578,14 @@ function step(dt){                         // dt秒だけ進める
 }
 function fall(b, dt){                      // 釘の間を落ちる
   b.vy += GRAVITY*dt; b.x += b.vx*dt; b.y += b.vy*dt;
+  if (inGun(b)) { b.vy -= GRAVITY*dt; return; }      // 筒の中は、まっすぐ進む
   // 盤の外から落ちた玉は、釘・壁・扉・入り口にぶつからず、溝のルートをそのまま落ちる
   if (b.flew) { if ((b.y > LOW+DEEP-R-9 && Math.abs(b.x-CX) < 17) || b.y > H+10 || b.life > 25) b.dead = true; return; }
   rim(b);
   b.still = Math.hypot(b.vx,b.vy) < 25 ? (b.still || 0) + dt : 0;                    // どこかで止まったら、軽くはじく
   if (b.still > .4) { b.still = 0; b.vx += (Math.random()-.5)*120; b.vy -= 70; }
   for (const p of pins) if (Math.abs(p[1]-b.y) < R+PIN) hitPoint(b, p[0], p[1], R+PIN);
+  for (const m of movers) { const [x,y] = moverAt(m); if (Math.abs(y-b.y) < R+PIN) hitPoint(b, x, y, R+PIN); }   // 動く釘
   for (const m of mills) if (Math.hypot(b.x-m.x, b.y-m.y) < BLADE+R+2) for (let i=0;i<3;i++) {      // 風車：3枚の羽根のどれかに当たると回る
     const q = m.a + i*Math.PI*2/3, [x,y] = near([m.x, m.y, m.x+Math.cos(q)*BLADE, m.y+Math.sin(q)*BLADE], b.x, b.y);
     if (Math.hypot(b.x-x, b.y-y) >= R+2) continue;
@@ -587,11 +593,11 @@ function fall(b, dt){                      // 釘の間を落ちる
   }
   for (const w of walls) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }          // 壁とゴム
   for (const w of rails) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R+PIN); }      // 釘の坂
-  if (b.y > 160 && b.y < 205) for (const w of wings()) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }      // 入口の扉
-  if (door.o > .5 && b.y > 172 && b.y < 192 && ((b.vx > 0 && b.x > 139 && b.x < 149) || (b.vx < 0 && b.x > 211 && b.x < 221))) { tone(660,0,.12,.06); b.side = b.x < CX ? -1 : 1; b.hold = .5; b.vx = b.vy = 0; return; }   // 開いた扉から入った玉は、0.5秒ほど消えてから皿へ出る
+  if (b.y > 160 && b.y < 205) for (const w of b.shut ? SHUT : wings()) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }      // 入口の扉
+  if (!b.shut && door.o > .5 && b.y > 172 && b.y < 192 && ((b.vx > 0 && b.x > 139 && b.x < 149) || (b.vx < 0 && b.x > 211 && b.x < 221))) { tone(660,0,.12,.06); b.side = b.x < CX ? -1 : 1; b.hold = .5; b.vx = b.vy = 0; return; }   // 開いた扉から入った玉は、0.5秒ほど消えてから皿へ出る
   for (const p of pockets) if (p.type === "gate" ? !b.flew && b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5 : Math.abs(b.x-p.x) < p.w && b.y > p.y+1 && b.y < p.y+11) {      // 1と2は、箱の中までしっかり入ったら当たり
-    b.payout = false; if (PAY[p.type]) gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
-    if (p.type === "gate") enter(b, 0); else { b.dead = true; openDoor(OPEN[p.type]); }
+    const shot = b.payout; b.payout = false; if (PAY[p.type]) gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
+    if (p.type === "gate") enter(b, 0); else { b.dead = true; if (!shot) openDoor(OPEN[p.type]); }      // 大砲の玉では、扉は開かない
     return;
   }
   if ((b.y > LOW+DEEP-R-9 && Math.abs(b.x-CX) < 17) || b.y > H+10 || b.life > 25) b.dead = true;      // 一番下の穴（アウト口）
@@ -649,7 +655,7 @@ function enter(b, d){                      // 皿に入る。1段目はふちの
   dishSE(d);   // 皿に入る音：皿ごとに、ドレミファの順に音が上がる（1枚目はド）
 }
 function roll(b, dt){                      // 惑星の上：くぼんだ輪に引かれながら、まさつで遅くなる
-  const r = Math.hypot(b.x,b.y) || 1, pull = -90*(r-DISH.ring) - (b.vx*b.vx+b.vy*b.vy)/r;
+  const r = Math.hypot(b.x,b.y) || 1, pull = -90*(r-DISH.ring) - (b.vx*b.vx+b.vy*b.vy)/Math.max(r,4);      // 真ん中を通るとき、力が大きくなりすぎて玉が消えないよう、4で止める
   b.vx += (pull*b.x/r - .55*b.vx)*dt; b.vy += (pull*b.y/r - .55*b.vy)*dt;
   const vr = (b.vx*b.x + b.vy*b.y)/r; b.vx -= vr*b.x/r*3*dt; b.vy -= vr*b.y/r*3*dt;
   b.x += b.vx*dt; b.y += b.vy*dt;
@@ -666,20 +672,29 @@ function chime(d){                        // 皿の倍率の当たりの音（d:
   const now = performance.now()/1000; if (now - chimeAt < 1) return; chimeAt = now;      // 1秒のクールタイム
   tone(700*Math.pow(2, [0,4,7][d]/12), 0, .15, .08);      // 700Hz、長3度上、完全5度上（半音4つ・7つ分）
 }
-// 100倍の大当たりの玉は、皿の上の4つの出口から、いっぺんに順番に盤へ出る（持ち玉へは、出口の下の穴に落ちたとき入る）
-const PAY_EXITS = [[CX-60,300],[CX-20,300],[CX+20,300],[CX+60,300]];
+// 皿で当たった玉の出口：盤の左右の端の、小さい大砲。塔の上をねらって、中央の斜め上へ撃つ（持ち玉へは、下の穴に落ちたとき入る）
+const CANNON = {x:72, y:180, vx:257, vy:-306, len:21};      // 左の大砲の場所と、玉の速さ（右は鏡うつし）。釘の列と列の間を抜ける向き
+const AGAIN = .05;      // 撃った玉が、また扉に入れる割合。多いと、玉が増えつづけて止まらなくなる
+const SHUT = [[144,172,144,192],[216,172,216,192]];      // 入れない玉にとっての、閉まったままの扉
+const inGun = b => b.payout && b.life < .06;      // 筒の中にいる間（見えず、釘にも当たらない）
+const PAY_EXITS = [-1,1].map(side => [CX+side*(CX-CANNON.x), CANNON.y, side]);      // 場所と、左右（-1は左、1は右）
+const exitGlow = [0,0];                    // 撃った大砲を光らせて、少し引っこめる残り秒数
 let paying = 0, payWait = 0, payN = 0;     // まだ出していない玉の数、次に出すまでの秒数、出口の順番
 function payout(n){ paying += n; }
-function sendPayout(dt){                    // 1玉ずつ、0.05秒おきに出口から出す
+function sendPayout(dt){                    // 1玉ずつ、0.05秒おきに、左右の大砲から順番に撃つ
   if (paying <= 0) return; payWait -= dt; if (payWait > 0) return;
-  payWait = .05; paying--; const [x,y] = PAY_EXITS[payN++ % PAY_EXITS.length];
-  balls.push({x, y, rail:-1, v0:0, v:0, vx:(Math.random()-.5)*40, vy:20, dish:-1, life:0, payout:true});   // 持ち玉から出た玉のしるし：穴に落ちたら持ち玉へ戻す
+  payWait = .05; paying--; const [x,y,side] = PAY_EXITS[payN++ % PAY_EXITS.length];
+  exitGlow[side > 0 ? 1 : 0] = .12; const f = .94+Math.random()*.1;
+  balls.push({x, y, rail:-1, v0:0, v:0, vx:-side*CANNON.vx*f, vy:CANNON.vy*f, dish:-1, life:0, payout:true, shut:Math.random() >= AGAIN});   // 出口から出た玉のしるし：穴に落ちたら持ち玉へ入る
   tone(880,0,.02,.03,"square");
+}
+function win4(b, n){                       // 2〜10倍の皿の当たり：玉は、出口から盤へ出る
+  if (!b.hit) { b.hit = true; st.hits++; } joy = Math.max(joy, 1.5); pops.push({x:CX, y:DISH.y[b.dish]-16, t:1, s:"+"+n+"玉", big:false}); payout(n);
 }
 function drop(b, win, i){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
   if (b.dish === 3 && b.gold && isRed(i)) { goldIn(b); if (!win) { b.slide = {t:0, out:true}; return; } }      // 赤い穴なら昇格。大当たりの穴なら、大当たりももらえる
   if (!win) { if (b.dish === 3) { note3 = "抽選スタート！"; noteT = 1.4; lottery(); } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
-  if (b.dish < 3) { chime(b.dish); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
+  if (b.dish < 3) { chime(b.dish); win4(b, PASS[b.dish]); b.slide = {t:0, out:false}; return; }
   b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; lottery(3); joy = 6; pops.push({x:180, y:DISH.y[3]-20, t:1, s:"+"+PAY.jackpot+"玉", big:true}); payout(PAY.jackpot);
   st.jack++; if (rate >= 2) unlock("jp100"); if (PAY.jackpot*bet() >= ACH_YEN) unlock("jpyen"); checkAch();
   if (ac) bgm.rest = ac.currentTime+2.7;     // 歓喜の歌の間は、BGMを休む
@@ -815,6 +830,14 @@ function resize(){
   for (const [x1,y1,x2,y2] of springs) { c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); }
   update();
 }
+function drawExits(dt){                    // 皿で当たった玉を撃つ、左右の大砲。撃つと少し引っこんで、口が光る
+  const box = (x,y,w,h,r,c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill(); }, L = CANNON.len;
+  PAY_EXITS.forEach(([x,y,side],i) => { const on = exitGlow[i]/.12; exitGlow[i] = Math.max(0, exitGlow[i]-dt);
+    g.save(); g.translate(x,y); g.scale(-side,1); g.rotate(Math.atan2(CANNON.vy, CANNON.vx)); g.translate(-3*on,0);      // 左を基準に描いて、右は鏡うつし
+    if (on > 0) { g.globalAlpha = on; circle(g, L+3, 0, 7, "#fff27a"); g.globalAlpha = 1; }
+    box(-2,-7.5,L+2,15,4,"#7a5200"); box(0,-5.5,L-1,11,3,"#ffd34d"); box(2,-4,L-6,2,1,"#fff6c8"); box(L-5,-8,6,16,2,"#7a5200"); box(L-4,-7,4,14,1.5,"#ff6b6b"); g.restore();
+    circle(g,x,y,9,"#7a5200"); circle(g,x,y,7.3,"#4da3ff"); circle(g,x-2,y-2,2,"#cfe6ff"); });
+}
 function windmill(m){                       // 三つまたの羽根
   for (const [wide, col] of [[6.4,"#7a5200"],[4.2,"#ffd75e"]]) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath();
     for (let i=0;i<3;i++) { const q = m.a + i*Math.PI*2/3; g.moveTo(m.x,m.y); g.lineTo(m.x+Math.cos(q)*BLADE, m.y+Math.sin(q)*BLADE); } g.stroke(); }
@@ -849,7 +872,8 @@ function draw(dt){
   g.setTransform(1,0,0,1,0,0); g.drawImage(back,0,0); g.setTransform(k,0,0,k,0,0);
   if (DEBUG_GRID) drawGrid();                  // デバッグ時だけ、マスの線を描く
   drawTray(dt); if (rush > 0) drawRush(); drawMeter(); drawGauge();
-  for (const m of mills) windmill(m);
+  for (const m of mills) windmill(m); drawExits(dt);
+  for (const m of movers) { const [x,y] = moverAt(m); circle(g,x,y,PIN+.6,"#ffd95c"); circle(g,x-.5,y-.5,.9,"#fff"); }   // 動く釘：金色で、ふつうの釘と区別する
   for (const [wide,col] of [[7,"#7a5200"],[4.4,door.t > 0 ? "#fff27a" : "#ff8fc7"]]) for (const w of wings()) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
   if (door.t > 0) { const w = Math.min(1, door.t/OPEN_MAX)*60; g.fillStyle = "#fff3"; g.fillRect(150,166,60,4); g.fillStyle = "#fff27a"; g.fillRect(180-w/2,166,w,4); }      // 扉が閉まるまでの残り時間
   // 100倍のとき：盤面を少し暗くして、上の光源から玉へ光の線を引く（スポットライト）
@@ -877,7 +901,7 @@ function draw(dt){
   }
   if (chal) for (let i=0;i<HOLES[3];i++) if (isRed(i)) { const [hx,hy] = view(3, ...holeAt(3,i)), on = .6+.4*Math.sin(performance.now()/110);      // 赤い穴を光らせる
     for (const [q,col,al] of [[10,"#ff2347",.35*on],[7.2,"#ff2347",1],[4.6,"#5a0012",1]]) { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.ellipse(hx,hy,q,q*.5,0,0,7); g.fill(); } g.globalAlpha = 1; }
-  for (const b of balls) {
+  for (const b of balls) { if (inGun(b)) continue;
     if (b.hold > 0) continue;                       // 扉に入って、出るまでの間は見えない
     const ball = b.gold ? goldBall : plainBall;
     if (b.dish < 0) { ball(b.x, b.y, 1); continue; }
