@@ -77,23 +77,26 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 /* 難易度ボタン：羊を左に置き、ボタンごとに色を変える。hidden は必ず隠す */
 #diffPane button{display:flex;align-items:center;gap:3cqw;height:16cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent;position:relative}
 #diffPane button[hidden]{display:none}
-#diffPane .dsheep{width:14cqw;height:8.75cqw;flex:none}
-#diffPane button:not(.tut) .dsheep{width:10cqw;height:6.25cqw}   /* チュートリアル以外の羊は、さらに小さく */
+#diffPane .dsheep{width:10cqw;height:6.25cqw;flex:none}   /* 羊は、どのボタンも同じ大きさ */
 #diffPane .dtx{flex:1;min-width:0}
-#diffPane .d-easy{background:#2a7fd4}
-#diffPane .d-normal{background:#2b3a7a}
-#diffPane .d-hard{background:#b5472f}
-#diffPane .d-hardcore{background:#6a2c8c}
-#diffPane .tut{background:#2e9e4f;border-color:#ffd34d}
-#diffPane .mark{position:absolute;left:12cqw;top:1cqw;font-size:6cqw;line-height:1;pointer-events:none}
+#diffPane .d-easy{background:#4f7ea8}
+#diffPane .d-normal{background:#3d4a75}
+#diffPane .d-hard{background:#8a5646}
+#diffPane .d-hardcore{background:#6b4f7d}
+#diffPane .tut{background:#4c8a62;border-color:#b9a15a}
+#diffPane .d-free{background:#4f7d7a}
+/* 初心者マーク：案Jの形（🔰だけを、羊の頭の横に置く。白い丸はなし） */
+#diffPane .mark{position:absolute;left:7.4cqw;top:5cqw;font-size:2.5cqw;line-height:1;pointer-events:none}
 /* 下のボタンだけ2列で詰める。上の形（惑星の下に出る）は前のまま */
 #diffPane{grid-template-columns:1fr 1fr}
-#diffPane>p,#diffPane>.low,#diffPane .tut{grid-column:1/-1}
-#diffPane .tut{height:14cqw}
-#diffPane>.low{height:7cqw}
+#diffPane>p{grid-column:1/-1}   /* 2列×3行：チュートリアル、イージー／ノーマル、ハード／ハードコア、戻る */
+#diffPane .tut{height:12cqw}   /* ボタンの高さは全部同じ */
+#diffPane>.low{grid-column:1/-1;height:9cqw}
 #diffPane button:not(.tut){height:12cqw;font-size:4.2cqw;padding:0 3cqw;gap:2cqw}
-#diffPane button:not(.tut) small{font-size:2.3cqw}
-#diffPane button:not(.tut) .en{display:none}   /* 2列では英語の名前を出さない（チュートリアルは出す） */
+#diffPane .tut{font-size:3.2cqw;padding:0 2.5cqw;gap:1.5cqw}   /* 2列では、チュートリアルも同じ文字の大きさ */
+#diffPane button small{font-size:2.3cqw}
+#diffPane .en{display:none}   /* 2列では英語の名前を出さない */
+#diffPane .no{position:absolute;right:2cqw;top:1cqw;font-size:2.6cqw;font-weight:800;opacity:.85}   /* 押す順の番号（読む順） */
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
@@ -150,11 +153,12 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
       <button class="low" id="sheepBack" type="button">メニューへ戻る</button>
     </div>
     <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
-      <button type="button" class="tut" data-diff="tutorial" data-note="初心者向け。所持金1万円から"><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル / Tutorial<small>初心者向け。所持金1万円から</small></span></button>
-      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="dtx">イージー<span class="en"> / Easy</span><small>最初5万円。皿の穴が大きい</small></span></button>
-      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="dtx">ノーマル<span class="en"> / Normal</span><small>中級：最初1万円。いまの遊び方</small></span></button>
-      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="dtx">ハード<span class="en"> / Hard</span><small>上級：最初5千円。皿の穴が小さい</small></span></button>
-      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい" hidden><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
+      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="no" aria-hidden="true">1</span><span class="dtx">イージー<span class="en"> / Easy</span><small>最初5万円。皿の穴が大きい</small></span></button>
+      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="no" aria-hidden="true">2</span><span class="dtx">ノーマル<span class="en"> / Normal</span><small>中級：最初1万円。いまの遊び方</small></span></button>
+      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="no" aria-hidden="true">3</span><span class="dtx">ハード<span class="en"> / Hard</span><small>上級：最初5千円。皿の穴が小さい</small></span></button>
+      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい"><span class="no" aria-hidden="true">4</span><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
+      <button type="button" class="tut" data-diff="tutorial" data-note="初心者向け・1万円から"><span class="no" aria-hidden="true">5</span><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル<span class="en"> / Tutorial</span><small>初心者向け・1万円から</small></span></button>
+      <button type="button" class="d-free" id="diffFree" disabled><span class="no" aria-hidden="true">6</span><span class="dtx">フリー<small>準備中（無限に遊べる）</small></span></button>
       <button class="low" id="diffBack" type="button">戻る</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
@@ -177,7 +181,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.5pre</div>
+<div id="ver">β1.0.18pre</div>
 
 <script>
 "use strict";
@@ -475,6 +479,7 @@ function enter(b, d){                      // 皿に入る。1段目はふちの
   const a = d ? -.1 : Math.random()*2*Math.PI, r = d ? 31 : 36, v = (d ? 120 + Math.random()*130 : 150 + Math.random()*70) * (Math.random() < .5 ? -1 : 1);
   b.dish = d; b.life = 0; b.slide = null; b.x = Math.cos(a)*r; b.y = Math.sin(a)*r; b.vx = -Math.sin(a)*v; b.vy = Math.cos(a)*v;
   if (d === 3) [0,.25,.5].forEach(t => tone(196,t,.22,.08));      // 一番下の皿：まわりが暗くなる
+  if (d) sweep(400, 1600, 0, .32, .06);   // 皿から次の皿へ移る音：「てゅううん」。音が上へ跳ねて、最後に長く伸びる（ゲートから入るときは鳴らさない）
 }
 function roll(b, dt){                      // 惑星の上：くぼんだ輪に引かれながら、まさつで遅くなる
   const r = Math.hypot(b.x,b.y) || 1, pull = -90*(r-DISH.ring) - (b.vx*b.vx+b.vy*b.vy)/r;
@@ -849,6 +854,13 @@ function setVolume(v){                    // 全体音量：全部の音をま�
   if (master) master.gain.value = lvl(v)*1.6;
   try { localStorage.setItem("wakusei-volume", v); } catch(e){}
 }
+// 音の高さが f0 から f1 へ上がる音（レーザーのような音）。at秒後に鳴り始め、len秒で消える
+function sweep(f0, f1, at, len, vol){
+  if (!volume || !ac || document.hidden) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime+at;
+  o.type = "sine"; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+len*.7); o.frequency.setValueAtTime(f1,t+len*.7);
+  v.gain.setValueAtTime(vol,t); v.gain.setValueAtTime(vol,t+len*.7); v.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(v).connect(se); o.start(t); o.stop(t+len);
+}
 function tone(f, at, len, vol, type = "triangle"){
   if (!volume || !ac || document.hidden) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime+at;
   o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.0001,t+len); o.connect(v).connect(se); o.start(t); o.stop(t+len);
@@ -987,7 +999,7 @@ function startNew(name){ diffName = name; pendingDiff = ""; reset(true); applyDi
 // 難易度の解除：解除条件の目標を届けると選べる。超級は、見つけるまで隠す
 function refreshDiff(){
   for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach[need];
-    b.disabled = !ok; if (b.dataset.secret) b.hidden = !ok;
+    b.disabled = !ok; if (b.dataset.secret) b.style.visibility = ok ? "" : "hidden";   // 隠しは場所を空けたままにする
     b.querySelector("small").textContent = ok ? b.dataset.note : `${GOALS.find(g => g.id === need).name}と解除`; }
 }
 // メニューから開く画面（難易度、羊の色）。履歴を1つ足して、ブラウザの「戻る」でメニューに帰れるようにする
@@ -1013,8 +1025,12 @@ $("goCont").onclick = () => { wake(); go("menu"); }; $("goTitle").onclick = () =
 $("goSheep").onclick = () => { wake(); refreshSheep(); openSub("sheepPane"); };
 $("sheepBack").onclick = () => { wake(); backToHome(); };
 // 難易度の各ボタンに、羊を1頭ずつ置く（drawSheep のあとで描く）
-for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; const q = cv.getContext("2d"); /* 絵が枠からはみ出さない大きさ（はみ出すと上と下が切れる） */ q.translate(80,50); q.scale(.72,.72); drawSheep(q,0,0,1,{}); b.prepend(cv); }
-$("goNew").onclick = () => { wake(); refreshDiff(); openSub("diffPane"); };
+const diffSheep = [];   // 難易度の羊（上のチュートリアルの羊も含む）。羊の色の画面で選んだ色に合わせる
+for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; b.prepend(cv); diffSheep.push(cv); }
+{ const fb = document.getElementById("diffFree"), cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; fb.prepend(cv); diffSheep.push(cv); }   // フリーの羊（まだ遊べない。中身は承認後）
+function drawDiffSheep(){ for (const cv of diffSheep) { const q = cv.getContext("2d"); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,cv.width,cv.height); q.translate(80,50); q.scale(.72,.72); drawSheep(q,0,0,1,{color:sheep.color}); } }
+drawDiffSheep();
+$("goNew").onclick = () => { wake(); refreshDiff(); drawDiffSheep(); openSub("diffPane"); };
 $("diffBack").onclick = () => { wake(); backToHome(); };
 for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
 $("newNo").onclick = () => $("newBox").close();
