@@ -24,6 +24,8 @@ header .inner{padding-top:12px;padding-bottom:12px}
 h1{font-size:22px;line-height:1.3;margin:0}
 h1 a{display:inline-flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
 h1 img{border-radius:8px}
+header .inner{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.account{font-size:14px;color:var(--link);white-space:nowrap}
 main{flex:1;padding-top:32px!important;padding-bottom:56px!important}
 
 /* グリッド：1枠の最小幅は240px。画面の幅に合わせて列の数が変わる */
@@ -51,6 +53,7 @@ footer a{color:var(--link)}
 <body>
 <header><div class="inner">
   <h1><a href="./"><img src="logo.png" alt="" width="40" height="40">ひつじの惑星</a></h1>
+  <a class="account" href="account.html">ログイン・登録</a>
 </div></header>
 <main class="inner">
   <ul class="grid">
