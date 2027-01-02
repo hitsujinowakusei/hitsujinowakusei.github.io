@@ -101,7 +101,7 @@ footer a{color:var(--link)}
 fetch("/api/me").then(r => r.json()).then(d => {
   if (!d.user) return;
   // 管理者だけ、惑星パチンコを GitHub Pages の main の版で開く
-  if (d.user.role === "admin") document.getElementById("pachinko").href = "https://hitsujinowakusei.github.io/wakusei-pachinko.html";
+  if (d.user.role === "admin") document.getElementById("pachinko").href = "https://pre.hitsujinowakusei.pages.dev/wakusei-pachinko.html";
   document.getElementById("admin-links").hidden = d.user.role !== "admin";
   const a = document.getElementById("account");
   a.textContent = d.user.name + " さん";
