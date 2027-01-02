@@ -217,7 +217,7 @@ const PAY = {gate:0, side:1, low:1, jackpot:100};   // もらえる玉の数
 const OPEN = {side:1.2, low:2.4}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
 const LEND = 100;                         // 一度に借りる玉の数
 const FULL = 200, WIDE = 6;               // メーターが満タンになる玉の数と、そのとき扉が開く秒数
-const INTERVAL = .28;                    // 打ち出す間隔（秒）。0.42秒の1.5倍の速さ
+const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
 const HOLES = [2,3,4,5], TURN = [90,270,270,54];                // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度。当たりの穴が、いつも中央の奥側（270度）に来るように回した
 const PASS = [2,5,10];                    // 1〜3段目の皿を抜けたときにもらえる玉の数。4段目はPAY.jackpot
@@ -681,9 +681,9 @@ const PAY_EXITS = [-1,1].map(side => [CX+side*(CX-CANNON.x), CANNON.y, side]);  
 const exitGlow = [0,0];                    // 撃った大砲を光らせて、少し引っこめる残り秒数
 let paying = 0, payWait = 0, payN = 0;     // まだ出していない玉の数、次に出すまでの秒数、出口の順番
 function payout(n){ paying += n; }
-function sendPayout(dt){                    // 1玉ずつ、約0.132秒おき（左右それぞれ1秒に3.8玉、合わせて7.6玉）に、左右の大砲から順番に撃つ
+function sendPayout(dt){                    // 1玉ずつ、約0.088秒おき（左右それぞれ1秒に5.7玉、合わせて11.4玉）に、左右の大砲から順番に撃つ
   if (paying <= 0) return; payWait -= dt; if (payWait > 0) return;
-  payWait = 1/7.6; paying--; const [x,y,side] = PAY_EXITS[payN++ % PAY_EXITS.length];
+  payWait = 1/11.4; paying--; const [x,y,side] = PAY_EXITS[payN++ % PAY_EXITS.length];
   exitGlow[side > 0 ? 1 : 0] = .12; const f = .94+Math.random()*.1;
   balls.push({x, y, rail:-1, v0:0, v:0, vx:-side*CANNON.vx*f, vy:CANNON.vy*f, dish:-1, life:0, payout:true, shut:Math.random() >= AGAIN});   // 出口から出た玉のしるし：穴に落ちたら持ち玉へ入る
   tone(880,0,.02,.03,"square");
