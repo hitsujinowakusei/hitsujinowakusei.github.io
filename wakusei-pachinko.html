@@ -236,7 +236,7 @@ const $ = id => document.getElementById(id);
 let mode = "menu";                         // 今の画面：menu・pachi・job・shop
 const bonus = {left:0, t:0, keep:false, paid:false, tick:0};      // 一番下の皿の抽選：leftは残り回数、tは今の回の経過秒数
 let rush = 0, meter = 0;                   // もこもこラッシュの残り玉数と、メーターにたまった玉の数
-const sheep = {love:0, own:[], wear:{}, color:""};           // 自分の羊：なつき度、持っている物、身につけている物、毛の色
+const sheep = {love:0, own:[], wear:{}, color:"", fur:""};     // 自分の羊：なつき度、持っている物、身につけている物、羊の色（羊の色の画面）、おみせの色の毛（fur）
 let wins = 0, since = 0;                    // 大当たりの回数と、前の大当たりから打った玉の数
 let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
    works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
@@ -623,7 +623,8 @@ const ITEMS = [
   {id:"grass", name:"草", price:100, love:1}, {id:"apple", name:"りんご", price:500, love:6}, {id:"cake", name:"ケーキ", price:3000, love:40},
   {id:"ribbon", name:"リボン", price:2000, slot:"head"}, {id:"straw", name:"麦わら帽子", price:5000, slot:"head"}, {id:"shades", name:"サングラス", price:10000, slot:"face"},
   {id:"scarf", name:"マフラー", price:20000, slot:"neck"}, {id:"crown", name:"王かん", price:100000, slot:"head"}, {id:"helmet", name:"宇宙帽", price:1000000, slot:"head"},
-  {id:"pink", name:"もも色の毛", price:30000, color:"#ffc4d6"}, {id:"sky", name:"空色の毛", price:30000, color:"#bfe3ff"}, {id:"gold", name:"金色の毛", price:500000, color:"#ffd95c"}];
+  {id:"pink", name:"もも色の毛", price:30000, color:"#ffc4d6"}, {id:"sky", name:"空色の毛", price:30000, color:"#bfe3ff"}, {id:"gold", name:"金色の毛", price:500000, color:"#ffd95c"},
+  {id:"lemon", name:"レモン色の毛", price:30000, color:"#fff27a"}, {id:"mint", name:"ミント色の毛", price:30000, color:"#b8f0d0"}, {id:"lilac", name:"むらさきの毛", price:100000, color:"#d9c2ff"}];
 const hearts = () => Math.min(10, Math.floor(Math.sqrt(sheep.love/5)));          // なつき度（ハート0〜10個）。1個でバイト代が1割ふえる
 function shape(c, fill, path, w = 2.6){ c.beginPath(); path(c); c.fillStyle = fill; c.fill(); c.lineWidth = w; c.strokeStyle = INK; c.lineJoin = c.lineCap = "round"; c.stroke(); }
 function legs(c){ for (const x of [-26,-15,10,21]) shape(c, "#f5b800", c => { c.moveTo(x-5,34); c.lineTo(x-2,56); c.lineTo(x+2,56); c.lineTo(x+5,34); c.closePath(); }); }
@@ -650,7 +651,8 @@ function rainbowFill(c){ const g = c.createLinearGradient(-50,0,50,0); ["#ff8a8a
 function drawSheep(c, x, y, z, o){         // 羊を1頭描く。zは大きさ、oは見た目（wear・color・happy）
   c.save(); c.translate(x,y); c.scale(z,z); legs(c);
   c.fillStyle = INK; for (const [a,b,q] of WOOL) { c.beginPath(); c.arc(a,b,q+2.6,0,7); c.fill(); }
-  c.fillStyle = o.color === "rainbow" ? rainbowFill(c) : o.color || "#fff1ea"; c.beginPath(); c.ellipse(0,-4,50,36,0,0,7); c.fill(); for (const [a,b,q] of WOOL) { c.beginPath(); c.arc(a,b,q,0,7); c.fill(); }
+  const col = o.fur || o.color;   // おみせの色の毛を着ているときは、それが優先（羊の色の画面の色は、選んだまま残る）
+  c.fillStyle = col === "rainbow" ? rainbowFill(c) : col || "#fff1ea"; c.beginPath(); c.ellipse(0,-4,50,36,0,0,7); c.fill(); for (const [a,b,q] of WOOL) { c.beginPath(); c.arc(a,b,q,0,7); c.fill(); }
   c.strokeStyle = "#0000001c"; c.lineWidth = 2; for (const [a,b] of [[24,-8],[36,8],[14,12],[-34,14]]) { c.beginPath(); c.arc(a,b,7,.3,2.6); c.stroke(); }
   const w = o.wear || {}; face(c, o.happy); for (const q of ["neck","face","head"]) if (WEAR[w[q]]) WEAR[w[q]](c);
   c.restore();
@@ -684,12 +686,12 @@ function tap(it){                          // 品物を押した：買う、ま�
   if (!own) { if (money < it.price) { say(`あと${yen(it.price-money)}たりません`); tone(200,0,.15,.06); return; } money -= it.price; }
   if (it.love) { const h = hearts(); sheep.love += it.love; SHOP.eat = it.id; SHOP.t = 1.2; joy = 1.6; say(hearts() > h ? `ハートが${hearts()}個に！ バイト代も＋${hearts()}割` : "もぐもぐ……おいしい！"); }
   else { if (!own) { sheep.own.push(it.id); joy = 1.6; }
-    if (it.slot) { if (sheep.wear[it.slot] === it.id) delete sheep.wear[it.slot]; else sheep.wear[it.slot] = it.id; } else sheep.color = sheep.color === it.color ? "" : it.color;
+    if (it.slot) { if (sheep.wear[it.slot] === it.id) delete sheep.wear[it.slot]; else sheep.wear[it.slot] = it.id; } else sheep.fur = sheep.fur === it.color ? "" : it.color;   // おみせの色の毛は、羊の色の画面とは別の持ち物
     say(own ? "きがえました" : `${it.name}を買いました`); }
   tone(880,0,.1,.06); tone(1175,.08,.14,.06); save(); wallet(); shopInfo(); checkAch();
 }
 function say(m){ SHOP.msg = m; SHOP.msgT = 2.2; }
-function shopInfo(){ ITEMS.forEach(it => { const own = sheep.own.includes(it.id), on = it.slot ? sheep.wear[it.slot] === it.id : it.color && sheep.color === it.color;
+function shopInfo(){ ITEMS.forEach(it => { const own = sheep.own.includes(it.id), on = it.slot ? sheep.wear[it.slot] === it.id : it.color && sheep.fur === it.color;
   it.btn.className = (own ? "own " : money < it.price ? "poor " : "")+(on ? "wear" : ""); it.tag.textContent = own ? (on ? "使用中" : "持っている") : yen(it.price); }); }
 function wallet(){ $("wallet").textContent = "所持金 "+yen(money); $("pachiNote").textContent = have ? `持ち玉 ${have.toLocaleString()}玉の続きから` : `1玉 ${yen(bet())}から`; }
 for (const it of ITEMS) {                  // おみせの棚を作る
@@ -856,7 +858,7 @@ function reset(){
   for (const k in ach) delete ach[k];      // 実績も消す（保存データの中にあるので、同じく最初に戻す）
   achLabel();
   money = best = START; have = works = rate = wins = since = rush = meter = 0;
-  Object.assign(sheep, {love:0, own:[], wear:{}, color:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
+  Object.assign(sheep, {love:0, own:[], wear:{}, color:"", fur:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
   balls = []; pops = []; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
   stop(); queued = false; wallet();
 }
