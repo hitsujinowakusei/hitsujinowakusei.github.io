@@ -28,6 +28,8 @@ header .inner{display:flex;justify-content:space-between;align-items:center;gap:
 /* 右上：ログインボタン。ログイン中は名前になる */
 .account{font-size:14px;color:var(--text);text-decoration:none;padding:6px 14px;border:1px solid var(--frame);border-radius:6px;background:var(--line);min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .account.in{background:transparent}
+#admin-links p{font-size:14px;color:var(--sub);margin:12px 0 0}
+#admin-links a{color:var(--link)}
 @media (max-width:420px){header .inner{padding-left:14px;padding-right:14px}h1{font-size:19px}.account{max-width:50%}}
 .account img{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:6px}
 main{flex:1;padding-top:32px!important;padding-bottom:56px!important}
@@ -59,6 +61,10 @@ footer a{color:var(--link)}
   <h1><a href="./"><img src="logo.png" alt="" width="40" height="40">ひつじの惑星</a></h1>
   <a class="account" id="account" href="account.html">ログイン</a>
 </div></header>
+<!-- 管理者でログインしているときだけ出す -->
+<div class="inner" id="admin-links" hidden>
+  <p>管理者用:<a href="https://hitsujinowakusei.github.io/">mainの内容で動くサイト</a> ・ <a href="https://github.com/hitsujinowakusei/hitsujinowakusei.github.io/tree/main">mainのコード</a></p>
+</div>
 <main class="inner">
   <ul class="grid">
 
@@ -96,6 +102,7 @@ fetch("/api/me").then(r => r.json()).then(d => {
   if (!d.user) return;
   // 管理者だけ、惑星パチンコを GitHub Pages の main の版で開く
   if (d.user.role === "admin") document.getElementById("pachinko").href = "https://hitsujinowakusei.github.io/wakusei-pachinko.html";
+  document.getElementById("admin-links").hidden = d.user.role !== "admin";
   const a = document.getElementById("account");
   a.textContent = d.user.name + " さん";
   const url = iconUrl(d.user.icon);

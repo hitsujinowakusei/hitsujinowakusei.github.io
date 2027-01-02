@@ -26,6 +26,30 @@ const ANIMALS = [
 ];
 const animalSvg = ([, own, art], bg = own) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="128" height="128"><rect width="100" height="100" fill="${bg}"/>${art}</svg>`;
 
+// 背景に選べる20色
+const COLORS = [
+  ["赤", "#d9534f"],
+  ["朱色", "#e8683c"],
+  ["オレンジ", "#f29b4b"],
+  ["山吹色", "#f2b63d"],
+  ["黄", "#f4d35e"],
+  ["黄緑", "#b7d45a"],
+  ["緑", "#5cab7d"],
+  ["深緑", "#2f6f4f"],
+  ["青緑", "#3e9e9e"],
+  ["水色", "#69b3d6"],
+  ["空色", "#a9d6f5"],
+  ["青", "#3f73c4"],
+  ["紺", "#1f2f5c"],
+  ["紫", "#6a4c9c"],
+  ["ラベンダー", "#b39ddb"],
+  ["ピンク", "#f4a6c0"],
+  ["茶", "#8c6239"],
+  ["灰色", "#8a93a8"],
+  ["白", "#ffffff"],
+  ["黒", "#14141c"],
+];
+
 // 保存するのは「絵の名前|背景色」だけ(例: "ねこ|#f4a6c0"、色が空なら絵ごとの色)
 function iconUrl(icon) {
   const [name, color] = (icon || "").split("|");

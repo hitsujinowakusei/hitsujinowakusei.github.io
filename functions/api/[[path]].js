@@ -13,7 +13,7 @@ const MAX_FAILS = 10;                 // この回数まちがえると
 const LOCK_MS = 15 * 60 * 1000;       // 15分ログインできない
 const COOKIE = "__Host-session";
 // アイコンは animals.js の絵だけ。画像そのものは受け取らない
-const ICON = /^(ねずみ|うし|とら|うさぎ|たつ|へび|うま|ひつじ|さる|とり|いぬ|いのしし|ねこ|パンダ|ペンギン|かえる)\|(#[0-9a-f]{6})?$/;
+const ICON = /^(ねずみ|うし|とら|うさぎ|たつ|へび|うま|ひつじ|さる|とり|いぬ|いのしし|ねこ|パンダ|ペンギン|かえる)\|(#d9534f|#e8683c|#f29b4b|#f2b63d|#f4d35e|#b7d45a|#5cab7d|#2f6f4f|#3e9e9e|#69b3d6|#a9d6f5|#3f73c4|#1f2f5c|#6a4c9c|#b39ddb|#f4a6c0|#8c6239|#8a93a8|#ffffff|#14141c)?$/;   // 色は20色だけ
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users(
