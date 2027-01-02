@@ -90,6 +90,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <div id="app">
   <canvas id="board" aria-label="玉が釘に当たりながら落ちる盤面。4つの皿を全部抜けると大当たり"></canvas>
   <div id="top">
+    <a class="chip" id="siteTop" href="https://hitsujinowakusei.com/">ひつじの惑星へ</a>
     <div class="chip" id="cashNow">所持金 <b id="money"></b></div><div class="chip" id="count">大当たり <b id="wins"></b>回</div><span style="flex:1"></span>
     <button class="chip" id="how" type="button" aria-label="遊び方">？</button><button class="chip" id="soundBtn" type="button">音</button>
   </div>
@@ -1014,7 +1015,7 @@ addEventListener("blur", () => { if (!lock) stop(); });      // 固定中は、�
 // 裏に回ったタブは画面の更新が止まるので、かわりに時計役（Worker）の合図でゲームを進める
 try { const clock = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 200)"])));
   clock.onmessage = () => { if (document.hidden && lock) { advance(performance.now(), 3); pops = []; } }; } catch(e){}
-$("site").hidden = window.self !== window.top;
+$("site").hidden = window.self !== window.top; $("siteTop").hidden = window.self !== window.top;  // 盤面でも戻れるように
 
 let last = performance.now(), rest = 0;
 const DT = 1/240;                          // 細かく刻むと、釘をすり抜けない
