@@ -81,6 +81,8 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane .dtx{flex:1;min-width:0}
 #diffPane button:not(.low){background:#0b1233;color:#fff;border:.9cqw solid var(--dc);isolation:isolate}   /* 中は夜空の色。難易度の色 --dc を、縁と地面に使う */
 #diffPane button:not(.low)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:3cqw;background:var(--dc);opacity:.4;clip-path:circle(180cqw at 7.7cqw 186.7cqw)}   /* 弧を描いた地面。大きな円の上のほうだけを見せる。頂上は羊の真下 */
+#diffPane button.ghost{background:none;border-color:#232e63;opacity:1}   /* 隠しの難易度。解除までは、背景になじむ枠線だけを出す */
+#diffPane button.ghost::before,#diffPane button.ghost>*{display:none}
 #diffPane .d-easy{--dc:#669a75}
 #diffPane .d-normal{--dc:#c9b056}
 #diffPane .d-hard{--dc:#a84d43}
@@ -183,7 +185,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.27pre</div>
+<div id="ver">β1.0.28pre</div>
 
 <script>
 "use strict";
@@ -1001,7 +1003,7 @@ function startNew(name){ diffName = name; pendingDiff = ""; reset(true); applyDi
 // 難易度の解除：解除条件の目標を届けると選べる。超級は、見つけるまで隠す
 function refreshDiff(){
   for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach[need];
-    b.disabled = !ok; if (b.dataset.secret) b.style.visibility = ok ? "" : "hidden";   // 隠しは場所を空けたままにする
+    b.disabled = !ok; if (b.dataset.secret) { b.classList.toggle("ghost", !ok); b.setAttribute("aria-hidden", !ok); }   // 隠しは、解除まで枠線だけ
     b.querySelector("small").textContent = ok ? b.dataset.note : `${GOALS.find(g => g.id === need).name}と解除`; }
 }
 // メニューから開く画面（難易度、羊の色）。履歴を1つ足して、ブラウザの「戻る」でメニューに帰れるようにする
