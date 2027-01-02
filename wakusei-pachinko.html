@@ -63,12 +63,13 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #fire.lock{background:#43325c}
 #fire.lock #knob{background:#ff6b6b}
 #fire.lock #fireText{left:2cqw;right:21.5cqw}
-#screen{position:absolute;inset:0;z-index:2;background:#101a44}
+/* 画面の高さが足りないスマホでは、まず上の絵を縮めてボタンを収める。それでも入らないときだけスクロールする */
+#screen{position:absolute;inset:0;z-index:2;background:#101a44;display:flex;flex-direction:column;overflow:hidden auto;overscroll-behavior:contain}
 #screen[hidden],#screen [hidden]{display:none}
-#stage{display:block;width:100cqw;height:108cqw;touch-action:none}
+#stage{display:block;width:100cqw;height:108cqw;flex:0 1 auto;min-height:50cqw;object-fit:cover;object-position:top;touch-action:pan-y}#stage.job{flex:none;touch-action:none}   /* バイト中だけは、なぞって刈るのでスクロールさせない */
 #bar{position:absolute;left:2.5cqw;right:2.5cqw;top:2cqw;display:flex;justify-content:space-between;align-items:center}
 #bar button,#bar a{background:#2b3a7a}
-.pane{padding:2.5cqw 5cqw 0;display:grid;gap:2.2cqw}
+.pane{flex:none;padding:2.5cqw 5cqw 1cqw;display:grid;gap:2.2cqw}
 .pane>button{height:14.5cqw;border-radius:4cqw;background:#2b3a7a;font-size:5.6cqw;line-height:1.25}
 .pane>button small{display:block;font-size:3.2cqw;font-weight:600;opacity:.85}
 .pane>.low{height:9cqw;font-size:4cqw}
@@ -111,8 +112,8 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane button:not(.tut):not(.low){font-size:3.8cqw;line-height:1.1}   /* 2行の説明でも縁に触れない大きさ */
 #diffPane .en{display:none}   /* 2列では英語の名前を出さない */
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
-#sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
-#sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
+#sheepPane button{display:flex;align-items:center;gap:3cqw;height:11.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
+#sheepPane button canvas{width:14.4cqw;height:9cqw;flex:none}
 #sheepPane button small{font-size:3.2cqw;font-weight:600;opacity:.85}
 #sheepPane button.wear{border-color:#ffd34d}#sheepPane button:disabled{opacity:.45}
 #achList{list-style:none;margin:0;padding:0}#achList li{padding:8px 0;border-bottom:1px solid #dfe5f2}#achList small{color:#5a6685;font-size:13px}
@@ -120,6 +121,9 @@ dialog{border:0;border-radius:16px;padding:20px 22px;width:min(320px,90vw);color
 dialog::backdrop{background:rgba(5,9,20,.7)}
 dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:8px 0;font-size:15px;line-height:1.7}
 dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;background:#ffd34d;font-size:17px}
+dialog{overscroll-behavior:contain}
+@media (max-height:700px){dialog{padding:14px 18px;max-height:calc(100dvh - 16px)}dialog h2{font-size:18px;margin-bottom:4px}dialog p{font-size:14px;line-height:1.5;margin:5px 0}dialog button{padding:9px;font-size:15px;margin-top:7px}.score{font-size:12.5px;margin:4px 0}.score td{padding:2px}#goalSheep{width:96px;height:70px}#goalTitle{font-size:20px}}   /* 低い画面では、小窓を小さくして収める */
+@media (orientation:landscape) and (max-height:500px){dialog.sheet{width:min(360px,94vw)}}
 /* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.2pre」 */
 #ver{position:fixed;left:6px;bottom:4px;z-index:10;font-size:12px;font-weight:700;color:#aab4cc;pointer-events:none}
 #devBar{position:fixed;top:0;left:0;right:0;z-index:50;background:#7a1030;color:#fff;font:12px/1.2 sans-serif;padding:3px 6px;display:flex;gap:8px;align-items:center}#devBar[hidden]{display:none}#devBar button{font:inherit;padding:2px 8px;border-radius:4px;border:1px solid #fff;background:#fff3;color:#fff}
@@ -196,7 +200,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.39pre</div>
+<div id="ver">β1.0.40pre</div>
 
 <script>
 "use strict";
@@ -1115,7 +1119,7 @@ async function keepAwake(on){
 document.addEventListener("visibilitychange", () => { if (!document.hidden && mode === "pachi") keepAwake(true); });
 
 function go(m){
-  stop(); mode = m; keepAwake(m === "pachi"); $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
+  stop(); mode = m; $("stage").classList.toggle("job", m === "job"); $("screen").scrollTop = 0; keepAwake(m === "pachi"); $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
   $("toMenu").hidden = m === "menu" || m === "title"; $("wallet").hidden = m === "title"; $("ver").hidden = m !== "title"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed; job.down = false; wallet();
   if (m === "job") { job.sum = job.count = 0; nextSheep(); jobInfo(); } if (m === "shop") shopInfo();
   if (m === "title") { if (!framed && guarded()) history.back(); } else guard();   // 「戻る」の基点はタイトル
