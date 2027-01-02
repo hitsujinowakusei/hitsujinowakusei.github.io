@@ -74,8 +74,6 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #toast{position:absolute;left:50%;top:118cqw;transform:translateX(-50%);z-index:9;background:#14203d;color:#ffd34d;border:.5cqw solid #ffd34d;border-radius:3cqw;padding:1.6cqw 4cqw;font-size:3.6cqw;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #toast.on{opacity:1}
 #diffPane button:disabled{opacity:.45}
-/* 難易度の画面は、惑星の絵をどけて画面いっぱいに出す。短い画面でも、戻るボタンまで見えるように */
-#diffPane{position:absolute;inset:0;z-index:3;background:#101a44;padding-top:5cqw;align-content:start;overflow:hidden}
 /* 難易度ボタン：羊を左に置き、ボタンごとに色を変える。hidden は必ず隠す */
 #diffPane button{display:flex;align-items:center;gap:3cqw;height:16cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent;position:relative}
 #diffPane button[hidden]{display:none}
@@ -88,6 +86,14 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane .d-hardcore{background:#6a2c8c}
 #diffPane .tut{background:#2e9e4f;border-color:#ffd34d}
 #diffPane .mark{position:absolute;left:12cqw;top:1cqw;font-size:6cqw;line-height:1;pointer-events:none}
+/* 下のボタンだけ2列で詰める。上の形（惑星の下に出る）は前のまま */
+#diffPane{grid-template-columns:1fr 1fr}
+#diffPane>p,#diffPane>.low,#diffPane .tut{grid-column:1/-1}
+#diffPane .tut{height:14cqw}
+#diffPane>.low{height:7cqw}
+#diffPane button:not(.tut){height:12cqw;font-size:4.2cqw;padding:0 3cqw;gap:2cqw}
+#diffPane button:not(.tut) small{font-size:2.3cqw}
+#diffPane button:not(.tut) .en{display:none}   /* 2列では英語の名前を出さない（チュートリアルは出す） */
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
@@ -143,10 +149,10 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     </div>
     <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
       <button type="button" class="tut" data-diff="tutorial" data-note="初心者向け。所持金1万円から"><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル / Tutorial<small>初心者向け。所持金1万円から</small></span></button>
-      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="dtx">イージー / Easy<small>最初5万円。皿の穴が大きい</small></span></button>
-      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="dtx">ノーマル / Normal<small>中級：最初1万円。いまの遊び方</small></span></button>
-      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="dtx">ハード / Hard<small>上級：最初5千円。皿の穴が小さい</small></span></button>
-      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい" hidden><span class="dtx">ハードコア / Hardcore<small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
+      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="dtx">イージー<span class="en"> / Easy</span><small>最初5万円。皿の穴が大きい</small></span></button>
+      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="dtx">ノーマル<span class="en"> / Normal</span><small>中級：最初1万円。いまの遊び方</small></span></button>
+      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="dtx">ハード<span class="en"> / Hard</span><small>上級：最初5千円。皿の穴が小さい</small></span></button>
+      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい" hidden><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
       <button class="low" id="diffBack" type="button">戻る</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
