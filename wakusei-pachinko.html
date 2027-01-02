@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.45pre</div>
+<div id="ver">β1.0.46pre</div>
 
 <script>
 "use strict";
@@ -351,7 +351,7 @@ if (IS_PRE) {
     ["ロック（打ちっぱなし）", () => tone(880,0,.08,.05)],
   ];
   const seDlg = document.createElement("dialog"); seDlg.id = "devSe";
-  seDlg.style.cssText = "background:#1b1830;color:#eee;border:0;border-radius:10px;padding:12px;width:min(900px,94vw);max-height:85vh;overflow:auto";
+  seDlg.style.cssText = "background:#fff;color:#000;border:0;border-radius:10px;padding:12px;width:min(900px,94vw);max-height:85vh;overflow:auto";
   const seTitle = document.createElement("div"); seTitle.textContent = "効果音確認（pre のみ・今ゲームで鳴らしている音）"; seTitle.style.cssText = "font-weight:700;margin-bottom:8px";
   seDlg.appendChild(seTitle);
   const seGrid = document.createElement("div"); seGrid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px"; seDlg.appendChild(seGrid);
