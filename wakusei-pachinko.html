@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.42pre</div>
+<div id="ver">β1.0.43pre</div>
 
 <script>
 "use strict";
@@ -306,25 +306,9 @@ if (IS_PRE) {
   $("devBar").hidden = false;
   const btn = $("devGrid"), label = () => { btn.textContent = "グリッド表示：" + (DEBUG_GRID ? "入" : "切"); };
   label(); btn.onclick = () => { DEBUG_GRID = !DEBUG_GRID; label(); };
-  // 効果音確認メニュー（pre のみ）：候補の音を、ゲームの音量で鳴らして聴く。ドレミファ（皿の順）も鳴らせる
-  const SE_TEST = [
-    ["今の音（I-4）", {k:16,gap:.025,oct:.5,type:"square",spread:.25,len:.04,vol:.03}],
-    ["B-1 1オクターブ下・基本", {k:8,gap:.05,oct:.5,type:"square",spread:.25,len:.05,vol:.03}],
-    ["B-2 1オクターブ下・三角波", {k:8,gap:.05,oct:.5,type:"triangle",spread:.25,len:.05,vol:.05}],
-    ["B-3 1オクターブ下・粒を多く", {k:12,gap:.04,oct:.5,type:"square",spread:.25,len:.05,vol:.03}],
-    ["B-5 1オクターブ下・ゆったり", {k:6,gap:.08,oct:.5,type:"square",spread:.25,len:.08,vol:.03}],
-    ["B-6 1オクターブ下・音の幅が広い", {k:8,gap:.05,oct:.5,type:"square",spread:.6,len:.05,vol:.03}],
-    ["B-7 1オクターブ下・丸い正弦波", {k:8,gap:.05,oct:.5,type:"sine",spread:.25,len:.06,vol:.06}],
-    ["B-8 1オクターブ下・荒め", {k:8,gap:.05,oct:.5,type:"sawtooth",spread:.25,len:.05,vol:.02}],
-    ["C-1 粒を多く（16粒）", {k:16,gap:.03,oct:1,type:"square",spread:.25,len:.05,vol:.025}],
-    ["C-2 粒を多く・三角波", {k:16,gap:.03,oct:1,type:"triangle",spread:.25,len:.05,vol:.035}],
-    ["C-4 粒を多く・音の幅が広い", {k:16,gap:.03,oct:1,type:"square",spread:.6,len:.05,vol:.025}],
-    ["C-5 粒を多く・ゆったり", {k:12,gap:.06,oct:1,type:"square",spread:.25,len:.07,vol:.03}],
-    ["I-1 細かく・1オクターブ下", {k:12,gap:.04,oct:.5,type:"square",spread:.25,len:.05,vol:.03}],
-    ["I-2 細かく・三角波", {k:12,gap:.04,oct:.5,type:"triangle",spread:.25,len:.05,vol:.05}],
-    ["I-5 細かく・音の幅が広い", {k:12,gap:.04,oct:.5,type:"square",spread:.6,len:.05,vol:.03}],
-    ["BC 三角波・間の組み合わせ", {k:14,gap:.035,oct:.5,type:"triangle",spread:.3,len:.05,vol:.04}],
-    ["CI 正弦波・間の組み合わせ", {k:16,gap:.03,oct:.75,type:"sine",spread:.3,len:.05,vol:.07}],
+  // 効果音確認メニュー（pre のみ）：今ゲームで使っている皿の音を、ゲームの音量で鳴らして聴く。ドレミファ（皿の順）も鳴らせる
+  const SE_TEST = [   // 今ゲームで使っている音（皿に入る音・I-4）だけ
+    ["今の音：皿に入る音（コインの雨・I-4）", {k:16,gap:.025,oct:.5,type:"square",spread:.25,len:.04,vol:.03}],
   ];
   const SE_BASE = [262,294,330,349];   // ド・レ・ミ・ファ
   const seRain = (p, b, at) => { for (let j = 0; j < p.k; j++) tone(b*3*p.oct*(1+(j%3)*p.spread), at + j*p.gap, p.len, p.vol, p.type); };
