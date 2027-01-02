@@ -175,7 +175,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.10pre</div>
+<div id="ver">β1.0.11pre</div>
 
 <script>
 "use strict";
@@ -1005,8 +1005,11 @@ $("goCont").onclick = () => { wake(); go("menu"); }; $("goTitle").onclick = () =
 $("goSheep").onclick = () => { wake(); refreshSheep(); openSub("sheepPane"); };
 $("sheepBack").onclick = () => { wake(); backToHome(); };
 // 難易度の各ボタンに、羊を1頭ずつ置く（drawSheep のあとで描く）
-for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; const q = cv.getContext("2d"); /* 絵が枠からはみ出さない大きさ（はみ出すと上と下が切れる） */ q.translate(80,50); q.scale(.72,.72); drawSheep(q,0,0,1,{}); b.prepend(cv); }
-$("goNew").onclick = () => { wake(); refreshDiff(); openSub("diffPane"); };
+const diffSheep = [];   // 難易度の羊（上のチュートリアルの羊も含む）。羊の色の画面で選んだ色に合わせる
+for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; b.prepend(cv); diffSheep.push(cv); }
+function drawDiffSheep(){ for (const cv of diffSheep) { const q = cv.getContext("2d"); q.setTransform(1,0,0,1,0,0); q.clearRect(0,0,cv.width,cv.height); q.translate(80,50); q.scale(.72,.72); drawSheep(q,0,0,1,{color:sheep.color}); } }
+drawDiffSheep();
+$("goNew").onclick = () => { wake(); refreshDiff(); drawDiffSheep(); openSub("diffPane"); };
 $("diffBack").onclick = () => { wake(); backToHome(); };
 for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
 $("newNo").onclick = () => $("newBox").close();
