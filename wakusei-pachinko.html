@@ -73,6 +73,7 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #ctl,#top{transition:filter .3s}#app.dark #ctl,#app.dark #top{filter:brightness(.25)}
 #toast{position:absolute;left:50%;top:118cqw;transform:translateX(-50%);z-index:9;background:#14203d;color:#ffd34d;border:.5cqw solid #ffd34d;border-radius:3cqw;padding:1.6cqw 4cqw;font-size:3.6cqw;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #toast.on{opacity:1}
+#diffPane button:disabled{opacity:.45}
 #achList{list-style:none;margin:0;padding:0}#achList li{padding:8px 0;border-bottom:1px solid #dfe5f2}#achList small{color:#5a6685;font-size:13px}
 dialog{border:0;border-radius:16px;padding:20px 22px;width:min(320px,90vw);color:#14203d}
 dialog::backdrop{background:rgba(5,9,20,.7)}
@@ -107,10 +108,10 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
       <button id="menuReset" type="button" class="low">データをリセット</button>
     </div>
     <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
-      <button type="button" data-diff="easy">イージー<small>皿の穴が大きく、玉が入りやすい</small></button>
-      <button class="main" type="button" data-diff="normal">ノーマル<small>いまの遊び方</small></button>
-      <button type="button" data-diff="hard">ハード<small>皿の穴が小さく、継続が出にくい</small></button>
-      <button type="button" data-diff="hardcore">ハードコア<small>皿の穴がさらに小さい。継続はかなり出にくい</small></button>
+      <button type="button" data-diff="easy" data-note="皿の穴が大きく、玉が入りやすい">イージー<small>皿の穴が大きく、玉が入りやすい</small></button>
+      <button type="button" data-diff="normal" data-need="g10" data-note="いまの遊び方">中級<small>いまの遊び方</small></button>
+      <button type="button" data-diff="hard" data-need="g100" data-note="皿の穴が小さく、継続が出にくい">上級<small>皿の穴が小さく、継続が出にくい</small></button>
+      <button type="button" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="皿の穴がさらに小さい。継続はかなり出にくい" hidden>超級<small>皿の穴がさらに小さい。継続はかなり出にくい</small></button>
       <button type="button" disabled>チュートリアル<small>次の版で作ります</small></button>
       <button class="low" id="diffBack" type="button">メニューへ戻る</button>
     </div>
@@ -277,7 +278,7 @@ const ACH = [
 let toastId = 0;
 function toast(msg, sec = 2.6){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastId); toastId = setTimeout(() => t.classList.remove("on"), sec*1000); }
 function unlock(id){                       // 実績を解除して、保存し、控えめに知らせる
-  if (ach[id]) return; ach[id] = true; save(); achLabel();
+  if (ach[id]) return; ach[id] = true; save(); achLabel(); refreshDiff();
   toast(id === "clear" ? "ゲームクリア！" : `実績解除：${(ACH.find(a => a.id === id) || GOALS.find(g => g.id === id)).name}`, id === "clear" ? 5 : 2.6); tone(988,0,.1,.05); tone(1319,.1,.18,.05);
 }
 function checkAch(){                       // 買いものや大当たりのあとに確かめる。全実績解除、ゲームクリアは順番に
@@ -865,7 +866,13 @@ $("goPachi").onclick = $("jobToPachi").onclick = () => { wake(); fit(); go("pach
 let pendingDiff = "";
 const hasSave = () => { try { return !!localStorage.getItem("wakusei-pachinko"); } catch(e){ return false; } };
 function startNew(name){ diffName = name; pendingDiff = ""; reset(); applyDiff(); save(); go("pachi"); update(); }
-$("goNew").onclick = () => { wake(); $("menuPane").hidden = true; $("diffPane").hidden = false; };
+// 難易度の解除：解除条件の目標を届けると選べる。超級は、見つけるまで隠す
+function refreshDiff(){
+  for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach[need];
+    b.disabled = !ok; if (b.dataset.secret) b.hidden = !ok;
+    b.querySelector("small").textContent = ok ? b.dataset.note : `${GOALS.find(g => g.id === need).name}と解除`; }
+}
+$("goNew").onclick = () => { wake(); refreshDiff(); $("menuPane").hidden = true; $("diffPane").hidden = false; };
 $("diffBack").onclick = () => { wake(); $("diffPane").hidden = true; $("menuPane").hidden = false; };
 for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
 $("newNo").onclick = () => $("newBox").close();
