@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>盤面エディット（pre・計画用）</title>
+<style>
+  body{margin:0;font-family:sans-serif;background:#0a0f2e;color:#e8ecff;padding:12px;box-sizing:border-box;font-size:13px}
+  h1{font-size:17px;margin:0 0 8px}
+  h2{font-size:14px;margin:0 0 6px;color:#ffe78a}
+  .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+  .boardcol{width:min(540px,92vw)}
+  #cv{width:100%;height:auto;background:#101a44;border-radius:10px;touch-action:none;display:block}
+  .panel{flex:1;min-width:280px;max-width:580px}
+  .box{background:#1a2456;border-radius:8px;padding:8px 10px;margin-bottom:10px}
+  button{background:#ffd95c;color:#14203d;border:0;border-radius:6px;padding:5px 9px;font-size:12px;margin:3px 4px 3px 0;cursor:pointer}
+  button.sub{background:#2b3a7a;color:#e8ecff}
+  button:disabled{opacity:.4;cursor:default}
+  select,input[type=number],input[type=file]{background:#06091f;color:#e8ecff;border:1px solid #2b3a7a;border-radius:5px;padding:3px;font-size:12px}
+  input[type=number]{width:74px}
+  label{display:inline-block;margin:3px 8px 3px 0}
+  .fields label{display:inline-flex;align-items:center;gap:4px}
+  .list{max-height:220px;overflow:auto;border:1px solid #2b3a7a;border-radius:6px}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  td,th{border-bottom:1px solid #2b3a7a;padding:2px 4px;text-align:left}
+  tr{cursor:pointer}
+  tr.sel td{background:#2b3a7a}
+  .warns{max-height:190px;overflow:auto;font-size:12px;line-height:1.6}
+  .w2{color:#ff7a7a}.w1{color:#ffb35c}.w0{color:#ffe066}
+  textarea{width:100%;box-sizing:border-box;background:#06091f;color:#cfe;border:1px solid #2b3a7a;border-radius:6px;font-size:11px;height:80px;margin-top:6px}
+  .note{font-size:12px;color:#aab4e0;line-height:1.6}
+  #msg{font-size:12px;color:#ffe78a;min-height:1.4em}
+</style>
+</head>
+<body>
+<h1>盤面エディット（pre・計画用）　板 360×490</h1>
+<div class="wrap">
+  <div class="boardcol">
+    <canvas id="cv" width="720" height="980" aria-label="盤面の編集画面"></canvas>
+    <div class="box note">
+      ・物をドラッグして動かします。矢印キーでも動きます（1px。Shift で 10px）。<br>
+      ・キー：Ctrl+Z 戻す ／ Ctrl+Y やり直す ／ Ctrl+D 複製 ／ Delete 削除 ／ R で 15° 回す（Shift+R で逆）／ Esc で選び解除。<br>
+      ・警告の点：<span class="w2">赤</span>は玉が通れないすき間（7px 未満）、<span class="w1">橙</span>は釘どうしが 12.5px 未満、<span class="w0">黄</span>は 14.5px 未満のすき間（通れても詰まりやすい）。<br>
+      ・このページは計画用です。ゲーム本体（wakusei-pachinko.html）には何も反映しません。
+    </div>
+  </div>
+  <div class="panel">
+    <div class="box"><div id="now">物を選んでください。</div></div>
+    <div class="box">
+      <button id="undo" class="sub">戻す</button><button id="redo" class="sub">やり直す</button>
+      <button id="dup">複製</button><button id="del">削除</button>
+      <button id="rotm" class="sub">−15°</button><button id="rotp" class="sub">＋15°</button>
+      <div>
+        <label><input type="radio" name="tool" value="select" checked> 選ぶ・動かす</label>
+        <label><input type="radio" name="tool" value="add"> 追加：<select id="addKind"></select></label>
+      </div>
+      <div>
+        <label><input type="checkbox" id="snap" checked> 10px の格子に合わせる</label>
+        <label><input type="checkbox" id="grid" checked> 格子を表示</label>
+      </div>
+      <div class="fields" id="fields"></div>
+    </div>
+    <div class="box">
+      <h2>警告</h2>
+      <div id="sum" class="note"></div>
+      <div class="warns" id="warns"></div>
+    </div>
+    <div class="box">
+      <h2>物の一覧</h2>
+      <div class="list"><table><thead><tr><th>種類</th><th>名前</th><th>x</th><th>y</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+    <div class="box">
+      <h2>JSON（書き出し）</h2>
+      <div>
+        <button id="copy">JSON をコピー</button>
+        <button id="save" class="sub">ファイルに保存</button>
+        <button id="reset" class="sub">最初の配置（pre）に戻す</button>
+      </div>
+      <textarea id="out" readonly></textarea>
+      <h2 style="margin-top:10px">読み込み</h2>
+      <div><input type="file" id="file" accept=".json,application/json"></div>
+      <textarea id="inp" placeholder="ここに JSON を貼り付けて「読み込む」を押す"></textarea>
+      <div><button id="load">読み込む</button></div>
+      <div id="msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+// 定数（pre の wakusei-pachinko.html と同じ値）
+const W = 360, H = 490, PIN = 1.5, BALL_D = 7, BLADE = 12, CX = 180, TOP = 226, RO = 169, SNAP = 10;
+const DISH = {r:43, squash:Math.sin(20*Math.PI/180), size:[0.74,1.5,1.5,1.5]};
+const FORMAT = "hitsujinowakusei-layout";
+const LABEL = {pin:"釘", mill:"風車", box:"箱", dish:"皿", door:"扉", exit:"出口", mover:"動く釘", wall:"壁", rail:"坂"};
+const GRP_LABEL = {pin:"釘", mill:"風車", box:"箱", wall:"壁", rail:"坂"};
+const ADDABLE = [["pin","釘"],["mill","風車"],["box","箱"],["mover","動く釘"],["door","扉"],["exit","出口"],["wall","壁"],["rail","坂"]];
+const FIELDS = {
+  pin:[["x","x"],["y","y"]],
+  mover:[["x","x"],["y","y"],["sx","横の振れ幅"],["sy","縦の振れ幅"]],
+  mill:[["x","x"],["y","y"],["ang","角度（度）"]],
+  box:[["x","x"],["y","y"],["w","幅の半分"],["ang","角度（度）"]],
+  dish:[["y","y"]],
+  door:[["x","つがい x"],["y","つがい y"],["len","長さ"],["ang","角度（度）"]],
+  exit:[["x","x"],["y","y"],["ang","角度（度）"]],
+  wall:[["x1","始点 x"],["y1","始点 y"],["x2","終点 x"],["y2","終点 y"]],
+  rail:[["x1","始点 x"],["y1","始点 y"],["x2","終点 x"],["y2","終点 y"]]
+};
+// 最初の配置（pre の盤面を取り出したもの）
+const DEFAULT = {"format":"hitsujinowakusei-layout","version":1,"board":[360,490],"note":"pre（β1.0.74pre）の wakusei-pachinko.html から取り出した配置","items":[{"t":"pin","x":49,"y":281},{"t":"pin","x":311,"y":281},{"t":"pin","x":63,"y":281},{"t":"pin","x":297,"y":281},{"t":"pin","x":77,"y":281},{"t":"pin","x":283,"y":281},{"t":"pin","x":42,"y":293},{"t":"pin","x":318,"y":293},{"t":"pin","x":56,"y":293},{"t":"pin","x":304,"y":293},{"t":"pin","x":70,"y":293},{"t":"pin","x":290,"y":293},{"t":"pin","x":84,"y":293},{"t":"pin","x":276,"y":293},{"t":"pin","x":49,"y":305},{"t":"pin","x":311,"y":305},{"t":"pin","x":63,"y":305},{"t":"pin","x":297,"y":305},{"t":"pin","x":77,"y":305},{"t":"pin","x":283,"y":305},{"t":"pin","x":42,"y":317},{"t":"pin","x":318,"y":317},{"t":"pin","x":56,"y":317},{"t":"pin","x":304,"y":317},{"t":"pin","x":70,"y":317},{"t":"pin","x":290,"y":317},{"t":"pin","x":84,"y":317},{"t":"pin","x":276,"y":317},{"t":"pin","x":49,"y":329},{"t":"pin","x":311,"y":329},{"t":"pin","x":91,"y":329},{"t":"pin","x":269,"y":329},{"t":"pin","x":106,"y":374},{"t":"pin","x":254,"y":374},{"t":"pin","x":116.7,"y":378.8},{"t":"pin","x":243.3,"y":378.8},{"t":"pin","x":127.9,"y":383},{"t":"pin","x":232.1,"y":383},{"t":"pin","x":139.7,"y":386.4},{"t":"pin","x":220.3,"y":386.4},{"t":"pin","x":152.1,"y":389},{"t":"pin","x":207.9,"y":389},{"t":"pin","x":165,"y":391},{"t":"pin","x":195,"y":391},{"t":"pin","x":70.4,"y":363.9},{"t":"pin","x":289.6,"y":363.9},{"t":"pin","x":75,"y":367.8},{"t":"pin","x":285,"y":367.8},{"t":"pin","x":79.8,"y":371.4},{"t":"pin","x":280.2,"y":371.4},{"t":"pin","x":89.3,"y":377.9},{"t":"pin","x":270.7,"y":377.9},{"t":"pin","x":94.5,"y":381},{"t":"pin","x":265.5,"y":381},{"t":"pin","x":99.8,"y":383.9},{"t":"pin","x":260.2,"y":383.9},{"t":"pin","x":105.1,"y":386.7},{"t":"pin","x":254.9,"y":386.7},{"t":"pin","x":115.6,"y":391.5},{"t":"pin","x":244.4,"y":391.5},{"t":"pin","x":121.2,"y":393.8},{"t":"pin","x":238.8,"y":393.8},{"t":"pin","x":126.8,"y":396},{"t":"pin","x":233.2,"y":396},{"t":"pin","x":132.5,"y":398},{"t":"pin","x":227.5,"y":398},{"t":"pin","x":143.5,"y":401.4},{"t":"pin","x":216.5,"y":401.4},{"t":"pin","x":149.3,"y":403.1},{"t":"pin","x":210.7,"y":403.1},{"t":"pin","x":155.1,"y":404.6},{"t":"pin","x":204.9,"y":404.6},{"t":"pin","x":161,"y":406},{"t":"pin","x":199,"y":406},{"t":"pin","x":160,"y":120},{"t":"pin","x":170,"y":110},{"t":"pin","x":200,"y":120},{"t":"pin","x":190,"y":110},{"t":"pin","x":180,"y":110},{"t":"pin","x":180,"y":120},{"t":"pin","x":117,"y":106},{"t":"pin","x":243,"y":106},{"t":"pin","x":119.56,"y":111.6},{"t":"pin","x":240.44,"y":111.6},{"t":"pin","x":121.64,"y":117.2},{"t":"pin","x":238.36,"y":117.2},{"t":"pin","x":123.24,"y":122.8},{"t":"pin","x":236.76,"y":122.8},{"t":"pin","x":124.36,"y":128.4},{"t":"pin","x":235.64,"y":128.4},{"t":"pin","x":125,"y":134},{"t":"pin","x":235,"y":134},{"t":"pin","x":121,"y":146},{"t":"pin","x":239,"y":146},{"t":"pin","x":123.78,"y":151.78},{"t":"pin","x":236.22,"y":151.78},{"t":"pin","x":125.44,"y":158.44},{"t":"pin","x":234.56,"y":158.44},{"t":"pin","x":126,"y":166},{"t":"pin","x":234,"y":166},{"t":"pin","x":74,"y":142},{"t":"pin","x":286,"y":142},{"t":"pin","x":75.38,"y":147.25},{"t":"pin","x":284.63,"y":147.25},{"t":"pin","x":77.5,"y":152},{"t":"pin","x":282.5,"y":152},{"t":"pin","x":80.38,"y":156.25},{"t":"pin","x":279.63,"y":156.25},{"t":"pin","x":84,"y":160},{"t":"pin","x":276,"y":160},{"t":"pin","x":39,"y":226},{"t":"pin","x":321,"y":226},{"t":"pin","x":40.81,"y":231.69},{"t":"pin","x":319.19,"y":231.69},{"t":"pin","x":43.25,"y":236.75},{"t":"pin","x":316.75,"y":236.75},{"t":"pin","x":46.31,"y":241.19},{"t":"pin","x":313.69,"y":241.19},{"t":"pin","x":50,"y":245},{"t":"pin","x":310,"y":245},{"t":"pin","x":84,"y":228},{"t":"pin","x":276,"y":228},{"t":"pin","x":82.5,"y":233.31},{"t":"pin","x":277.5,"y":233.31},{"t":"pin","x":80,"y":238.25},{"t":"pin","x":280,"y":238.25},{"t":"pin","x":76.5,"y":242.81},{"t":"pin","x":283.5,"y":242.81},{"t":"pin","x":72,"y":247},{"t":"pin","x":288,"y":247},{"t":"pin","x":157,"y":90},{"t":"pin","x":203,"y":90},{"t":"pin","x":173,"y":84},{"t":"pin","x":187,"y":84},{"t":"pin","x":64,"y":158},{"t":"pin","x":296,"y":158},{"t":"pin","x":51,"y":165},{"t":"pin","x":309,"y":165},{"t":"pin","x":63,"y":170},{"t":"pin","x":297,"y":170},{"t":"pin","x":50,"y":177},{"t":"pin","x":310,"y":177},{"t":"pin","x":62,"y":182},{"t":"pin","x":298,"y":182},{"t":"pin","x":61,"y":194},{"t":"pin","x":299,"y":194},{"t":"pin","x":80,"y":200},{"t":"pin","x":280,"y":200},{"t":"pin","x":69,"y":214.5},{"t":"pin","x":291,"y":214.5},{"t":"pin","x":93,"y":208.5},{"t":"pin","x":267,"y":208.5},{"t":"pin","x":58,"y":229},{"t":"pin","x":302,"y":229},{"t":"mover","name":"動く釘1","x":101,"y":141,"sx":8,"sy":0},{"t":"mover","name":"動く釘2","x":259,"y":141,"sx":-8,"sy":0},{"t":"mover","name":"動く釘3","x":140,"y":150,"sx":0,"sy":5},{"t":"mover","name":"動く釘4","x":220,"y":150,"sx":0,"sy":5},{"t":"mover","name":"動く釘5","x":180,"y":99,"sx":8,"sy":0},{"t":"mill","x":94,"y":182,"ang":0},{"t":"mill","x":266,"y":182,"ang":0},{"t":"mill","x":60,"y":264,"ang":0},{"t":"mill","x":300,"y":264,"ang":0},{"t":"box","name":"1の箱","kind":"side","x":70,"y":340,"w":7,"ang":0},{"t":"box","name":"2の箱","kind":"side","x":290,"y":340,"w":7,"ang":0},{"t":"box","name":"大きい箱（下）","kind":"low","x":180,"y":410,"w":7,"ang":0},{"t":"dish","i":0,"y":186},{"t":"dish","i":1,"y":236},{"t":"dish","i":2,"y":287},{"t":"dish","i":3,"y":338},{"t":"door","name":"左の扉","x":144,"y":192,"len":20,"ang":-90},{"t":"door","name":"右の扉","x":216,"y":192,"len":20,"ang":-90},{"t":"exit","name":"左の大砲","x":48,"y":208,"side":-1,"ang":-63.43},{"t":"exit","name":"右の大砲","x":312,"y":208,"side":1,"ang":-63.43},{"t":"wall","x1":167,"y1":148,"x2":144,"y2":168},{"t":"wall","x1":193,"y1":148,"x2":216,"y2":168},{"t":"wall","x1":144,"y1":168,"x2":144,"y2":172},{"t":"wall","x1":144,"y1":192,"x2":144,"y2":196},{"t":"wall","x1":216,"y1":168,"x2":216,"y2":172},{"t":"wall","x1":216,"y1":192,"x2":216,"y2":196},{"t":"wall","x1":144,"y1":196,"x2":97,"y2":222},{"t":"wall","x1":216,"y1":196,"x2":263,"y2":222},{"t":"wall","x1":97,"y1":222,"x2":103,"y2":350},{"t":"wall","x1":263,"y1":222,"x2":257,"y2":350},{"t":"wall","x1":103,"y1":350,"x2":126,"y2":376},{"t":"wall","x1":257,"y1":350,"x2":234,"y2":376},{"t":"wall","x1":167,"y1":148,"x2":180,"y2":141},{"t":"wall","x1":180,"y1":141,"x2":193,"y2":148},{"t":"wall","x1":126,"y1":376,"x2":234,"y2":376},{"t":"wall","rubber":true,"x1":309.26,"y1":117.13,"x2":293.96,"y2":130.01},{"t":"rail","x1":70.4,"y1":363.9,"x2":75,"y2":367.8},{"t":"rail","x1":289.6,"y1":363.9,"x2":285,"y2":367.8},{"t":"rail","x1":75,"y1":367.8,"x2":79.8,"y2":371.4},{"t":"rail","x1":285,"y1":367.8,"x2":280.2,"y2":371.4},{"t":"rail","x1":89.3,"y1":377.9,"x2":94.5,"y2":381},{"t":"rail","x1":270.7,"y1":377.9,"x2":265.5,"y2":381},{"t":"rail","x1":94.5,"y1":381,"x2":99.8,"y2":383.9},{"t":"rail","x1":265.5,"y1":381,"x2":260.2,"y2":383.9},{"t":"rail","x1":99.8,"y1":383.9,"x2":105.1,"y2":386.7},{"t":"rail","x1":260.2,"y1":383.9,"x2":254.9,"y2":386.7},{"t":"rail","x1":115.6,"y1":391.5,"x2":121.2,"y2":393.8},{"t":"rail","x1":244.4,"y1":391.5,"x2":238.8,"y2":393.8},{"t":"rail","x1":121.2,"y1":393.8,"x2":126.8,"y2":396},{"t":"rail","x1":238.8,"y1":393.8,"x2":233.2,"y2":396},{"t":"rail","x1":126.8,"y1":396,"x2":132.5,"y2":398},{"t":"rail","x1":233.2,"y1":396,"x2":227.5,"y2":398},{"t":"rail","x1":143.5,"y1":401.4,"x2":149.3,"y2":403.1},{"t":"rail","x1":216.5,"y1":401.4,"x2":210.7,"y2":403.1},{"t":"rail","x1":149.3,"y1":403.1,"x2":155.1,"y2":404.6},{"t":"rail","x1":210.7,"y1":403.1,"x2":204.9,"y2":404.6},{"t":"rail","x1":155.1,"y1":404.6,"x2":161,"y2":406},{"t":"rail","x1":204.9,"y1":404.6,"x2":199,"y2":406},{"t":"rail","x1":160,"y1":120,"x2":170,"y2":110},{"t":"rail","x1":200,"y1":120,"x2":190,"y2":110},{"t":"rail","x1":180,"y1":110,"x2":180,"y2":120},{"t":"rail","x1":117,"y1":106,"x2":119.56,"y2":111.6},{"t":"rail","x1":243,"y1":106,"x2":240.44,"y2":111.6},{"t":"rail","x1":119.56,"y1":111.6,"x2":121.64,"y2":117.2},{"t":"rail","x1":240.44,"y1":111.6,"x2":238.36,"y2":117.2},{"t":"rail","x1":121.64,"y1":117.2,"x2":123.24,"y2":122.8},{"t":"rail","x1":238.36,"y1":117.2,"x2":236.76,"y2":122.8},{"t":"rail","x1":123.24,"y1":122.8,"x2":124.36,"y2":128.4},{"t":"rail","x1":236.76,"y1":122.8,"x2":235.64,"y2":128.4},{"t":"rail","x1":124.36,"y1":128.4,"x2":125,"y2":134},{"t":"rail","x1":235.64,"y1":128.4,"x2":235,"y2":134},{"t":"rail","x1":121,"y1":146,"x2":123.78,"y2":151.78},{"t":"rail","x1":239,"y1":146,"x2":236.22,"y2":151.78},{"t":"rail","x1":123.78,"y1":151.78,"x2":125.44,"y2":158.44},{"t":"rail","x1":236.22,"y1":151.78,"x2":234.56,"y2":158.44},{"t":"rail","x1":125.44,"y1":158.44,"x2":126,"y2":166},{"t":"rail","x1":234.56,"y1":158.44,"x2":234,"y2":166},{"t":"rail","x1":74,"y1":142,"x2":75.38,"y2":147.25},{"t":"rail","x1":286,"y1":142,"x2":284.63,"y2":147.25},{"t":"rail","x1":75.38,"y1":147.25,"x2":77.5,"y2":152},{"t":"rail","x1":284.63,"y1":147.25,"x2":282.5,"y2":152},{"t":"rail","x1":77.5,"y1":152,"x2":80.38,"y2":156.25},{"t":"rail","x1":282.5,"y1":152,"x2":279.63,"y2":156.25},{"t":"rail","x1":80.38,"y1":156.25,"x2":84,"y2":160},{"t":"rail","x1":279.63,"y1":156.25,"x2":276,"y2":160},{"t":"rail","x1":39,"y1":226,"x2":40.81,"y2":231.69},{"t":"rail","x1":321,"y1":226,"x2":319.19,"y2":231.69},{"t":"rail","x1":40.81,"y1":231.69,"x2":43.25,"y2":236.75},{"t":"rail","x1":319.19,"y1":231.69,"x2":316.75,"y2":236.75},{"t":"rail","x1":43.25,"y1":236.75,"x2":46.31,"y2":241.19},{"t":"rail","x1":316.75,"y1":236.75,"x2":313.69,"y2":241.19},{"t":"rail","x1":46.31,"y1":241.19,"x2":50,"y2":245},{"t":"rail","x1":313.69,"y1":241.19,"x2":310,"y2":245},{"t":"rail","x1":84,"y1":228,"x2":82.5,"y2":233.31},{"t":"rail","x1":276,"y1":228,"x2":277.5,"y2":233.31},{"t":"rail","x1":82.5,"y1":233.31,"x2":80,"y2":238.25},{"t":"rail","x1":277.5,"y1":233.31,"x2":280,"y2":238.25},{"t":"rail","x1":80,"y1":238.25,"x2":76.5,"y2":242.81},{"t":"rail","x1":280,"y1":238.25,"x2":283.5,"y2":242.81},{"t":"rail","x1":76.5,"y1":242.81,"x2":72,"y2":247},{"t":"rail","x1":283.5,"y1":242.81,"x2":288,"y2":247}]};
+
+// 状態
+const cv = document.getElementById("cv"), g = cv.getContext("2d"), S = 2;
+const $ = id => document.getElementById(id);
+let items = [], sel = 0, hist = [], future = [], warns = [], drag = null;
+let tool = "select", addKind = "pin", snapOn = true, showGrid = true, scheduled = false;
+
+// 小さな道具
+const cl = (v, max) => Math.max(0, Math.min(max, v));
+const sn = v => snapOn ? Math.round(v/SNAP)*SNAP : Math.round(v);     // 格子に合わせる（オフなら1px）
+const rnd = v => Math.round(v*100)/100;
+const rot = (x, y, deg) => { const a = deg*Math.PI/180, c = Math.cos(a), s = Math.sin(a); return [x*c - y*s, x*s + y*c]; };
+const normAng = a => rnd(((a % 360) + 540) % 360 - 180);
+const isSeg = it => it.t === "wall" || it.t === "rail";
+const nameOf = it => it.name || (it.t === "dish" ? (it.i+1)+"段目の皿" : LABEL[it.t]);
+const selItem = () => items.find(i => i.id === sel) || null;
+const newId = () => Math.max(0, ...items.map(i => i.id)) + 1;
+const msg = t => { $("msg").textContent = t; };
+
+// 形の計算
+function ptSeg(px, py, s){                      // 点から線分までの距離と、いちばん近い点
+  const dx = s.x2-s.x1, dy = s.y2-s.y1, L = dx*dx+dy*dy;
+  let t = L ? ((px-s.x1)*dx + (py-s.y1)*dy)/L : 0; t = Math.max(0, Math.min(1, t));
+  const qx = s.x1+dx*t, qy = s.y1+dy*t;
+  return {d: Math.hypot(px-qx, py-qy), p:[px,py], q:[qx,qy]};
+}
+function cross3(ax,ay,bx,by,cx,cy){ return (bx-ax)*(cy-ay) - (by-ay)*(cx-ax); }
+function segsCross(a, b){
+  const d1 = cross3(a.x1,a.y1,a.x2,a.y2,b.x1,b.y1), d2 = cross3(a.x1,a.y1,a.x2,a.y2,b.x2,b.y2);
+  const d3 = cross3(b.x1,b.y1,b.x2,b.y2,a.x1,a.y1), d4 = cross3(b.x1,b.y1,b.x2,b.y2,a.x2,a.y2);
+  return d1*d2 < 0 && d3*d4 < 0;
+}
+// 2つの物の間の、表面どうしの距離（つながっている線や、線の上の釘は null）
+function gap(a, b){
+  if (a.p && b.p) return {d: Math.hypot(a.x-b.x, a.y-b.y), p:[a.x,a.y], q:[b.x,b.y]};
+  if (a.p || b.p){
+    const pt = a.p ? a : b, sg = a.p ? b : a;
+    const r = ptSeg(pt.x, pt.y, sg);
+    if (r.d < 2.5) return null;                 // 坂の上に並べた釘は、わざとなので数えない
+    return a.p ? r : {d:r.d, p:r.q, q:r.p};
+  }
+  const ends = [[a.x1,a.y1,b.x1,b.y1],[a.x1,a.y1,b.x2,b.y2],[a.x2,a.y2,b.x1,b.y1],[a.x2,a.y2,b.x2,b.y2]];
+  if (ends.some(e => Math.hypot(e[0]-e[2], e[1]-e[3]) < 0.6)) return null;   // つながっている線どうし
+  if (segsCross(a, b)) return {d:0, p:[(a.x1+a.x2)/2,(a.y1+a.y2)/2], q:[(b.x1+b.x2)/2,(b.y1+b.y2)/2]};
+  const cands = [ptSeg(a.x1,a.y1,b), ptSeg(a.x2,a.y2,b)]
+    .concat([ptSeg(b.x1,b.y1,a), ptSeg(b.x2,b.y2,a)].map(r => ({d:r.d, p:r.q, q:r.p})));
+  return cands.reduce((m, r) => r.d < m.d ? r : m);
+}
+function boxEdges(it){                          // 箱の3つの辺（ふちの線）
+  const w = it.w + PIN, ang = it.ang || 0;
+  return [[-w,-3,-w,11],[w,-3,w,11],[-w,11,w,11]].map(([x1,y1,x2,y2]) => {
+    const p = rot(x1,y1,ang), q = rot(x2,y2,ang);
+    return {x1: it.x+p[0], y1: it.y+p[1], x2: it.x+q[0], y2: it.y+q[1]};
+  });
+}
+const moverSeg = it => ({x1:it.x-it.sx, y1:it.y-it.sy, x2:it.x+it.sx, y2:it.y+it.sy});
+const doorSeg = it => { const a = (it.ang||0)*Math.PI/180; return {x1:it.x, y1:it.y, x2:it.x+it.len*Math.cos(a), y2:it.y+it.len*Math.sin(a)}; };
+
+// 警告：釘どうしは中心の距離、ほかは表面のすき間を調べる
+function obstacles(){
+  const out = [];
+  for (const it of items){
+    if (it.t === "pin") out.push({id:it.id, grp:"pin", p:1, x:it.x, y:it.y, r:PIN});
+    else if (it.t === "mover"){
+      if (it.sx || it.sy) out.push({id:it.id, grp:"pin", lbl:"動く釘", ...moverSeg(it), r:PIN});
+      else out.push({id:it.id, grp:"pin", lbl:"動く釘", p:1, x:it.x, y:it.y, r:PIN});
+    }
+    else if (it.t === "mill") out.push({id:it.id, grp:"mill", p:1, x:it.x, y:it.y, r:BLADE});
+    else if (it.t === "box") for (const s of boxEdges(it)) out.push({id:it.id, grp:"box", ...s, r:PIN});
+    else if (isSeg(it)) out.push({id:it.id, grp:it.t, x1:it.x1, y1:it.y1, x2:it.x2, y2:it.y2, r:PIN});
+  }
+  return out;
+}
+function computeWarnings(){
+  const obs = obstacles(), out = [];
+  const lbl = o => o.lbl || GRP_LABEL[o.grp];
+  for (let i = 0; i < obs.length; i++) for (let j = i+1; j < obs.length; j++){
+    const a = obs[i], b = obs[j];
+    if (a.id === b.id) continue;
+    if (a.p && b.p && a.grp === "pin" && b.grp === "pin"){
+      const d = Math.hypot(a.x-b.x, a.y-b.y);
+      if (d < 12.5) out.push({sev:1, ids:[a.id,b.id], x:(a.x+b.x)/2, y:(a.y+b.y)/2, text:`釘どうしが近い（中心の距離 ${rnd(d)}px。12.5px 未満）`});
+      continue;
+    }
+    const r = gap(a, b);
+    if (!r) continue;
+    const c = r.d - a.r - b.r;
+    if (c >= 14.5) continue;
+    const sev = c < BALL_D ? 2 : 0;
+    out.push({sev, ids:[a.id,b.id], x:(r.p[0]+r.q[0])/2, y:(r.p[1]+r.q[1])/2,
+      text: `${lbl(a)}と${lbl(b)}のすき間 ${rnd(c)}px` + (sev === 2 ? "：玉が通れない（玉の直径は 7px）" : "：せまい（14.5px 未満。詰まりやすい）")});
+  }
+  out.sort((p, q) => q.sev - p.sev);
+  return out;
+}
+
+// 履歴（戻す・やり直す）
+function pushHist(){ hist.push(JSON.stringify(items)); if (hist.length > 200) hist.shift(); future = []; }
+function afterHist(){ if (!items.some(i => i.id === sel)) sel = 0; commit(); }
+function undo(){ if (!hist.length) return; future.push(JSON.stringify(items)); items = JSON.parse(hist.pop()); afterHist(); msg("戻しました。"); }
+function redo(){ if (!future.length) return; hist.push(JSON.stringify(items)); items = JSON.parse(future.pop()); afterHist(); msg("やり直しました。"); }
+
+// 読み込み・書き出し
+function setItems(arr){ items = arr.map((o, k) => ({...o, id: k+1})); }
+function toExport(){ return {format: FORMAT, version: 1, board: [W, H], items: items.map(({id, ...r}) => r)}; }
+function parseLayout(text){
+  const o = JSON.parse(text);
+  if (!o || !Array.isArray(o.items)) throw new Error("items の配列がありません");
+  const TYPES = ["pin","mill","box","dish","door","exit","mover","wall","rail"];
+  const NUMS = ["x","y","x1","y1","x2","y2","w","len","ang","sx","sy","side","i"];
+  for (const it of o.items){
+    if (!TYPES.includes(it.t)) throw new Error("知らない種類です: " + it.t);
+    for (const k of NUMS) if (k in it && !Number.isFinite(it[k])) throw new Error(`${it.t} の ${k} が数ではありません`);
+  }
+  const dishes = o.items.filter(i => i.t === "dish");
+  if (dishes.length !== 4 || new Set(dishes.map(d => d.i)).size !== 4) throw new Error("皿は 0〜3 の番号で4つ必要です");
+  return o.items.map(it => ({...it}));
+}
+function loadText(text){
+  try {
+    const arr = parseLayout(text);
+    pushHist(); setItems(arr); sel = 0; commit();
+    msg(`読み込みました（${arr.length}個）。`);
+  } catch (err) { msg("読み込めません：" + err.message); }
+}
+
+// 操作
+function moveBy(it, dx, dy){
+  if (it.t === "dish"){ it.y = cl(it.y+dy, H); return; }
+  if (isSeg(it)){
+    it.x1 = cl(it.x1+dx, W); it.x2 = cl(it.x2+dx, W); it.y1 = cl(it.y1+dy, H); it.y2 = cl(it.y2+dy, H); return;
+  }
+  it.x = cl(it.x+dx, W); it.y = cl(it.y+dy, H);
+}
+function nudge(dx, dy){ const it = selItem(); if (!it) return; pushHist(); moveBy(it, dx, dy); commit(); }
+function rotateSel(deg){
+  const it = selItem();
+  if (!it || !(isSeg(it) || it.ang !== undefined)) return;
+  pushHist();
+  if (isSeg(it)){
+    const mx = (it.x1+it.x2)/2, my = (it.y1+it.y2)/2;      // 真ん中を中心に回す
+    const p1 = rot(it.x1-mx, it.y1-my, deg), p2 = rot(it.x2-mx, it.y2-my, deg);
+    it.x1 = rnd(mx+p1[0]); it.y1 = rnd(my+p1[1]); it.x2 = rnd(mx+p2[0]); it.y2 = rnd(my+p2[1]);
+  } else it.ang = normAng(it.ang + deg);
+  commit();
+}
+function dup(){
+  const it = selItem(); if (!it || it.t === "dish") return;
+  pushHist();
+  const c = JSON.parse(JSON.stringify(it));
+  moveBy(c, 10, 10); c.id = newId(); items.push(c); sel = c.id; commit(); msg("複製しました（右下へずらしました）。");
+}
+function delSel(){
+  const it = selItem(); if (!it || it.t === "dish") return;
+  pushHist(); items = items.filter(i => i !== it); sel = 0; commit();
+}
+function addAt(bx, by){
+  const x = sn(bx), y = sn(by); let it;
+  switch (addKind){
+    case "pin": it = {t:"pin", x, y}; break;
+    case "mill": it = {t:"mill", x, y, ang:0}; break;
+    case "box": it = {t:"box", kind:"side", x, y, w:7, ang:0}; break;
+    case "mover": it = {t:"mover", x, y, sx:0, sy:0}; break;
+    case "door": it = {t:"door", x, y, len:20, ang:-90}; break;
+    case "exit": it = {t:"exit", x, y, side: x < CX ? -1 : 1, ang:-63.43}; break;
+    case "wall": case "rail": it = {t:addKind, x1:cl(x-10,W), y1:y, x2:cl(x+10,W), y2:y}; break;
+  }
+  pushHist(); it.id = newId(); items.push(it); sel = it.id; commit();
+}
+
+// 選ぶ・つかむ
+function hitOne(it, bx, by){
+  switch (it.t){
+    case "pin": return Math.hypot(bx-it.x, by-it.y) <= 5;
+    case "mover": return ptSeg(bx, by, moverSeg(it)).d <= 5;
+    case "mill": return Math.hypot(bx-it.x, by-it.y) <= BLADE;
+    case "box": { const [lx, ly] = rot(bx-it.x, by-it.y, -(it.ang||0)); return Math.abs(lx) <= it.w+PIN+5 && ly >= -6 && ly <= 14; }
+    case "dish": { const rx = DISH.r*DISH.size[it.i], ry = rx*DISH.squash; return Math.abs(Math.hypot((bx-CX)/rx, (by-it.y)/ry) - 1) < 0.12; }
+    case "door": return ptSeg(bx, by, doorSeg(it)).d <= 5;
+    case "exit": return Math.hypot(bx-it.x, by-it.y) <= 9;
+    case "wall": case "rail": return ptSeg(bx, by, it).d <= 4;
+  }
+  return false;
+}
+function hitItem(bx, by){
+  const s = selItem();
+  if (s && isSeg(s)){                           // 選んでいる線の両端は、端をつまんで動かせる
+    if (Math.hypot(bx-s.x1, by-s.y1) < 6) return {id:s.id, part:"p1"};
+    if (Math.hypot(bx-s.x2, by-s.y2) < 6) return {id:s.id, part:"p2"};
+  }
+  for (let k = items.length-1; k >= 0; k--) if (hitOne(items[k], bx, by)) return {id:items[k].id, part:"body"};
+  return null;
+}
+
+cv.addEventListener("pointerdown", e => {
+  const [bx, by] = boardPos(e);
+  if (tool === "add"){ addAt(bx, by); return; }
+  const h = hitItem(bx, by);
+  if (!h){ sel = 0; drag = null; commit(); return; }
+  sel = h.id; cv.setPointerCapture(e.pointerId);
+  const it = items.find(i => i.id === h.id);
+  drag = {id:h.id, part:h.part, sx:bx, sy:by, orig:JSON.parse(JSON.stringify(it)), before:JSON.stringify(items)};
+  commit();
+});
+cv.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const [bx, by] = boardPos(e);
+  const it = items.find(i => i.id === drag.id); if (!it) return;
+  const o = drag.orig, dx = bx-drag.sx, dy = by-drag.sy;
+  if (drag.part === "p1" || drag.part === "p2"){
+    const kx = drag.part === "p1" ? "x1" : "x2", ky = drag.part === "p1" ? "y1" : "y2";
+    it[kx] = cl(sn(bx), W); it[ky] = cl(sn(by), H);
+  } else if (it.t === "dish"){
+    it.y = cl(sn(o.y+dy), H);                   // 皿は上下だけ
+  } else if (isSeg(it)){
+    const ddx = sn(o.x1+dx) - o.x1, ddy = sn(o.y1+dy) - o.y1;   // 両端をそろえて動かす
+    it.x1 = o.x1+ddx; it.x2 = o.x2+ddx; it.y1 = o.y1+ddy; it.y2 = o.y2+ddy;
+  } else {
+    it.x = cl(sn(o.x+dx), W); it.y = cl(sn(o.y+dy), H);
+  }
+  live();
+});
+function endDrag(){
+  if (drag && JSON.stringify(items) !== drag.before){
+    hist.push(drag.before); if (hist.length > 200) hist.shift(); future = [];
+  }
+  drag = null; commit();
+}
+cv.addEventListener("pointerup", endDrag);
+cv.addEventListener("pointercancel", endDrag);
+function boardPos(e){
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX-r.left)*W/r.width, (e.clientY-r.top)*H/r.height];
+}
+
+// 描く
+function draw(){
+  g.setTransform(S,0,0,S,0,0);
+  g.clearRect(0,0,W,H);
+  g.fillStyle = "#101a44"; g.fillRect(0,0,W,H);
+  if (showGrid){
+    g.strokeStyle = "rgba(140,160,255,.14)"; g.lineWidth = .5; g.beginPath();
+    for (let x = 0; x <= W; x += SNAP){ g.moveTo(x,0); g.lineTo(x,H); }
+    for (let y = 0; y <= H; y += SNAP){ g.moveTo(0,y); g.lineTo(W,y); }
+    g.stroke();
+  }
+  g.strokeStyle = "#2b3a7a"; g.lineWidth = 1; g.beginPath(); g.arc(CX, TOP, RO, Math.PI, 0); g.stroke();
+  // 動く釘が動く範囲（黄色い帯）
+  for (const it of items) if (it.t === "mover" && (it.sx || it.sy)){
+    const x1 = it.x-it.sx-PIN-3, x2 = it.x+it.sx+PIN+3, y1 = it.y-it.sy-PIN-3, y2 = it.y+it.sy+PIN+3;
+    g.fillStyle = "rgba(255,217,92,.16)"; g.fillRect(x1, y1, x2-x1, y2-y1);
+    g.strokeStyle = "rgba(255,217,92,.55)"; g.lineWidth = 1; g.setLineDash([3,3]); g.strokeRect(x1, y1, x2-x1, y2-y1); g.setLineDash([]);
+  }
+  // 壁（赤いゴムは赤）
+  g.lineCap = "round";
+  for (const it of items) if (it.t === "wall"){
+    const on = it.id === sel;
+    g.strokeStyle = it.rubber ? "#ff6b6b" : (on ? "#ffffff" : "#7f8fd0"); g.lineWidth = it.rubber ? 4 : 2;
+    g.beginPath(); g.moveTo(it.x1, it.y1); g.lineTo(it.x2, it.y2); g.stroke();
+  }
+  // 坂（ピンク）
+  for (const it of items) if (it.t === "rail"){
+    g.strokeStyle = it.id === sel ? "#ffffff" : "#ff8fc7"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(it.x1, it.y1); g.lineTo(it.x2, it.y2); g.stroke();
+  }
+  // 風車
+  for (const it of items) if (it.t === "mill"){
+    const on = it.id === sel, a0 = (it.ang||0)*Math.PI/180;
+    g.strokeStyle = on ? "#ffffff" : "#5a6aa8"; g.lineWidth = 1;
+    g.beginPath(); g.arc(it.x, it.y, BLADE, 0, Math.PI*2); g.stroke();
+    g.strokeStyle = "#9fb0ff"; g.lineWidth = 2;
+    for (let k = 0; k < 3; k++){ const a = a0 + k*Math.PI*2/3; g.beginPath(); g.moveTo(it.x, it.y); g.lineTo(it.x+Math.cos(a)*BLADE, it.y+Math.sin(a)*BLADE); g.stroke(); }
+  }
+  // 箱（1・2・下の大きい箱）
+  for (const it of items) if (it.t === "box"){
+    const on = it.id === sel, w = it.w+PIN;
+    g.save(); g.translate(it.x, it.y); g.rotate((it.ang||0)*Math.PI/180);
+    g.fillStyle = "#3a0a20"; g.fillRect(-w, -2, 2*w, 12);
+    g.strokeStyle = on ? "#ffffff" : "#ff8fc7"; g.lineWidth = on ? 2.5 : PIN*2;
+    g.beginPath(); g.moveTo(-w,-3); g.lineTo(-w,11); g.lineTo(w,11); g.lineTo(w,-3); g.stroke();
+    g.restore();
+    g.fillStyle = "#ffe78a"; g.font = "9px sans-serif"; g.textAlign = "center"; g.fillText(nameOf(it), it.x, it.y-7);
+  }
+  // 釘
+  for (const it of items) if (it.t === "pin"){
+    if (it.id === sel){ g.strokeStyle = "#ffffff"; g.lineWidth = 1.2; g.beginPath(); g.arc(it.x, it.y, 5, 0, Math.PI*2); g.stroke(); }
+    g.fillStyle = "#d5deef"; g.beginPath(); g.arc(it.x, it.y, PIN, 0, Math.PI*2); g.fill();
+  }
+  // 動く釘（金色）
+  for (const it of items) if (it.t === "mover"){
+    if (it.id === sel){ g.strokeStyle = "#ffffff"; g.lineWidth = 1.5; g.beginPath(); g.arc(it.x, it.y, 6, 0, Math.PI*2); g.stroke(); }
+    g.fillStyle = "#ffd95c"; g.beginPath(); g.arc(it.x, it.y, PIN+.6, 0, Math.PI*2); g.fill();
+    g.fillStyle = "#ffd95c"; g.font = "9px sans-serif"; g.textAlign = "left"; g.fillText(nameOf(it), it.x+7, it.y-4);
+  }
+  // 皿（楕円）
+  for (const it of items) if (it.t === "dish"){
+    const rx = DISH.r*DISH.size[it.i], ry = rx*DISH.squash, on = it.id === sel;
+    g.strokeStyle = on ? "#ffffff" : "#9fb0ff"; g.lineWidth = on ? 2.5 : 1.5;
+    g.beginPath(); g.ellipse(CX, it.y, rx, ry, 0, 0, Math.PI*2); g.stroke();
+    g.fillStyle = "#9fb0ff"; g.beginPath(); g.arc(CX, it.y, 2.5, 0, Math.PI*2); g.fill();
+    g.font = "9px sans-serif"; g.textAlign = "center"; g.fillText(nameOf(it), CX, it.y - ry - 3);
+  }
+  // 扉（つがいから伸びる線）
+  for (const it of items) if (it.t === "door"){
+    const s = doorSeg(it), on = it.id === sel;
+    g.strokeStyle = on ? "#ffffff" : "#ffd34d"; g.lineWidth = 3; g.lineCap = "round";
+    g.beginPath(); g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); g.stroke();
+    g.fillStyle = "#ffd34d"; g.font = "9px sans-serif"; g.textAlign = "center"; g.fillText(nameOf(it), it.x, it.y-5);
+  }
+  // 出口（大砲）
+  for (const it of items) if (it.t === "exit"){
+    const on = it.id === sel;
+    g.save(); g.translate(it.x, it.y); g.scale(-it.side, 1);      // 左を基準に描いて、右は鏡うつし
+    g.fillStyle = "#a98a45"; g.fillRect(-21,-4,20,8);
+    g.fillStyle = "#2c3152"; g.fillRect(-21,-2.8,20,5.6);
+    g.rotate((it.ang||0)*Math.PI/180);
+    g.fillStyle = on ? "#ffffff" : "#a98a45"; g.fillRect(0,-3,21,6);
+    g.beginPath(); g.arc(21, 0, 2.5, 0, Math.PI*2); g.fill();
+    g.restore();
+    g.fillStyle = "#ffe78a"; g.font = "9px sans-serif"; g.textAlign = "center"; g.fillText(nameOf(it), it.x, it.y-9);
+  }
+  // 警告の印
+  for (const w of warns.slice(0, 300)){
+    g.fillStyle = w.sev === 2 ? "#ff3b3b" : w.sev === 1 ? "#ffa640" : "#ffe066";
+    g.beginPath(); g.arc(w.x, w.y, 2.2, 0, Math.PI*2); g.fill();
+  }
+}
+
+// 画面の表示（schedule は、ドラッグ中に描き直しを1フレームに1回へまとめる）
+function live(){
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(() => { scheduled = false; warns = computeWarnings(); draw(); updateNow(); });
+}
+function commit(){ warns = computeWarnings(); renderAll(); draw(); }
+function renderAll(){ renderFields(); renderList(); renderWarns(); updateNow(); updateButtons(); $("out").value = JSON.stringify(toExport()); }
+function updateNow(){
+  const it = selItem();
+  if (!it){ $("now").textContent = "物を選んでください。（追加するときは「追加」を選び、板の上をクリック）"; return; }
+  let pos;
+  if (it.t === "dish") pos = `中心 (${CX}, ${rnd(it.y)})`;
+  else if (isSeg(it)) pos = `始点 (${rnd(it.x1)}, ${rnd(it.y1)})　終点 (${rnd(it.x2)}, ${rnd(it.y2)})`;
+  else pos = `座標 (${rnd(it.x)}, ${rnd(it.y)})` + (it.ang !== undefined ? `　角度 ${rnd(it.ang)}°` : "");
+  $("now").textContent = `${nameOf(it)}　${pos}`;
+}
+function updateButtons(){
+  const it = selItem(), ok = !!it && it.t !== "dish";
+  $("undo").disabled = !hist.length; $("redo").disabled = !future.length;
+  $("dup").disabled = !ok; $("del").disabled = !ok;
+  const rotOK = !!it && (isSeg(it) || it.ang !== undefined);
+  $("rotm").disabled = !rotOK; $("rotp").disabled = !rotOK;
+}
+function renderFields(){
+  const box = $("fields"); box.innerHTML = "";
+  const it = selItem(); if (!it) return;
+  const set = (k, v) => { pushHist(); it[k] = v; commit(); };
+  for (const [k, label] of FIELDS[it.t] || []){
+    const lb = document.createElement("label"); lb.textContent = label + " ";
+    const inp = document.createElement("input"); inp.type = "number"; inp.step = "0.1"; inp.value = rnd(it[k]);
+    inp.addEventListener("change", () => { const v = parseFloat(inp.value); if (Number.isFinite(v)) set(k, v); else commit(); });
+    lb.appendChild(inp); box.appendChild(lb);
+  }
+  if (it.t === "box"){
+    const lb = document.createElement("label"); lb.textContent = "種類 ";
+    const s = document.createElement("select");
+    [["side","1・2の箱"],["low","大きい箱"]].forEach(([v,n]) => { const o = document.createElement("option"); o.value = v; o.textContent = n; s.appendChild(o); });
+    s.value = it.kind || "side"; s.addEventListener("change", () => set("kind", s.value));
+    lb.appendChild(s); box.appendChild(lb);
+  }
+  if (it.t === "exit"){
+    const lb = document.createElement("label"); lb.textContent = "左右 ";
+    const s = document.createElement("select");
+    [[-1,"左"],[1,"右"]].forEach(([v,n]) => { const o = document.createElement("option"); o.value = v; o.textContent = n; s.appendChild(o); });
+    s.value = String(it.side); s.addEventListener("change", () => set("side", Number(s.value)));
+    lb.appendChild(s); box.appendChild(lb);
+  }
+}
+function renderList(){
+  const tb = $("rows"); tb.innerHTML = "";
+  for (const it of items){
+    const tr = document.createElement("tr"); if (it.id === sel) tr.className = "sel";
+    const x = isSeg(it) ? `${rnd(it.x1)}→${rnd(it.x2)}` : it.t === "dish" ? CX : rnd(it.x);
+    const y = isSeg(it) ? `${rnd(it.y1)}→${rnd(it.y2)}` : rnd(it.y);
+    [LABEL[it.t], nameOf(it), x, y].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    tr.addEventListener("click", () => { sel = it.id; commit(); });
+    tb.appendChild(tr);
+  }
+}
+function renderWarns(){
+  const n2 = warns.filter(w => w.sev === 2).length, n1 = warns.filter(w => w.sev === 1).length, n0 = warns.filter(w => w.sev === 0).length;
+  $("sum").textContent = `玉が通れないすき間 ${n2} 件・釘どうしが近い ${n1} 件・すき間がせまい ${n0} 件`;
+  const box = $("warns"); box.innerHTML = "";
+  if (!warns.length){ box.textContent = "警告はありません。"; return; }
+  for (const w of warns.slice(0, 300)){
+    const d = document.createElement("div"); d.className = "w" + w.sev;
+    d.textContent = `・(${rnd(w.x)}, ${rnd(w.y)}) ${w.text}`;
+    d.style.cursor = "pointer";
+    d.addEventListener("click", () => { sel = w.ids[0]; commit(); });
+    box.appendChild(d);
+  }
+}
+
+// 道具の置き場
+function fillAddKinds(){
+  const s = $("addKind");
+  for (const [v, n] of ADDABLE){ const o = document.createElement("option"); o.value = v; o.textContent = n; s.appendChild(o); }
+  s.value = addKind;
+  s.addEventListener("change", () => { addKind = s.value; });
+}
+document.querySelectorAll('input[name="tool"]').forEach(r => r.addEventListener("change", () => {
+  tool = r.value; msg(tool === "add" ? "板の上をクリックすると、選んだ種類の物を置きます。" : "");
+}));
+$("snap").addEventListener("change", e => { snapOn = e.target.checked; draw(); });
+$("grid").addEventListener("change", e => { showGrid = e.target.checked; draw(); });
+$("undo").addEventListener("click", undo);
+$("redo").addEventListener("click", redo);
+$("dup").addEventListener("click", dup);
+$("del").addEventListener("click", delSel);
+$("rotm").addEventListener("click", () => rotateSel(-15));
+$("rotp").addEventListener("click", () => rotateSel(15));
+$("copy").addEventListener("click", async () => {
+  const t = $("out").value;
+  try { await navigator.clipboard.writeText(t); msg("JSON をコピーしました。"); }
+  catch (_) { $("out").select(); document.execCommand("copy"); msg("JSON をコピーしました。"); }
+});
+$("save").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(toExport(), null, 1)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "pachinko-layout.json";
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  msg("ファイルに保存しました（ダウンロード）。");
+});
+$("reset").addEventListener("click", () => {
+  if (!confirm("いまの編集を消して、pre の最初の配置に戻しますか？（戻すボタンで元に戻せます）")) return;
+  pushHist(); setItems(DEFAULT.items); sel = 0; commit(); msg("pre の最初の配置に戻しました。");
+});
+$("load").addEventListener("click", () => loadText($("inp").value));
+$("file").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { $("inp").value = r.result; loadText(r.result); };
+  r.readAsText(f);
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea,select")) return;
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && k === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if (mod && (k === "y" || (k === "z" && e.shiftKey))){ e.preventDefault(); redo(); }
+  else if (mod && k === "d"){ e.preventDefault(); dup(); }
+  else if (e.key === "Delete" || e.key === "Backspace"){ e.preventDefault(); delSel(); }
+  else if (k === "r" && !mod){ rotateSel(e.shiftKey ? -15 : 15); }
+  else if (e.key === "Escape"){ sel = 0; commit(); }
+  else if (e.key.startsWith("Arrow")){
+    e.preventDefault(); const d = e.shiftKey ? 10 : 1;
+    const v = {ArrowLeft:[-d,0], ArrowRight:[d,0], ArrowUp:[0,-d], ArrowDown:[0,d]}[e.key];
+    nudge(v[0], v[1]);
+  }
+});
+
+// 始まり
+setItems(DEFAULT.items);
+fillAddKinds();
+commit();
+</script>
+</body>
+</html>
