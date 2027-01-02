@@ -79,12 +79,13 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane button[hidden]{display:none}
 #diffPane .dsheep{width:10cqw;height:6.25cqw;flex:none}   /* 羊は、どのボタンも同じ大きさ */
 #diffPane .dtx{flex:1;min-width:0}
-#diffPane .d-easy{background:#7fbfa6;color:#14203d}
-#diffPane .d-normal{background:#e6cf74;color:#14203d}
-#diffPane .d-hard{background:#d9737c}
-#diffPane .d-hardcore{background:#3a2f42}
-#diffPane .tut{background:#e6ebf3;color:#14203d;border-color:#e6cf74}
-#diffPane .d-free{background:#7fb1d6;color:#14203d}
+#diffPane button:not(.low){background:#0b1233;color:#fff;border-width:.9cqw}   /* 中は夜空の色。難易度の色は縁だけに出す */
+#diffPane .d-easy{border-color:#58b070}
+#diffPane .d-normal{border-color:#e8c53a}
+#diffPane .d-hard{border-color:#c0392b}
+#diffPane .d-hardcore{border-color:#7a1f28}
+#diffPane .tut{border-color:#f3fbe9}
+#diffPane .d-free{border-color:#7fd4f0}
 /* 初心者マーク：案Jの形（🔰だけを、羊の頭の横に置く。白い丸はなし） */
 #diffPane .mark{position:absolute;left:7.4cqw;top:5cqw;font-size:2.5cqw;line-height:1;pointer-events:none}
 /* 下のボタンだけ2列で詰める。上の形（惑星の下に出る）は前のまま */
@@ -94,7 +95,8 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane>.low{grid-column:1/-1;height:9cqw}
 #diffPane button:not(.tut){height:12cqw;font-size:4.2cqw;padding:0 3cqw;gap:2cqw}
 #diffPane .tut{font-size:3.2cqw;padding:0 2.5cqw;gap:1.5cqw}   /* 2列では、チュートリアルも同じ文字の大きさ */
-#diffPane button small{font-size:2.3cqw}
+#diffPane button small{font-size:2.3cqw;line-height:1.15;margin:0}
+#diffPane button:not(.tut):not(.low){font-size:3.8cqw;line-height:1.1}   /* 2行の説明でも縁に触れない大きさ */
 #diffPane .en{display:none}   /* 2列では英語の名前を出さない */
 #diffPane .no{position:absolute;right:2cqw;top:1cqw;font-size:2.6cqw;font-weight:800;opacity:.85}   /* 押す順の番号（読む順） */
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
@@ -181,7 +183,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.20pre</div>
+<div id="ver">β1.0.21pre</div>
 
 <script>
 "use strict";
