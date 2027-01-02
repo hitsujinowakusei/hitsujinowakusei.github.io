@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>盤面の配置（計画用）</title>
+<style>
+  body{margin:0;font-family:sans-serif;background:#0a0f2e;color:#e8ecff;padding:12px;box-sizing:border-box}
+  h1{font-size:18px;margin:0 0 8px}
+  .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+  #cv{width:min(360px,92vw);height:auto;background:#101a44;border-radius:10px;touch-action:none;cursor:default;display:block}
+  .panel{min-width:240px;flex:1;max-width:520px}
+  .now{background:#1a2456;border-radius:8px;padding:8px 10px;margin-bottom:10px;min-height:44px;font-size:14px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  td,th{border-bottom:1px solid #2b3a7a;padding:3px 4px;text-align:left}
+  tr.sel td{background:#2b3a7a}
+  button{background:#ffd95c;color:#14203d;border:0;border-radius:6px;padding:6px 10px;font-size:13px;margin:6px 6px 0 0;cursor:pointer}
+  textarea{width:100%;height:120px;background:#06091f;color:#cfe;border:1px solid #2b3a7a;border-radius:6px;font-size:12px;box-sizing:border-box;margin-top:8px}
+  .note{font-size:12px;color:#aab4e0;margin-top:8px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>盤面の配置（計画用）　板の大きさ 360×490</h1>
+<div class="wrap">
+  <canvas id="cv" width="720" height="980" aria-label="盤面の配置図"></canvas>
+  <div class="panel">
+    <div class="now" id="now">ドラッグできる物（金色の釘、箱、皿）を動かしてください。</div>
+    <table>
+      <thead><tr><th>種類</th><th>名前</th><th>x</th><th>y</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button id="reset">最初の位置に戻す</button>
+    <button id="copy">座標をコピー</button>
+    <textarea id="out" readonly></textarea>
+    <div class="note">
+      ・ドラッグできるのは、金色の動く釘（5本）、箱（1・2・3）、皿（4枚）です。<br>
+      ・ふつうの釘、坂、壁、風車は、今の位置を表示するだけで動かせません。<br>
+      ・金色の点線の枠は、動く釘が動く範囲です。<br>
+      ・座標は 1px 単位（盤面の左上が 0,0）。小数は出しません。<br>
+      ・このページは計画用です。ゲーム本体（wakusei-pachinko.html）には何も反映しません。
+    </div>
+  </div>
+</div>
+<script>
+// 盤面の形と釘の位置は、pre の wakusei-pachinko.html から取り出した値（計画の目安）
+const G = {"W":360,"H":490,"R":3.5,"PIN":1.5,"CX":180,"TOP":226,"LOW":280,"RO":169,"RI":153,"DEEP":162,"pins":[[180,90],[150,110],[160,100],[200,100],[210,110],[130,120],[140,125],[150,130],[210,120],[225,130],[240,140],[250,90],[250,100],[250,110],[160,120],[170,110],[200,120],[190,110],[180,110],[180,120],[120,150],[240,150],[120,180],[240,180],[80,210],[280,210],[66.98270811405736,165.90763996340598],[72.65016730298574,156.28620351807652],[79.13462353833958,147.19533115831575],[86.38672619274618,138.70420991200018],[270.5096679918781,135.49033200812192],[279.0043638699474,144.86963617296507],[286.53142742045156,155.04187874696044],[293.01729188594265,165.90763996340598],[84.99127240516951,183.6993891201168],[90.85460072698032,172.43604020935436],[98.0468816249009,161.97120656613154],[261.9531183750991,161.97120656613154],[269.1453992730197,172.43604020935436],[275.0087275948305,183.6993891201168],[42.08406587136477,230.8161305449451],[42.149438635283616,219.57950691671093],[43.128791487305875,208.38545259523792],[45.01563109873484,197.3081866671492],[314.98436890126516,197.3081866671492],[316.8712085126941,208.38545259523792],[317.8505613647164,219.57950691671093],[317.91593412863523,230.8161305449451],[50,240],[310,240],[80,250],[280,250],[30,280],[40,290],[330,280],[320,290],[80,290],[280,290],[60,320],[65,325],[70,330],[300,320],[295,325],[290,330],[90,320],[85,325],[80,330],[270,320],[275,325],[280,330],[150,400],[160,405],[170,410],[210,400],[200,405],[190,410],[90,380],[100,383.3333333333333],[110,386.6666666666667],[120,390],[270,380],[260,383.3333333333333],[250,386.6666666666667],[240,390],[140,390],[150,400],[220,390],[210,400]],"rails":[[130,120,150,130],[210,120,240,140],[160,120,170,110],[200,120,190,110],[180,110,180,120],[30,280,40,290],[330,280,320,290],[60,320,70,330],[300,320,290,330],[90,320,80,330],[270,320,280,330],[150,400,170,410],[210,400,190,410],[90,380,120,390],[270,380,240,390],[140,390,150,400],[220,390,210,400],[59,337,59,351],[81,337,81,351],[59,351,81,351],[279,337,279,351],[301,337,301,351],[279,351,301,351],[167.5,407,167.5,421],[192.5,407,192.5,421],[167.5,421,192.5,421]],"walls":[[167,148,144,168],[193,148,216,168],[144,168,144,172],[144,192,144,196],[216,168,216,172],[216,192,216,196],[144,196,97,222],[216,196,263,222],[97,222,103,350],[263,222,257,350],[103,350,126,376],[257,350,234,376],[167,148,180,141],[180,141,193,148],[126,376,234,376],[309.25832965107855,117.12721085683022,293.96148590538877,130.01156460158404]],"pockets":[{"x":70,"y":340,"w":9.5,"type":"side"},{"x":290,"y":340,"w":9.5,"type":"side"},{"x":180,"y":410,"w":11,"type":"low"}],"movers":[[46,150,8,0],[314,150,-8,0],[40,172,0,5],[320,172,0,5],[105,195,0,5]],"DISH":{"r":43,"ring":26,"hole":3.8,"y":[186,236,287,338],"size":[0.74,1.5,1.5,1.5],"squash":0.3420201433256687,"win":[1,0,0,3]},"TOWER":[[167,148],[144,168],[144,196],[97,222],[103,350],[126,376]],"RUBBER":[309.25832965107855,117.12721085683022,293.96148590538877,130.01156460158404],"LOWBOX":410,"GATE":148,"mills":[{"x":60,"y":260},{"x":300,"y":260},{"x":100,"y":120},{"x":270,"y":140}]};
+const W = G.W, H = G.H, PIN = G.PIN;
+const cv = document.getElementById("cv"), g = cv.getContext("2d");
+const S = 2;   // 画面の拡大率（盤面の1pxを2pxで描く）
+
+// 最初の位置を保存しておく（「最初の位置に戻す」で使う）
+const START = JSON.parse(JSON.stringify({
+  movers: G.movers.map(m => [m[0], m[1]]),
+  pockets: G.pockets.map(p => [p.x, p.y]),
+  dishes: G.DISH.y.map((y, i) => [G.CX, y]),
+}));
+
+// 動かせる物のリスト
+// mover: 金色の釘。[x, y] が今の中心、[sx, sy] が動く振れ幅（pre の値）
+const items = [];
+G.movers.forEach((m, i) => items.push({kind:"動く釘", name:"動く釘"+(i+1), type:"mover", i, x:START.movers[i][0], y:START.movers[i][1], sx:m[2], sy:m[3]}));
+G.pockets.forEach((p, i) => items.push({kind:"箱", name:["1の箱","2の箱","大きい箱（下）"][i] || ("箱"+(i+1)), type:"pocket", i, x:p.x, y:p.y, w:p.w}));
+G.DISH.y.forEach((y, i) => items.push({kind:"皿", name:(i+1)+"段目の皿", type:"dish", i, x:G.CX, y, size:G.DISH.size[i]}));
+
+let sel = null;        // 今選んでいる物
+let drag = null;       // ドラッグ中の物
+
+function rowOf(it){ return it.type==="dish" ? [G.CX, it.y] : [it.x, it.y]; }
+
+// 盤面の座標（0〜360、0〜490）へ直す
+function toBoard(e){
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+}
+// 1px単位に丸める。範囲の外へは出さない
+function clampXY(x, y){
+  return [Math.max(0, Math.min(W, Math.round(x))), Math.max(0, Math.min(H, Math.round(y)))];
+}
+
+// 見つける：いちばん上（後に描いた物）を優先して当たりを調べる
+function hit(bx, by){
+  for (let k = items.length-1; k >= 0; k--){
+    const it = items[k];
+    if (it.type==="pocket"){
+      if (bx >= it.x-it.w-4 && bx <= it.x+it.w+4 && by >= it.y-6 && by <= it.y+14) return it;
+    } else if (it.type==="dish"){
+      const rx = G.DISH.r * it.size * 0.6, ry = G.DISH.r * it.size * G.DISH.squash * 0.9 + 6;
+      if (Math.abs(bx-G.CX) <= rx && Math.abs(by-it.y) <= ry) return it;
+    } else {
+      if (Math.hypot(bx-it.x, by-it.y) <= 9) return it;
+    }
+  }
+  return null;
+}
+
+// 描く
+function draw(){
+  g.setTransform(S,0,0,S,0,0);
+  g.clearRect(0,0,W,H);
+  // 背景
+  g.fillStyle = "#101a44"; g.fillRect(0,0,W,H);
+  // 目安の外枠（盤面の丸い形の外がわ）
+  g.strokeStyle = "#2b3a7a"; g.lineWidth = 1;
+  g.beginPath(); g.arc(G.CX, G.TOP, G.RO, Math.PI, 0); g.stroke();
+  // 壁（白っぽい線）
+  g.strokeStyle = "#7f8fd0"; g.lineWidth = 2; g.lineCap = "round";
+  for (const w of G.walls){ g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
+  // 坂（レール）
+  g.strokeStyle = "#ff8fc7"; g.lineWidth = 3;
+  for (const w of G.rails){ g.beginPath(); g.moveTo(w[0],w[1]); g.lineTo(w[2],w[3]); g.stroke(); }
+  // 風車（丸い印）
+  g.strokeStyle = "#5a6aa8"; g.lineWidth = 1;
+  for (const m of G.mills){ g.beginPath(); g.arc(m.x, m.y, 12, 0, Math.PI*2); g.stroke(); }
+  // 釘（ふつう、動かせない）
+  g.fillStyle = "#d5deef";
+  for (const p of G.pins){ g.beginPath(); g.arc(p[0], p[1], PIN, 0, Math.PI*2); g.fill(); }
+
+  // 皿（楕円で表す。中心が動かせる）
+  for (const it of items.filter(i => i.type==="dish")){
+    const rx = G.DISH.r * it.size, ry = rx * G.DISH.squash;
+    g.strokeStyle = (sel===it) ? "#ffffff" : "#9fb0ff"; g.lineWidth = (sel===it) ? 2.5 : 1.5;
+    g.beginPath(); g.ellipse(G.CX, it.y, rx, ry, 0, 0, Math.PI*2); g.stroke();
+    g.fillStyle = "#9fb0ff"; g.font = "9px sans-serif"; g.textAlign = "center";
+    g.fillText((it.i+1)+"段目の皿", G.CX, it.y - ry - 3);
+    g.beginPath(); g.arc(G.CX, it.y, 2.5, 0, Math.PI*2); g.fill();
+  }
+
+  // 箱（1・2・3）。pre と同じ形
+  for (const it of items.filter(i => i.type==="pocket")){
+    const a = it.x-it.w-PIN, b = it.x+it.w+PIN;
+    g.fillStyle = "#3a0a20"; g.fillRect(a, it.y-2, b-a, 12);
+    g.strokeStyle = (sel===it) ? "#ffffff" : "#ff8fc7"; g.lineWidth = (sel===it) ? 2.5 : PIN*2;
+    g.beginPath(); g.moveTo(a,it.y-3); g.lineTo(a,it.y+11); g.lineTo(b,it.y+11); g.lineTo(b,it.y-3); g.stroke();
+    g.fillStyle = "#ffe78a"; g.font = "9px sans-serif"; g.textAlign = "center";
+    g.fillText(it.name, it.x, it.y - 6);
+  }
+
+  // 動く釘（金色）と、動く範囲（点線）
+  for (const it of items.filter(i => i.type==="mover")){
+    g.strokeStyle = "rgba(255,217,92,.5)"; g.setLineDash([3,3]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(it.x-it.sx, it.y-it.sy); g.lineTo(it.x+it.sx, it.y+it.sy); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "#ffd95c"; g.beginPath(); g.arc(it.x, it.y, PIN+.6, 0, Math.PI*2); g.fill();
+    if (sel===it){ g.strokeStyle = "#ffffff"; g.lineWidth = 1.5; g.beginPath(); g.arc(it.x, it.y, 6, 0, Math.PI*2); g.stroke(); }
+    g.fillStyle = "#ffd95c"; g.font = "9px sans-serif"; g.textAlign = "left";
+    g.fillText(it.name, it.x+7, it.y-4);
+  }
+}
+
+// 表と、出力を更新する
+function fmt(it){ const [x,y] = rowOf(it); return [x,y]; }
+function refresh(){
+  const rows = document.getElementById("rows"); rows.innerHTML = "";
+  for (const it of items){
+    const tr = document.createElement("tr");
+    if (sel===it) tr.className = "sel";
+    const [x,y] = fmt(it);
+    [it.kind, it.name, x, y].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    tr.addEventListener("click", () => { sel = it; refresh(); draw(); });
+    rows.appendChild(tr);
+  }
+  const nowEl = document.getElementById("now");
+  if (sel){
+    const [x,y] = fmt(sel);
+    let extra = "";
+    if (sel.type==="mover") extra = "（今の中心: "+x+", "+y+"／振れ幅: 横 "+sel.sx+"、縦 "+sel.sy+"）";
+    if (sel.type==="dish") extra = "（中心の x は "+x+"、y は "+y+"）";
+    nowEl.textContent = sel.name + "　座標 (" + x + ", " + y + ") " + extra;
+  } else nowEl.textContent = "ドラッグできる物（金色の釘、箱、皿）を動かしてください。";
+  document.getElementById("out").value = JSON.stringify(exportData(), null, 0);
+}
+
+// 今の位置を書き出す（ゲームへ貼るときの材料）
+function exportData(){
+  return {
+    board: [W, H],
+    movers: items.filter(i=>i.type==="mover").map(i => ({name:i.name, x:i.x, y:i.y, sx:i.sx, sy:i.sy})),
+    pockets: items.filter(i=>i.type==="pocket").map(i => ({name:i.name, x:i.x, y:i.y, w:i.w})),
+    dishes: items.filter(i=>i.type==="dish").map(i => ({name:i.name, x:G.CX, y:i.y, size:i.size})),
+  };
+}
+
+// マウス・タッチの操作
+cv.addEventListener("pointerdown", e => {
+  const [bx,by] = toBoard(e);
+  const it = hit(bx,by);
+  sel = it; drag = it ? {it, dx: it.type==="dish" ? 0 : it.x-bx, dy: it.type==="dish" ? 0 : it.y-by} : null;
+  if (it) cv.setPointerCapture(e.pointerId);
+  refresh(); draw();
+});
+cv.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const [bx,by] = toBoard(e);
+  const it = drag.it;
+  if (it.type==="dish"){
+    // 皿は上下だけ動かす（x は盤の真ん中に固定）
+    const [, ny] = clampXY(0, by); it.y = ny;
+  } else {
+    const [nx, ny] = clampXY(bx + drag.dx, by + drag.dy);
+    it.x = nx; it.y = ny;
+  }
+  refresh(); draw();
+});
+cv.addEventListener("pointerup", () => { drag = null; });
+cv.addEventListener("pointercancel", () => { drag = null; });
+
+document.getElementById("reset").addEventListener("click", () => {
+  items.filter(i=>i.type==="mover").forEach(it => { [it.x, it.y] = START.movers[it.i]; });
+  items.filter(i=>i.type==="pocket").forEach(it => { [it.x, it.y] = START.pockets[it.i]; });
+  items.filter(i=>i.type==="dish").forEach(it => { it.y = START.dishes[it.i][1]; });
+  refresh(); draw();
+});
+document.getElementById("copy").addEventListener("click", () => {
+  const t = document.getElementById("out"); t.select();
+  try { navigator.clipboard.writeText(t.value); } catch(_) { document.execCommand("copy"); }
+});
+
+refresh(); draw();
+</script>
+</body>
+</html>
