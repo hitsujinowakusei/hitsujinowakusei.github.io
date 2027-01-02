@@ -33,6 +33,11 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 #animals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 24px}
 #animals button{margin:0;padding:0;background:transparent;border:0;text-align:center;font-size:12px;color:var(--sub)}
 #animals img{width:100%;max-width:72px;aspect-ratio:1;border-radius:50%;border:2px solid var(--frame);display:block;margin:0 auto 4px}
+#colors{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}
+#colors button{margin:0;width:32px;height:32px;padding:0;border-radius:50%;border:2px solid var(--line);font-size:11px}
+#colors button[aria-pressed="true"]{border:3px solid #fff}
+#colors button.auto{width:auto;border-radius:16px;padding:0 12px;background:transparent}
+#colors input{width:40px;height:32px;padding:0;border:0;background:none;cursor:pointer}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -75,6 +80,8 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
       <button type="button" id="remove">アイコンを消す</button>
     </div>
     <p>下の絵から選ぶこともできます。</p>
+    <p>背景の色</p>
+    <div id="colors"></div>
     <div id="animals"></div>
     <button type="button" id="logout">ログアウト</button>
     <div id="admin" hidden>
@@ -113,7 +120,7 @@ const ANIMALS = [
   ["ペンギン", "#69b3d6", E(50,54,31,34,"#263250") + C(39,50,14,"#fff") + C(61,50,14,"#fff") + E(50,68,22,18,"#fff") + eyes(49,11) + P("M41 59h18L50 69z", "#f5a623")],
   ["かえる", "#33658a", C(31,33,15,"#6abf4b") + C(69,33,15,"#6abf4b") + C(31,32,9,"#fff") + C(69,32,9,"#fff") + C(31,33,4.5,K) + C(69,33,4.5,K) + E(50,61,36,25,"#6abf4b") + L("M30 64q20 16 40 0", K, 3) + C(24,62,5,"#f49f9f") + C(76,62,5,"#f49f9f")],
 ];
-const animalSvg = ([, bg, art]) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="128" height="128"><rect width="100" height="100" fill="${bg}"/>${art}</svg>`;
+const animalSvg = ([, own, art], bg = own) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="128" height="128"><rect width="100" height="100" fill="${bg}"/>${art}</svg>`;
 
 const $ = id => document.getElementById(id);
 let mode = "login";
@@ -164,7 +171,7 @@ async function shrink(file) {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d");
-  g.fillStyle = "#091226";   // 透明な部分はこの色になる
+  g.fillStyle = color || "#091226";   // 透明な部分はこの色になる
   g.fillRect(0, 0, 128, 128);
   g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
   return c.toDataURL("image/jpeg", 0.85);
@@ -226,37 +233,80 @@ $("file").addEventListener("change", async () => {
   try {
     const icon = await shrink(file).catch(() => { throw new Error("この画像は読めません"); });
     await saveIcon(icon);
+    chosen = null;
     $("message").textContent = "アイコンを変えました";
   } catch (err) { $("message").textContent = err.message; }
 });
 $("remove").addEventListener("click", async () => {
-  try { await saveIcon(null); $("message").textContent = "アイコンを消しました"; }
+  try { await saveIcon(null); chosen = null; $("message").textContent = "アイコンを消しました"; }
   catch (err) { $("message").textContent = err.message; }
 });
 
-// 絵を並べる。押すと小さい画像にして保存する
+// 背景の色。"" は「おまかせ」(絵ごとの色)
+const COLORS = [["白", "#ffffff"], ["ピンク", "#f4a6c0"], ["赤", "#d9534f"], ["オレンジ", "#f29b4b"], ["黄", "#f4d35e"], ["緑", "#5cab7d"], ["水色", "#69b3d6"], ["紺", "#1f2f5c"], ["黒", "#14141c"]];
+let color = "";
+let chosen = null;   // いま使っている絵(色を変えたら作り直す)
+const previews = [];
+
+const svgUrl = animal => "data:image/svg+xml," + encodeURIComponent(animalSvg(animal, color || undefined));
+
+// 絵を小さい画像にして保存する
+async function useAnimal(animal) {
+  try {
+    const img = new Image();
+    img.src = svgUrl(animal);
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    c.getContext("2d").drawImage(img, 0, 0, 128, 128);
+    await saveIcon(c.toDataURL("image/png"));
+    chosen = animal;
+    $("message").textContent = animal[0] + "のアイコンにしました";
+  } catch (err) { $("message").textContent = err.message; }
+}
+
+function setColor(value) {
+  color = value;
+  for (const b of $("colors").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.color === value);
+  previews.forEach(([img, animal]) => { img.src = svgUrl(animal); });
+  if (chosen) useAnimal(chosen);
+}
+
+for (const [label, value] of [["おまかせ", ""], ...COLORS]) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.color = value;
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-pressed", value === "");
+  if (value) button.style.background = value;
+  else { button.className = "auto"; button.textContent = label; }
+  button.addEventListener("click", () => setColor(value));
+  $("colors").appendChild(button);
+}
+// 好きな色を自分で作る
+const custom = document.createElement("input");
+custom.type = "color";
+custom.value = "#7fb2ff";
+custom.setAttribute("aria-label", "好きな色");
+custom.addEventListener("change", () => setColor(custom.value));
+$("colors").appendChild(custom);
+
+// 絵を並べる
 for (const animal of ANIMALS) {
   const button = document.createElement("button");
   const img = document.createElement("img");
   button.type = "button";
   img.alt = "";
-  img.src = "data:image/svg+xml," + encodeURIComponent(animalSvg(animal));
+  img.src = svgUrl(animal);
+  previews.push([img, animal]);
   button.append(img, animal[0]);
-  button.addEventListener("click", async () => {
-    try {
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = c.height = 128;
-      c.getContext("2d").drawImage(img, 0, 0, 128, 128);
-      await saveIcon(c.toDataURL("image/png"));
-      $("message").textContent = animal[0] + "のアイコンにしました";
-    } catch (err) { $("message").textContent = err.message; }
-  });
+  button.addEventListener("click", () => useAnimal(animal));
   $("animals").appendChild(button);
 }
 
 $("logout").addEventListener("click", async () => {
-  try { await api("logout", {}); setMode("login"); await show(null); }
+  try { await api("logout", {}); chosen = null; setMode("login"); await show(null); }
   catch (err) { $("message").textContent = err.message; }
 });
 
