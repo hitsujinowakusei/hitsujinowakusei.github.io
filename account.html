@@ -74,12 +74,10 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
     <h1><span id="who"></span> さん</h1>
     <p>ログインしています。<a href="./">ゲーム一覧へ</a></p>
     <img id="icon" alt="あなたのアイコン">
-    <input type="file" id="file" accept="image/*" hidden>
     <div class="row">
-      <button type="button" id="pick">画像を選ぶ</button>
       <button type="button" id="remove">アイコンを消す</button>
     </div>
-    <p>下の絵から選ぶこともできます。</p>
+    <p>下の絵からアイコンを選べます。</p>
     <p>背景の色</p>
     <div id="colors"></div>
     <div id="animals"></div>
@@ -93,35 +91,8 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
   <p id="message" role="status">読み込み中…</p>
 </main>
 
+<script src="animals.js"></script>
 <script>
-// 最初から選べるアイコン(干支と動物)。絵はSVGを文字で組み立てるので、画像ファイルはいらない
-const K = "#2b2b3a";
-const C = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
-const E = (x, y, rx, ry, f, a = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${a} ${x} ${y})"/>`;
-const P = (d, f) => `<path d="${d}" fill="${f}"/>`;
-const L = (d, s, w = 3) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const eyes = (y = 54, dx = 13, r = 4) => C(50 - dx, y, r, K) + C(50 + dx, y, r, K) + C(51.3 - dx, y - 1.4, r / 3, "#fff") + C(51.3 + dx, y - 1.4, r / 3, "#fff");
-const mouth = (y = 70) => L(`M43 ${y}q3.5 5 7 0q3.5 5 7 0`, K, 2.5);
-const ANIMALS = [
-  ["ねずみ", "#5b6b8c", C(25,32,17,"#b9bfcc") + C(75,32,17,"#b9bfcc") + C(25,32,10,"#f2a9b8") + C(75,32,10,"#f2a9b8") + C(50,58,29,"#cdd2de") + eyes(54) + E(50,66,5,4,"#e8798f") + mouth(71) + L("M30 66L12 62M30 71L13 74M70 66L88 62M70 71L87 74", "#fff", 1.5)],
-  ["うし", "#4f8a5b", L("M27 33Q14 28 19 14M73 33Q86 28 81 14", "#e9d8a6", 7) + E(17,46,13,7,"#fff",20) + E(83,46,13,7,"#fff",-20) + E(50,55,29,31,"#fff") + E(34,40,10,13,K,30) + eyes(52) + E(50,73,22,15,"#f4b6b0") + C(42,72,3,"#a35d5d") + C(58,72,3,"#a35d5d")],
-  ["とら", "#3f6f9f", C(24,32,13,"#f29b2f") + C(76,32,13,"#f29b2f") + C(24,32,6,"#fff") + C(76,32,6,"#fff") + C(50,56,32,"#f29b2f") + L("M50 27v12M39 29l3 8M61 29l-3 8M19 55h10M21 66l9-3M81 55H71M79 66l-9-3", K, 4) + E(50,70,18,13,"#fff") + eyes(53) + P("M44 64h12l-6 7z", K) + mouth(73)],
-  ["うさぎ", "#a8577e", E(36,24,9,23,"#fff",-8) + E(64,24,9,23,"#fff",8) + E(36,24,4,16,"#f7b2c4",-8) + E(64,24,4,16,"#f7b2c4",8) + C(50,62,28,"#fff") + C(38,58,4,"#c0392b") + C(62,58,4,"#c0392b") + C(30,69,5,"#f9cdd8") + C(70,69,5,"#f9cdd8") + E(50,67,4,3,"#e8798f") + mouth(72)],
-  ["たつ", "#6a4c9c", L("M34 30Q30 12 18 12M29 21l-1-11M66 30Q70 12 82 12M71 21l1-11", "#f3d36b", 5) + E(50,52,29,27,"#52b788") + E(50,72,25,17,"#95d5b2") + eyes(49) + C(41,68,3,K) + C(59,68,3,K) + L("M27 70Q12 68 10 82M73 70q15-2 17 12", "#f3d36b", 3) + L("M40 80q10 6 20 0", K, 2.5)],
-  ["へび", "#8c6d3f", E(50,80,34,11,"#7cb342") + E(50,70,26,10,"#8bc34a") + E(50,48,23,24,"#9ccc65") + eyes(44,10) + L("M44 58q6 4 12 0", K, 2.5) + L("M50 61v11l-5 7M50 72l5 7", "#e53950", 3)],
-  ["うま", "#3e8e8e", P("M28 34L26 8l18 18zM72 34L74 8L56 26z", "#a0623a") + E(50,52,25,32,"#b97a48") + P("M38 22q12-12 24 0q-4 8-6 18q-6-10-18-18z", "#4a2c1d") + E(50,74,20,15,"#e7c3a0") + eyes(50,14) + E(42,74,3,4,"#6d4228") + E(58,74,3,4,"#6d4228")],
-  ["ひつじ", "#2f4f8f", [[32,34],[50,27],[68,34],[76,50],[24,50],[74,68],[26,68],[40,78],[60,78]].map(([x,y]) => C(x,y,15,"#fff8ee")).join("") + C(50,54,26,"#fff8ee") + L("M27 45q-15-5-13 8q2 9 11 5M73 45q15-5 13 8q-2 9-11 5", "#d9a441", 5) + E(50,60,19,21,"#f5d6b8") + eyes(56,9,3.5) + mouth(70)],
-  ["さる", "#b5533c", C(18,54,13,"#8d5a3b") + C(82,54,13,"#8d5a3b") + C(18,54,7,"#f2c9a5") + C(82,54,7,"#f2c9a5") + C(50,53,31,"#8d5a3b") + C(40,50,14,"#f2c9a5") + C(60,50,14,"#f2c9a5") + E(50,67,23,16,"#f2c9a5") + eyes(51,10) + C(47,63,1.5,K) + C(53,63,1.5,K) + mouth(70)],
-  ["とり", "#3b7dbd", C(40,23,8,"#e53935") + C(51,19,10,"#e53935") + C(62,24,8,"#e53935") + C(50,56,31,"#fff") + eyes(50) + P("M39 61h22L50 74z", "#f5a623") + E(46,77,4,7,"#e53935") + E(54,77,4,7,"#e53935")],
-  ["いぬ", "#57825f", C(50,55,30,"#e0b07a") + E(21,47,11,22,"#8d5a3b",22) + E(79,47,11,22,"#8d5a3b",-22) + E(50,69,17,13,"#fff3e0") + eyes(52) + E(50,63,6,4.5,K) + mouth(70) + E(50,79,5,6,"#f47c8c")],
-  ["いのしし", "#6b7a3a", P("M20 44L18 16l24 14zM80 44l2-28l-24 14z", "#7a5236") + C(50,55,31,"#8f6443") + L("M50 22v14M40 25l4 10M60 25l-4 10", "#4e3322", 4) + eyes(50,15) + E(50,69,17,12,"#d99c8b") + E(44,69,3,4,"#6d3b32") + E(56,69,3,4,"#6d3b32") + P("M30 70q-6-2-6-12q8 4 11 10zM70 70q6-2 6-12q-8 4-11 10z", "#fff")],
-  ["ねこ", "#7a5ea8", P("M22 48L20 14l27 18zM78 48l2-34l-27 18z", "#f7c873") + P("M26 35l-1-13l11 8zM74 35l1-13l-11 8z", "#f7a8b8") + C(50,56,30,"#f7c873") + eyes(53) + P("M46 63h8l-4 5z", "#e8798f") + mouth(70) + L("M30 64H12M31 70l-17 5M70 64h18M69 70l17 5", "#fff", 1.5)],
-  ["パンダ", "#d46a6a", C(23,30,13,K) + C(77,30,13,K) + C(50,56,32,"#fff") + E(36,53,9,12,K,35) + E(64,53,9,12,K,-35) + C(37,52,4,"#fff") + C(63,52,4,"#fff") + C(38,52,2,K) + C(62,52,2,K) + E(50,66,6,4,K) + mouth(72)],
-  ["ペンギン", "#69b3d6", E(50,54,31,34,"#263250") + C(39,50,14,"#fff") + C(61,50,14,"#fff") + E(50,68,22,18,"#fff") + eyes(49,11) + P("M41 59h18L50 69z", "#f5a623")],
-  ["かえる", "#33658a", C(31,33,15,"#6abf4b") + C(69,33,15,"#6abf4b") + C(31,32,9,"#fff") + C(69,32,9,"#fff") + C(31,33,4.5,K) + C(69,33,4.5,K) + E(50,61,36,25,"#6abf4b") + L("M30 64q20 16 40 0", K, 3) + C(24,62,5,"#f49f9f") + C(76,62,5,"#f49f9f")],
-];
-const animalSvg = ([, own, art], bg = own) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="128" height="128"><rect width="100" height="100" fill="${bg}"/>${art}</svg>`;
-
 const $ = id => document.getElementById(id);
 let mode = "login";
 
@@ -160,21 +131,9 @@ function showSetup() { $("setup").hidden = !(mode === "register" && $("name").va
 
 // アイコンがないときは、最初から入っているひつじの画像を出す
 function showIcon(icon) {
-  $("icon").src = icon || "favicon.png";
-  $("remove").hidden = !icon;
-}
-
-// 選んだ画像を、中央で正方形に切って128×128に縮める(送るのは小さいデータだけ)
-async function shrink(file) {
-  const img = await createImageBitmap(file);
-  const side = Math.min(img.width, img.height);
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d");
-  g.fillStyle = color || "#091226";   // 透明な部分はこの色になる
-  g.fillRect(0, 0, 128, 128);
-  g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
-  return c.toDataURL("image/jpeg", 0.85);
+  const url = iconUrl(icon);
+  $("icon").src = url || "favicon.png";
+  $("remove").hidden = !url;
 }
 
 async function saveIcon(icon) {
@@ -191,6 +150,7 @@ async function show(user) {
   if (!user) return;
   $("who").textContent = user.name;
   showIcon(user.icon);
+  restore(user.icon);
   if (user.role !== "admin") return;
   const { users } = await api("users");
   for (const u of users) {
@@ -225,18 +185,6 @@ $("form").addEventListener("submit", async e => {
   $("submit").disabled = false;
 });
 
-$("pick").addEventListener("click", () => $("file").click());
-$("file").addEventListener("change", async () => {
-  const file = $("file").files[0];
-  $("file").value = "";
-  if (!file) return;
-  try {
-    const icon = await shrink(file).catch(() => { throw new Error("この画像は読めません"); });
-    await saveIcon(icon);
-    chosen = null;
-    $("message").textContent = "アイコンを変えました";
-  } catch (err) { $("message").textContent = err.message; }
-});
 $("remove").addEventListener("click", async () => {
   try { await saveIcon(null); chosen = null; $("message").textContent = "アイコンを消しました"; }
   catch (err) { $("message").textContent = err.message; }
@@ -248,27 +196,33 @@ let color = "";
 let chosen = null;   // いま使っている絵(色を変えたら作り直す)
 const previews = [];
 
-const svgUrl = animal => "data:image/svg+xml," + encodeURIComponent(animalSvg(animal, color || undefined));
+const svgUrl = animal => iconUrl(animal[0] + "|" + color);
 
-// 絵を小さい画像にして保存する
+// 絵と色の組み合わせを保存する
 async function useAnimal(animal) {
   try {
-    const img = new Image();
-    img.src = svgUrl(animal);
-    await img.decode();
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    c.getContext("2d").drawImage(img, 0, 0, 128, 128);
-    await saveIcon(c.toDataURL("image/png"));
+    await saveIcon(animal[0] + "|" + color);
     chosen = animal;
     $("message").textContent = animal[0] + "のアイコンにしました";
   } catch (err) { $("message").textContent = err.message; }
 }
 
-function setColor(value) {
+// 色の見た目をそろえる
+function paint(value) {
   color = value;
   for (const b of $("colors").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.color === value);
   previews.forEach(([img, animal]) => { img.src = svgUrl(animal); });
+}
+
+// 保存してあるアイコンから、いまの絵と色を思い出す
+function restore(icon) {
+  const [name, value] = (icon || "").split("|");
+  chosen = ANIMALS.find(a => a[0] === name) || null;
+  paint(chosen ? value || "" : "");
+}
+
+function setColor(value) {
+  paint(value);
   if (chosen) useAnimal(chosen);
 }
 
