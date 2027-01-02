@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.57pre</div>
+<div id="ver">β1.0.58pre</div>
 
 <script>
 "use strict";
@@ -672,7 +672,7 @@ function chime(d){                        // 皿の倍率の当たりの音（d:
   tone(700*Math.pow(2, [0,4,7][d]/12), 0, .15, .08);      // 700Hz、長3度上、完全5度上（半音4つ・7つ分）
 }
 // 皿で当たった玉の出口：盤の左右の端の、小さい大砲。塔の上をねらって、中央の斜め上へ撃つ（持ち玉へは、下の穴に落ちたとき入る）
-const CANNON = {x:72, y:180, vx:257, vy:-306, len:21};      // 左の大砲の場所と、玉の速さ（右は鏡うつし）。釘の列と列の間を抜ける向き
+const CANNON = {x:48, y:208, vx:270, vy:-321, len:21};      // 左の大砲の場所と、玉の速さ（右は鏡うつし）。釘の列と列の間を抜ける向き
 const AGAIN = .05;      // 撃った玉が、また扉に入れる割合。多いと、玉が増えつづけて止まらなくなる
 const SHUT = [[144,172,144,192],[216,172,216,192]];      // 入れない玉にとっての、閉まったままの扉
 const inGun = b => b.payout && b.life < .06;      // 筒の中にいる間（見えず、釘にも当たらない）
@@ -829,13 +829,15 @@ function resize(){
   for (const [x1,y1,x2,y2] of springs) { c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); }
   update();
 }
-function drawExits(dt){                    // 皿で当たった玉を撃つ、左右の大砲。撃つと少し引っこんで、口が光る
-  const box = (x,y,w,h,r,c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill(); }, L = CANNON.len;
+function drawExits(dt){                    // 皿で当たった玉を撃つ、左右の大砲。壁に取り付けた、暗い紺の小さな筒。撃つと少し引っこむ
+  const box = (x,y,w,h,r,c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill(); }, L = CANNON.len, EDGE = "#a98a45", BODY = "#2c3152";
   PAY_EXITS.forEach(([x,y,side],i) => { const on = exitGlow[i]/.12; exitGlow[i] = Math.max(0, exitGlow[i]-dt);
-    g.save(); g.translate(x,y); g.scale(-side,1); g.rotate(Math.atan2(CANNON.vy, CANNON.vx)); g.translate(-3*on,0);      // 左を基準に描いて、右は鏡うつし
-    if (on > 0) { g.globalAlpha = on; circle(g, L+3, 0, 7, "#fff27a"); g.globalAlpha = 1; }
-    box(-2,-7.5,L+2,15,4,"#7a5200"); box(0,-5.5,L-1,11,3,"#ffd34d"); box(2,-4,L-6,2,1,"#fff6c8"); box(L-5,-8,6,16,2,"#7a5200"); box(L-4,-7,4,14,1.5,"#ff6b6b"); g.restore();
-    circle(g,x,y,9,"#7a5200"); circle(g,x,y,7.3,"#4da3ff"); circle(g,x-2,y-2,2,"#cfe6ff"); });
+    g.save(); g.translate(x,y); g.scale(-side,1);      // 左を基準に描いて、右は鏡うつし
+    box(-21,-4,20,8,1.5,EDGE); box(-21,-2.8,20,5.6,1,BODY);      // 壁につなぐ腕
+    g.rotate(Math.atan2(CANNON.vy, CANNON.vx)); g.translate(-2.5*on,0);
+    if (on > 0) { g.globalAlpha = on*.6; circle(g, L+1, 0, 5, "#e8d9a0"); g.globalAlpha = 1; }
+    box(-2,-6.2,L+2,12.4,3,EDGE); box(-1,-5,L,10,2,BODY); box(3,-3.6,L-7,1.6,.8,"#545c8a"); box(L-4,-6.8,4,13.6,1.2,EDGE); g.restore();
+    circle(g,x,y,7.6,EDGE); circle(g,x,y,6.4,BODY); circle(g,x,y,2,EDGE); });
 }
 function windmill(m){                       // 三つまたの羽根
   for (const [wide, col] of [[6.4,"#7a5200"],[4.2,"#ffd75e"]]) { g.strokeStyle = col; g.lineWidth = wide; g.lineCap = "round"; g.beginPath();
