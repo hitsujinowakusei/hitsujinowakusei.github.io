@@ -681,9 +681,9 @@ const PAY_EXITS = [-1,1].map(side => [CX+side*(CX-CANNON.x), CANNON.y, side]);  
 const exitGlow = [0,0];                    // 撃った大砲を光らせて、少し引っこめる残り秒数
 let paying = 0, payWait = 0, payN = 0;     // まだ出していない玉の数、次に出すまでの秒数、出口の順番
 function payout(n){ paying += n; }
-function sendPayout(dt){                    // 1玉ずつ、約0.263秒おき（1秒に3.8玉）に、左右の大砲から順番に撃つ
+function sendPayout(dt){                    // 1玉ずつ、約0.132秒おき（左右それぞれ1秒に3.8玉、合わせて7.6玉）に、左右の大砲から順番に撃つ
   if (paying <= 0) return; payWait -= dt; if (payWait > 0) return;
-  payWait = 1/3.8; paying--; const [x,y,side] = PAY_EXITS[payN++ % PAY_EXITS.length];
+  payWait = 1/7.6; paying--; const [x,y,side] = PAY_EXITS[payN++ % PAY_EXITS.length];
   exitGlow[side > 0 ? 1 : 0] = .12; const f = .94+Math.random()*.1;
   balls.push({x, y, rail:-1, v0:0, v:0, vx:-side*CANNON.vx*f, vy:CANNON.vy*f, dish:-1, life:0, payout:true, shut:Math.random() >= AGAIN});   // 出口から出た玉のしるし：穴に落ちたら持ち玉へ入る
   tone(880,0,.02,.03,"square");
