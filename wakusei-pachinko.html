@@ -26,7 +26,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd3
 .chip[hidden]{display:none}
 #ctl{position:absolute;left:0;right:0;top:130cqw;bottom:0;padding:2.2cqw 4cqw 0;display:grid;grid-template-columns:minmax(0,1fr);gap:1.5cqw;align-content:start;background:#1c1527;border-top:1.2cqw solid #ffd75e;border-radius:7cqw 7cqw 0 0}
 .row{display:flex;gap:2cqw;align-items:stretch}
-.pwrap{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}#power{height:4.6cqw;width:100%;min-width:0;accent-color:#ffd34d;margin:0}.ticks{position:absolute;left:2.4cqw;right:2.4cqw;top:100%;height:1.6cqw;margin-top:-.6cqw;pointer-events:none}.ticks i{position:absolute;top:0;bottom:0;width:.4cqw;margin-left:-.2cqw;background:#edf2fc;opacity:.75}
+.pwrap{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}#power{height:4.6cqw;width:100%;min-width:0;accent-color:#ffd34d;margin:0}.ticks{position:absolute;left:2.4cqw;right:2.4cqw;top:100%;height:1.6cqw;margin-top:-.6cqw;pointer-events:none;border-radius:.8cqw;background:linear-gradient(to right,rgba(255,255,255,.35),rgba(255,211,77,.4),rgba(230,60,60,.45))}.ticks i{position:absolute;top:0;bottom:0;width:.4cqw;margin-left:-.2cqw;background:#edf2fc;opacity:.75}
 .row label{line-height:1.2;font-size:3.8cqw;font-weight:700;align-self:center}
 .row>button{background:#43325c;border-radius:2.4cqw;font-size:5.4cqw;width:11cqw;height:8.2cqw}
 .row>#max{font-size:3.8cqw;width:14cqw}
@@ -93,7 +93,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <button class="chip" id="how" type="button" aria-label="遊び方">？</button><button class="chip" id="soundBtn" type="button">音</button>
   </div>
   <div id="ctl">
-    <div class="row"><label for="power">強さ</label><span class="pwrap"><input id="power" type="range" min="0" max="100" value="20"><span class="ticks" aria-hidden="true"><i style="left:0%"></i><i style="left:8%"></i><i style="left:17%"></i><i style="left:25%"></i><i style="left:33%"></i><i style="left:42%"></i><i style="left:50%"></i><i style="left:58%"></i><i style="left:67%"></i><i style="left:75%"></i><i style="left:83%"></i><i style="left:92%"></i><i style="left:100%"></i></span></span></div>
+    <div class="row"><label for="power">強さ</label><span class="pwrap"><input id="power" type="range" min="0" max="100" step="any" value="0"><span class="ticks" aria-hidden="true"><i style="left:0%"></i><i style="left:8%"></i><i style="left:17%"></i><i style="left:25%"></i><i style="left:33%"></i><i style="left:42%"></i><i style="left:50%"></i><i style="left:58%"></i><i style="left:67%"></i><i style="left:75%"></i><i style="left:83%"></i><i style="left:92%"></i><i style="left:100%"></i></span></span></div>
     <div class="row"><button id="down" type="button" aria-label="倍率を下げる">−</button><div id="betInfo" aria-live="polite"></div>
       <button id="up" type="button" aria-label="倍率を上げる">＋</button><button id="max" type="button">MAX</button></div>
     <div class="row"><div id="purse">持ち玉<b id="have"></b><small id="since"></small></div><button id="fire" type="button"><span id="knob">打つ</span><span id="fireText"></span></button></div>
@@ -159,7 +159,7 @@ const RUSH = 110;              // 一番下の皿の抽選で「継続」が出�
 const FULL = 200, WIDE = 6;               // メーターが満タンになる玉の数と、そのとき扉が開く秒数
 const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
-const HOLES = [2,3,4,5], TURN = [90,60,45,36];                  // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度
+const HOLES = [2,3,4,5], TURN = [90,270,270,54];                // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度。当たりの穴が、いつも中央の奥側（270度）に来るように回した
 const PASS = [2,5,10];                    // 1〜3段目の皿を抜けたときにもらえる玉の数。4段目はPAY.jackpot
 const DIFF = {easy:{keep:1/2, hole:4.6, start:50000}, normal:{keep:1/3, hole:3.8, start:10000}, hard:{keep:1/4, hole:3.3, start:5000}, hardcore:{keep:1/5, hole:2.9, start:3000}};   // 難易度：継続の出やすさと、皿の穴の大きさ（ノーマルは今のまま。数字は案で、戻りは測って決める）
 let diffName = "normal";
@@ -174,7 +174,9 @@ const W = 360, H = 490, R = 3.5, PIN = 1.5;   // Rは玉の半径（上皿の玉
 const CX = 180, TOP = 226, LOW = 280, RO = 169, RI = 153, DEEP = 162;   // ROは外がわ、RIはレールの内がわの半径
 const GL = {ax: CX-RI-1, ay: LOW, bx: CX-RI-1, by: LOW+DEEP-13, fx: CX-17, fy: LOW+DEEP};   // 左の下のガイド：真ん中（LOW）から下は鉛直の直線、そのあと出口（OUT）へ少し下る床。描くのも当たりも、この点を使う
 const GR = {ax: CX+RI+1, ay: LOW, bx: CX+RI+1, by: LOW+DEEP-13, fx: CX+17, fy: LOW+DEEP};   // 右の下のガイド：左と同じく、真ん中から下は鉛直、そのあと出口へ少し下る床
-const EXIT = Math.PI*.25;                          // レールの出口の角度（左から45度）
+const EXIT = Math.PI*.25;
+const RAIL_S = (LOW+40-TOP) + ((RI+RO)/2)*EXIT;   // レールの下から出口まで、玉が進む長さ（px）
+const RAIL_DECEL = GRAVITY;                        // レールの中で、どの位置でも同じ減速（重力分。固定倍率で強くしてもよい）                          // レールの出口の角度（左から45度）
 const LOWBOX = 414;
 const pins = [], rails = [], walls = [], pockets = [];
 // 皿：物理の計算はどの皿も同じ大きさで行い、画面に出すときだけsize倍する（一番上は小さく、下の3枚は大きい）
@@ -303,15 +305,22 @@ function gain(b, mult, x, y){
 }
 
 /* ---------- 4. 動き ---------- */
-function shoot(power){                     // レールの下から打ち出す。強さは毎回わずかにばらつく
-  balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v:(225 + power*2.1) * (1 + (Math.random()-.5)*.06), vx:0, vy:0, dish:-1, life:0});
+// 強さは連続（0〜100）。出口の速さは、いちばん弱いところ75から、いちばん強いところ429まで
+const V0_MIN = 450, V0_MAX = 676;   // 打ち出しの速さ。450は出口まで届かず戻る。676で出口の速さ429
+function strength(){ const t = Number($("power").value)/100; return V0_MIN + (V0_MAX-V0_MIN)*t; }   // 今の打ち出しの速さ
+function shoot(v0){                        // レールの下から打ち出す。v0は打ち出しの速さ。毎回わずかにばらつく
+  v0 *= (1 + (Math.random()-.5)*.06);
+  balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v0, v:0, vx:0, vy:0, dish:-1, life:0});
 }
-function ride(b, dt){                      // レールの中：まっすぐ上がり、円にそって右上へ飛び出す
-  const r = (RI+RO)/2, up = LOW+40-TOP; b.rail += 620*dt;
+function ride(b, dt){                      // レールの中：一定の減速で上がる。出口まで届かなければ、レールを下へ戻って、発射のところで消える
+  const r = (RI+RO)/2, up = LOW+40-TOP;
+  if (b.u === undefined) b.u = b.v0;
+  b.u -= RAIL_DECEL*dt; b.rail += b.u*dt;
+  if (b.rail <= 0 && b.u < 0) { b.dead = true; have++; update(); save(); return; }   // 出口へ届かずに戻った玉は、持ち玉に1つ戻す
   if (b.rail < up) { b.x = CX-r; b.y = LOW+40-b.rail; return; }
   const a = Math.min(EXIT+.06, (b.rail-up)/r);
   b.x = CX - Math.cos(a)*r; b.y = TOP - Math.sin(a)*r;
-  if (a > EXIT+.05) { b.vx = Math.sin(a)*b.v; b.vy = -Math.cos(a)*b.v; b.rail = -1; }
+  if (a > EXIT+.05 && b.u > 0) { b.v = b.u; b.vx = Math.sin(a)*b.v; b.vy = -Math.cos(a)*b.v; b.rail = -1; }
 }
 // 入口の扉：閉じているときは屋根の形で玉をはじき、開くと左右へ横向きに広がって玉を拾う
 const door = {t:0, o:0};                   // tは残り秒数、oは開きぐあい（0で閉、1で全開）
@@ -338,17 +347,19 @@ function step(dt){                         // dt秒だけ進める
   wait -= dt;
   if ((firing || queued) && wait <= 0) {            // queuedは、短く押しても必ず1玉は打つための印
     wait = INTERVAL; queued = false;
-    if (rush > 0) { rush--; shoot(Number($("power").value)); save(); tone(700,0,.04,.04,"square"); if (!rush) { note3 = "ラッシュ終了"; noteT = 1.6; } }      // ラッシュ中は玉がへらない
-    else if (have > 0 || lend()) { have--; since++; fill(); shoot(Number($("power").value)); save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
+    if (rush > 0) { rush--; shoot(strength()); save(); tone(700,0,.04,.04,"square"); if (!rush) { note3 = "ラッシュ終了"; noteT = 1.6; } }      // ラッシュ中は玉がへらない
+    else if (have > 0 || lend()) { have--; since++; fill(); shoot(strength()); save(); tone(520,0,.03,.03,"square"); }      // 玉がなくなったら、自動で借りる
     else if (!balls.length) stop();
     update();
   }
-  for (const b of balls) { if (b.hold > 0) { b.hold -= dt; if (b.hold <= 0) { b.hold = 0; enterSide(b); } continue; } b.life += dt; b.rail >= 0 ? ride(b, dt) : b.dish < 0 ? fall(b, dt) : b.slide ? glide(b, dt) : roll(b, dt); }
+  for (const b of balls) { if (b.hold > 0) { b.hold -= dt; if (b.hold <= 0) { b.hold = 0; enterSide(b); } continue; } b.life += dt; if (b.y < 0) b.flew = true; b.rail >= 0 ? ride(b, dt) : b.dish < 0 ? fall(b, dt) : b.slide ? glide(b, dt) : roll(b, dt); }
   const n = balls.length; balls = balls.filter(b => !b.dead); if (n && !balls.length) { fit(); update(); }
   if (mode === "pachi" && !firing && !busy() && money < UNIT && !$("over").open) broke();
 }
 function fall(b, dt){                      // 釘の間を落ちる
   b.vy += GRAVITY*dt; b.x += b.vx*dt; b.y += b.vy*dt;
+  // 盤の外から落ちた玉は、釘・壁・扉・入り口にぶつからず、溝のルートをそのまま落ちる
+  if (b.flew) { if ((b.y > LOW+DEEP-R-9 && Math.abs(b.x-CX) < 17) || b.y > H+10 || b.life > 25) b.dead = true; return; }
   rim(b);
   b.still = Math.hypot(b.vx,b.vy) < 25 ? (b.still || 0) + dt : 0;                    // どこかで止まったら、軽くはじく
   if (b.still > .4) { b.still = 0; b.vx += (Math.random()-.5)*120; b.vy -= 70; }
@@ -362,7 +373,7 @@ function fall(b, dt){                      // 釘の間を落ちる
   for (const w of rails) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R+PIN); }      // 釘の坂
   if (b.y > 160 && b.y < 205) for (const w of wings()) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }      // 入口の扉
   if (door.o > .5 && b.y > 172 && b.y < 192 && ((b.vx > 0 && b.x > 139 && b.x < 149) || (b.vx < 0 && b.x > 211 && b.x < 221))) { tone(660,0,.12,.06); b.side = b.x < CX ? -1 : 1; b.hold = .5; b.vx = b.vy = 0; return; }   // 開いた扉から入った玉は、0.5秒ほど消えてから皿へ出る
-  for (const p of pockets) if (p.type === "gate" ? b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5 : Math.abs(b.x-p.x) < p.w && b.y > p.y+1 && b.y < p.y+11) {      // 1と2は、箱の中までしっかり入ったら当たり
+  for (const p of pockets) if (p.type === "gate" ? !b.flew && b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5 : Math.abs(b.x-p.x) < p.w && b.y > p.y+1 && b.y < p.y+11) {      // 1と2は、箱の中までしっかり入ったら当たり
     if (PAY[p.type]) gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
     if (p.type === "gate") enter(b, 0); else { b.dead = true; openDoor(OPEN[p.type]); }
     return;
@@ -371,7 +382,7 @@ function fall(b, dt){                      // 釘の間を落ちる
 }
 function rim(b){                           // 丸いふち：外へ出ようとしたら、内がわへ押し戻す
   const dx = b.x-CX;
-  if (b.y >= LOW && (dx < 0 ? (b.y < GL.by || b.x < GL.fx) : (b.y < GR.by || b.x > GR.fx))) {   // 真ん中から下の直線のガイド（左右）の内がわに押し戻す
+  if (!b.flew && b.y >= LOW && (dx < 0 ? (b.y < GL.by || b.x < GL.fx) : (b.y < GR.by || b.x > GR.fx))) {   // 真ん中から下の直線のガイド（左右）の内がわに押し戻す
     const G = dx < 0 ? GL : GR;
     const [A,B] = b.y < G.by ? [[G.ax,G.ay],[G.bx,G.by]] : [[G.bx,G.by],[G.fx,G.fy]];
     const ux = B[0]-A[0], uy = B[1]-A[1], len = Math.hypot(ux,uy);
