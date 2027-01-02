@@ -106,9 +106,11 @@ dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:8px 0;font-size:15px;lin
 dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;background:#ffd34d;font-size:17px}
 /* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.2pre」 */
 #ver{position:fixed;left:6px;bottom:4px;z-index:10;font-size:12px;font-weight:700;color:#aab4cc;pointer-events:none}
+#devBar{position:fixed;top:0;left:0;right:0;z-index:50;background:#7a1030;color:#fff;font:12px/1.2 sans-serif;padding:3px 6px;display:flex;gap:8px;align-items:center}#devBar[hidden]{display:none}#devBar button{font:inherit;padding:2px 8px;border-radius:4px;border:1px solid #fff;background:#fff3;color:#fff}
 </style>
 </head>
 <body>
+<div id="devBar" hidden><button id="devGrid" type="button">グリッド表示</button><span>開発用（pre だけに出る）</span></div>
 <div id="app">
   <canvas id="board" aria-label="玉が釘に当たりながら落ちる盤面。4つの皿を全部抜けると大当たり"></canvas>
   <div id="top">
@@ -175,7 +177,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.4pre</div>
+<div id="ver">β1.0.5pre</div>
 
 <script>
 "use strict";
@@ -207,7 +209,8 @@ const W = 360, H = 490, R = 3.5, PIN = 1.5;   // Rは玉の半径（上皿の玉
 const GRID = 10;
 const cell = (c, r) => [c*GRID, r*GRID];      // マス番号（列・行）を、盤面のpxに直す。例: cell(18, 22) → [180, 220]
 // デバッグ用：アドレスの最後に ?grid を付けると、マスの線を薄く出す（通常の画面には出ない）
-const DEBUG_GRID = new URLSearchParams(location.search).has("grid");
+let DEBUG_GRID = new URLSearchParams(location.search).has("grid");
+const IS_PRE = location.hostname === "pre.hitsujinowakusei.pages.dev";   // preで開いたときだけ、開発者用のバーを出す（本番では出ない）
 // 盤面の形：上は円、真ん中はまっすぐ、下はだ円。左側にはせまいレール（玉の通り道）がある
 const CX = 180, TOP = 226, LOW = 280, RO = 169, RI = 153, DEEP = 162;   // ROは外がわ、RIはレールの内がわの半径
 const GL = {ax: CX-RI-1, ay: LOW, bx: CX-RI-1, by: LOW+DEEP-13, fx: CX-17, fy: LOW+DEEP};   // 左の下のガイド：真ん中（LOW）から下は鉛直の直線、そのあと出口（OUT）へ少し下る床。描くのも当たりも、この点を使う
@@ -215,12 +218,12 @@ const GR = {ax: CX+RI+1, ay: LOW, bx: CX+RI+1, by: LOW+DEEP-13, fx: CX+17, fy: L
 const EXIT = Math.PI*.25;
 const RAIL_S = (LOW+40-TOP) + ((RI+RO)/2)*EXIT;   // レールの下から出口まで、玉が進む長さ（px）
 const RAIL_DECEL = GRAVITY;                        // レールの中で、どの位置でも同じ減速（重力分。固定倍率で強くしてもよい）                          // レールの出口の角度（左から45度）
-const LOWBOX = 414;
+const LOWBOX = 410;
 const pins = [], rails = [], walls = [], pockets = [];
 // 皿：物理の計算はどの皿も同じ大きさで行い、画面に出すときだけsize倍する（一番上は小さく、下の3枚は大きい）
 const DISH = {r:43, ring:26, hole:3.8, y:[186,236,287,338], size:[.74,1.5,1.5,1.5], squash:Math.sin(20*Math.PI/180), win:[1,0,0,3]};
 const GATE = 148;                                  // 入口の高さ
-pockets.push({x:74,y:338,w:9.5,type:"side"}, {x:286,y:338,w:9.5,type:"side"}, {x:180,y:LOWBOX,w:11,type:"low"});
+pockets.push({x:70,y:340,w:9.5,type:"side"}, {x:290,y:340,w:9.5,type:"side"}, {x:180,y:LOWBOX,w:11,type:"low"});
 // 皿をかこむ塔：上は細く、途中から左右に張り出す
 const TOWER = [[167,GATE],[144,GATE+20],[144,196],[97,222],[103,350],[126,376]];
 for (let i=1;i<TOWER.length;i++) { const [a,b] = TOWER[i-1], [c,d] = TOWER[i]; walls.push([a,b,c,d],[W-a,b,W-c,d]); }
@@ -241,25 +244,25 @@ const line = (x1, y1, x2, y2, n) => { for (let i=0;i<n;i++) one(x1+(x2-x1)*i/(n-
 const row  = (x1, y1, x2, y2, n) => { line(x1,y1,x2,y2,n); line(W-x1,y1,W-x2,y2,n); };
 const arc = (r, a, b) => { const n = Math.max(1, Math.round(Math.abs(b-a)*Math.PI/180*r/11.5)); for (let i=0;i<=n;i++) { const q = (a+(b-a)*i/n)*Math.PI/180; one(CX+Math.sin(q)*r, TOP-Math.cos(q)*r); } };   // ふちに沿った列。角度は真上が0度
 const slope = (x1,y1,x2,y2,n) => { line(x1,y1,x2,y2,n); rails.push([x1,y1,x2,y2]); };      // 坂：列のすき間に引っかからず、上をなめらかに転がる
-one(CX,94); line(146,108, 163,98, 2); line(197,98, 214,108, 2);          // 天釘：玉が左右に分かれる
-slope(129,119, 149,131, 3);                                    // 左は「入口へ続く道」
-slope(214,124, 238,138, 3);                                    // 右は「外へ流れる道」
-line(246,92, 248,114, 3);                                      // 戻し釘：強く打った玉が、真ん中へ戻るのを止める
+one(CX,90); line(150,110, 160,100, 2); line(200,100, 210,110, 2);          // 天釘：玉が左右に分かれる
+slope(130,120, 150,130, 3);                                    // 左は「入口へ続く道」
+slope(210,120, 240,140, 3);                                    // 右は「外へ流れる道」
+line(250,90, 250,110, 3);                                      // 戻し釘：強く打った玉が、真ん中へ戻るのを止める
 // 三枚ばね：天釘の下に、左右と真ん中の3枚の板。玉をはね分ける（ふさいだ入り口の真上）
-const springs = [[160,120,168,114], [W-160,120,W-168,114], [CX,108,CX,120]];
+const springs = [[160,120,170,110], [W-160,120,W-170,110], [CX,110,CX,120]];
 for (const s of springs) slope(...s, 2);
-nail(122,154); nail(118,182); nail(76,206);      // すきまを埋める釘：左の中ほどが、スカスカだった
+nail(120,150); nail(120,180); nail(80,210);      // すきまを埋める釘：左の中ほどが、スカスカだった
 arc(128,-62,-47); arc(128,45,62); arc(104,-66,-52); arc(104,52,66);      // ふちに沿った列
 arc(138,-92,-78); arc(138,78,92);
-nail(50,238); nail(84,246);                          // よろい釘：こぼれた玉を、風車へ集める
-slope(31,284, 43,294, 2); slope(W-31,284, W-43,294, 2); nail(82,288); 
+nail(50,240); nail(80,250);                          // よろい釘：こぼれた玉を、風車へ集める
+slope(30,280, 40,290, 2); slope(W-30,280, W-40,290, 2); nail(80,290); 
 // 「1」の箱へ玉を集める坂と、下の坂を「2」の箱まで伸ばした所（戻りを合わせるため）
-slope(60,321, 67.5,334, 3); slope(W-60,321, W-67.5,334, 3); slope(88,321, 80.5,334, 3); slope(W-88,321, W-80.5,334, 3);
-slope(151,400, 173,411, 3); slope(W-151,400, W-173,411, 3);
-slope(88,378, 116,389, 4); slope(W-88,378, W-116,389, 4); slope(135,393, 151,400, 2); slope(W-135,393, W-151,400, 2);                       // 「2」の穴へ続く坂
+slope(60,320, 70,330, 3); slope(W-60,320, W-70,330, 3); slope(90,320, 80,330, 3); slope(W-90,320, W-80,330, 3);
+slope(150,400, 170,410, 3); slope(W-150,400, W-170,410, 3);
+slope(90,380, 120,390, 4); slope(W-90,380, W-120,390, 4); slope(140,390, 150,400, 2); slope(W-140,390, W-150,400, 2);                       // 「2」の穴へ続く坂
 for (const p of pockets) if (p.type !== "gate") {              // 「1」「2」の箱：左右のふちと底は固く、上の口からしか入れない
   const a = p.x-p.w-PIN, b = p.x+p.w+PIN; rails.push([a,p.y-3,a,p.y+11], [b,p.y-3,b,p.y+11], [a,p.y+11,b,p.y+11]); }
-const mills = [[62,262],[W-62,262],[104,118],[268,140]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
+const mills = [[60,260],[W-60,260],[100,120],[270,140]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
 const BLADE = 12;                         // 風車の羽根の長さ
 const holeAt = (d,i) => { const a = TURN[d]*Math.PI/180 + i*2*Math.PI/HOLES[d]; return [Math.cos(a)*DISH.ring, Math.sin(a)*DISH.ring]; };
 function view(d, x, y){                            // 皿の上の位置を、手前の20度上から見た画面の位置に直す（奥行きがsin20度＝約0.34倍に縮む）
@@ -273,6 +276,12 @@ function chute(d, u){                              // すべり台：d段目の�
 
 /* ---------- 3. 状態と保存 ---------- */
 const $ = id => document.getElementById(id);
+// 開発者用（pre のみ）：上のバーで、マス目の線を出したり消したりする
+if (IS_PRE) {
+  $("devBar").hidden = false;
+  const btn = $("devGrid"), label = () => { btn.textContent = "グリッド表示：" + (DEBUG_GRID ? "入" : "切"); };
+  label(); btn.onclick = () => { DEBUG_GRID = !DEBUG_GRID; label(); };
+}
 let mode = "title";                        // 今の画面：title・menu・pachi・ranch・job・shop
 const bonus = {left:0, t:0, keep:false, paid:false, tick:0};      // 一番下の皿の抽選：leftは残り回数、tは今の回の経過秒数
 let rush = 0, meter = 0;                   // もこもこラッシュの残り玉数と、メーターにたまった玉の数
