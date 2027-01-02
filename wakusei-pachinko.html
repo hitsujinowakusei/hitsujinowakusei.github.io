@@ -175,7 +175,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.8pre</div>
+<div id="ver">β1.0.9pre</div>
 
 <script>
 "use strict";
@@ -466,6 +466,7 @@ function enter(b, d){                      // 皿に入る。1段目はふちの
   const a = d ? -.1 : Math.random()*2*Math.PI, r = d ? 31 : 36, v = (d ? 120 + Math.random()*130 : 150 + Math.random()*70) * (Math.random() < .5 ? -1 : 1);
   b.dish = d; b.life = 0; b.slide = null; b.x = Math.cos(a)*r; b.y = Math.sin(a)*r; b.vx = -Math.sin(a)*v; b.vy = Math.cos(a)*v;
   if (d === 3) [0,.25,.5].forEach(t => tone(196,t,.22,.08));      // 一番下の皿：まわりが暗くなる
+  if (d) [660,880].forEach((f,i) => tone(f, i*.08, .12, .05, "sine"));   // 皿から次の皿へ移る音：やわらかく2音上がる（ゲートから入るときは鳴らさない）
 }
 function roll(b, dt){                      // 惑星の上：くぼんだ輪に引かれながら、まさつで遅くなる
   const r = Math.hypot(b.x,b.y) || 1, pull = -90*(r-DISH.ring) - (b.vx*b.vx+b.vy*b.vy)/r;
