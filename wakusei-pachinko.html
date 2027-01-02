@@ -98,7 +98,7 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane>.low{grid-column:1/-1;height:9cqw}
 #diffPane button:not(.tut){height:12cqw;font-size:4.2cqw;padding:0 3cqw;gap:2cqw}
 #diffPane .tut{font-size:3.2cqw;padding:0 2.5cqw;gap:1.5cqw}   /* 2列では、チュートリアルも同じ文字の大きさ */
-#diffPane button small{font-size:2.3cqw;line-height:1.15;margin:0}
+#diffPane button small{font-size:2.3cqw;line-height:1.15;margin:0;white-space:pre-line}
 #diffPane button:not(.tut):not(.low){font-size:3.8cqw;line-height:1.1}   /* 2行の説明でも縁に触れない大きさ */
 #diffPane .en{display:none}   /* 2列では英語の名前を出さない */
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
@@ -157,12 +157,13 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
       <button class="low" id="sheepBack" type="button">メニューへ戻る</button>
     </div>
     <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
-      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="dtx">イージー<span class="en"> / Easy</span><small>最初5万円。皿の穴が大きい</small></span></button>
-      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="dtx">ノーマル<span class="en"> / Normal</span><small>中級：最初1万円。いまの遊び方</small></span></button>
-      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="dtx">ハード<span class="en"> / Hard</span><small>上級：最初5千円。皿の穴が小さい</small></span></button>
-      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい"><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
-      <button type="button" class="tut" data-diff="tutorial" data-note="初心者向け・1万円から"><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル<span class="en"> / Tutorial</span><small>初心者向け・1万円から</small></span></button>
-      <button type="button" class="d-free" id="diffFree" disabled><span class="dtx">フリー<small>準備中（無限に遊べる）</small></span></button>
+      <button type="button" class="d-easy" data-diff="easy" data-note="初めての人へ"><span class="dtx">イージー<span class="en"> / Easy</span><small>初めての人へ</small></span></button>
+      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="ほどよく遊びたい人へ"><span class="dtx">ノーマル<span class="en"> / Normal</span><small>ほどよく遊びたい人へ</small></span></button>
+      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="慣れてきた人へ"><span class="dtx">ハード<span class="en"> / Hard</span><small>慣れてきた人へ</small></span></button>
+      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="腕に自信がある人へ"><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>腕に自信がある人へ</small></span></button>
+      <button type="button" class="tut" data-diff="tutorial" data-note="遊び方を知りたい人へ"><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル<span class="en"> / Tutorial</span><small>遊び方を知りたい人へ</small></span></button>
+      <button type="button" class="d-free" id="diffFree" disabled><span class="dtx">フリー<small>ずっと遊びたい人へ
+終わりなし・準備中</small></span></button>
       <button class="low" id="diffBack" type="button">戻る</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
@@ -185,7 +186,8 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.29pre</div>
+<dialog id="goalBox"><h2 id="goalTitle"></h2><p id="goalText"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div></dialog>
+<div id="ver">β1.0.30pre</div>
 
 <script>
 "use strict";
@@ -204,7 +206,8 @@ const INTERVAL = .42;                    // 打ち出す間隔（秒）
 const GRAVITY = 620, BOUNCE = .5;        // 重力と、はね返りの強さ
 const HOLES = [2,3,4,5], TURN = [90,270,270,54];                // 皿ごとの穴の数（当たりはそのうち1つ）と、最初の穴の角度。当たりの穴が、いつも中央の奥側（270度）に来るように回した
 const PASS = [2,5,10];                    // 1〜3段目の皿を抜けたときにもらえる玉の数。4段目はPAY.jackpot
-const DIFF = {easy:{keep:1/2, hole:4.6, start:50000}, normal:{keep:1/3, hole:3.8, start:10000}, hard:{keep:1/4, hole:3.3, start:5000}, hardcore:{keep:1/5, hole:2.9, start:3000}, tutorial:{keep:1/2, hole:4.6, start:10000}};   // チュートリアルは、いまはイージーの設定で、所持金1万円から   // 難易度：継続の出やすさと、皿の穴の大きさ（ノーマルは今のまま。数字は案で、戻りは測って決める）
+const DIFF = {easy:{keep:1/2, hole:4.6, start:50000, goal:1e6}, normal:{keep:1/3, hole:3.8, start:10000, goal:5e6}, hard:{keep:1/4, hole:3.3, start:5000, goal:1e7}, hardcore:{keep:1/5, hole:2.9, start:3000, goal:1e8}, tutorial:{keep:1/2, hole:4.6, start:10000, goal:2e4}};   // チュートリアルは、いまはイージーの設定で、所持金1万円から   // 難易度：継続の出やすさと、皿の穴の大きさ（ノーマルは今のまま。数字は案で、戻りは測って決める）
+const goalYen = n => n >= 1e8 ? n/1e8+"億円" : n/1e4+"万円";   // goal：所持金がこの額に届いたら、その難易度はクリア
 let diffName = "normal";
 function applyDiff(){ const d = DIFF[diffName] || DIFF.normal; KEEP = d.keep; DISH.hole = d.hole; }
 const SHEEP_COLORS = [{id:"white", name:"白", color:"", need:null}, {id:"gray", name:"グレー", color:"#9aa3b5", need:"g10"}, {id:"goldsheep", name:"金色", color:"#ffd95c", need:"g1000"}, {id:"silver", name:"銀色", color:"#d5dce8", need:"g100"}, {id:"rainbow", name:"虹色", color:"rainbow", need:"g1oku"}];   // 羊の色：白は最初から。ほかは目標を届けると選べる
@@ -294,16 +297,17 @@ let mode = "title";                        // 今の画面：title・menu・pach
 const bonus = {left:0, t:0, keep:false, paid:false, tick:0};      // 一番下の皿の抽選：leftは残り回数、tは今の回の経過秒数
 let rush = 0, meter = 0;                   // もこもこラッシュの残り玉数と、メーターにたまった玉の数
 const sheep = {love:0, own:[], wear:{}, color:"", fur:""};     // 自分の羊：なつき度、持っている物、身につけている物、羊の色（羊の色の画面）、おみせの色の毛（fur）
+let cleared = false;                       // いまの遊びで、難易度の目標をクリアしたか（お知らせは1回だけ）
 let wins = 0, since = 0;                    // 大当たりの回数と、前の大当たりから打った玉の数
 let money = START, have = 0, best = START,            // moneyは所持金（円）、haveは持ち玉（個）
    works = 0, rate = 0, balls = [], pops = [], firing = false, lock = false, queued = false, wait = 0, flash = 0, note3 = "", noteT = 0;
 const ach = {};                            // 実績：解除したものが true で入る。保存データの中にあるので、データを消すと一緒に消える
 try { Object.assign(ach, JSON.parse(localStorage.getItem("wakusei-pachinko")).ach); } catch(e){}
 try { const d = JSON.parse(localStorage.getItem("wakusei-pachinko")) || {};
-      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); if (DIFF[d.diff]) diffName = d.diff; } } catch(e){}
+      if (Number.isFinite(d.money) && d.money >= 0) { money = d.money; have = Math.max(0, Math.floor(d.have) || 0); best = Math.max(START, d.best || 0, money); works = d.works || 0; wins = d.wins || 0; since = d.since || 0; rush = d.rush || 0; meter = d.meter || 0; if (d.sheep) Object.assign(sheep, d.sheep); rate = Math.min(RATES.length-1, Math.max(0, d.rate|0)); if (DIFF[d.diff]) diffName = d.diff; cleared = !!d.cleared; } } catch(e){}
 applyDiff();
 try { const c = JSON.parse(localStorage.getItem("wakusei-pachinko")).color; if (c !== undefined) sheep.color = c; } catch(e){}
-function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName})); } catch(e){} }
+function save(){ try { localStorage.setItem("wakusei-pachinko", JSON.stringify({money,have,best,works,rate,wins,since,rush,meter,sheep,ach,diff:diffName,cleared})); } catch(e){} }
 const yen = n => n >= 1e8 ? (Math.floor(n/1e6)/100).toLocaleString()+"億円" : n >= 1e6 ? (Math.floor(n/1e3)/10).toLocaleString()+"万円" : n.toLocaleString()+"円";
 const bet = () => UNIT * RATES[rate];
 const busy = () => have > 0 || balls.length > 0 || bonus.left > 0 || rush > 0 || paying > 0;               // 玉が残っている間は、1玉の値段を変えられない
@@ -319,6 +323,7 @@ function exchange(n = have){               // 換金：持ち玉を、所持金�
 }
 function update(){
   for (const g of GOALS) if (money >= g.yen) unlock(g.id);   // 目標：所持金が届いたら解除
+  checkGoal();
   $("purse").classList.toggle("rush", rush > 0);
   $("wins").textContent = wins.toLocaleString(); $("since").textContent = rush ? `ラッシュ 残り${rush}玉` : `前の当たりから${since.toLocaleString()}玉`;
   $("have").textContent = have.toLocaleString()+"玉"; $("money").textContent = yen(money);
@@ -347,6 +352,12 @@ function toast(msg, sec = 2.6){ const t = $("toast"); t.textContent = msg; t.cla
 function unlock(id){                       // 実績を解除して、保存し、控えめに知らせる
   if (ach[id]) return; ach[id] = true; save(); achLabel(); refreshDiff(); refreshSheep();
   toast(id === "clear" ? "ゲームクリア！" : `実績解除：${(ACH.find(a => a.id === id) || GOALS.find(g => g.id === id)).name}`, id === "clear" ? 5 : 2.6); tone(988,0,.1,.05); tone(1319,.1,.18,.05);
+}
+function checkGoal(){                      // 所持金が、難易度の目標に届いたらクリア。続けて遊ぶこともできる
+  const goal = DIFF[diffName].goal; if (cleared || mode === "title" || money < goal) return;
+  cleared = true; save(); stop(); job.down = false;
+  $("goalText").textContent = `目標の${goalYen(goal)}に届きました。`; $("goalTitle").textContent = `${DIFF_NAME[diffName]} クリア！`; $("goalBox").showModal();
+  [784,988,1175,1568].forEach((f,i) => tone(f, i*.12, .25, .06));
 }
 function checkAch(){                       // 買いものや大当たりのあとに確かめる。全実績解除、ゲームクリアは順番に
   if (!ach.wear && ITEMS.filter(it => it.slot || it.color).every(it => sheep.own.includes(it.id))) unlock("wear");
@@ -772,7 +783,7 @@ function shear(x0, y0, x1, y1){            // なぞった線の近くの毛を�
   if (!job.left) { const b = wage(WAGE.done); earn(b); job.state = "done"; job.t = 0; job.count++; works++; job.bonus = b; [660,880,1100,1320].forEach((f,i) => tone(f,i*.08,.14,.06)); save(); }
   jobInfo();
 }
-function earn(n){ money += n; job.sum += n; best = Math.max(best, money); save(); wallet(); }
+function earn(n){ money += n; job.sum += n; best = Math.max(best, money); save(); wallet(); checkGoal(); }
 function jobInfo(){
   $("jobText").textContent = job.gold ? "金の羊！ バイト代が5倍。なぞって刈ろう" : "バリカンで、毛をなぞって刈ろう"; $("jobBar").firstChild.style.width = (1-job.left/Math.max(1,job.tufts.length))*100+"%";
   $("jobSum").textContent = `今日のバイト代 ${yen(job.sum)}（${job.count}頭）${hearts() ? `　なつき度で＋${hearts()}割` : ""}`;
@@ -968,7 +979,7 @@ function reset(keepAch){                 // keepAch：実績・解除と、選�
   const kept = keepAch ? {ach:{...ach}, color:sheep.color} : null;
   try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
   for (const k in ach) delete ach[k];
-  money = best = START; have = works = rate = wins = since = rush = meter = 0;
+  money = best = START; have = works = rate = wins = since = rush = meter = 0; cleared = false;
   Object.assign(sheep, {love:0, own:[], wear:{}, color:"", fur:""}); Object.assign(bonus, {left:0, t:0, keep:false, paid:false, tick:0});
   balls = []; pops = []; paying = 0; payWait = 0; door.t = door.o = 0; wait = flash = noteT = joy = 0; note3 = ""; SHOP.eat = null; SHOP.t = SHOP.msgT = 0;
   if (kept) { Object.assign(ach, kept.ach); sheep.color = kept.color; try { localStorage.setItem("wakusei-pachinko", JSON.stringify(kept)); } catch(e){} }
@@ -1020,7 +1031,7 @@ function startNew(name){ diffName = name; pendingDiff = ""; reset(true); applyDi
 function refreshDiff(){
   for (const b of document.querySelectorAll("[data-diff]")) { const need = b.dataset.need, ok = !need || !!ach[need];
     b.disabled = !ok; if (b.dataset.secret) { b.classList.toggle("ghost", !ok); b.setAttribute("aria-hidden", !ok); }   // 隠しは、解除まで枠線だけ
-    b.querySelector("small").textContent = ok ? b.dataset.note : `${GOALS.find(g => g.id === need).name}と解除`; }
+    b.querySelector("small").textContent = ok ? `${b.dataset.note}\n目指せ ${goalYen(DIFF[b.dataset.diff].goal)}` : `${GOALS.find(g => g.id === need).name}と解除`; }
 }
 // メニューから開く画面（難易度、羊の色）。履歴を1つ足して、ブラウザの「戻る」でメニューに帰れるようにする
 const homePane = () => mode + "Pane";      // サブ画面を開いた元（titlePane か menuPane）
@@ -1078,6 +1089,7 @@ $("helpText").innerHTML = [
   ["皿の倍数", ["金色の穴に入ると、皿に書いてある数の玉がもらえて、次の皿へ", "一番下の皿では抽選もある。「継続」なら、玉がへらない「もこもこラッシュ」（"+RUSH+"玉分）"]],
   ["右下のメーター", [FULL+"玉使うと満タンになり、扉が"+WIDE+"秒開きっぱなし"]]
 ].map(([h,l]) => `<h3>${h}</h3><ul>${l.map(t => `<li>${t}</li>`).join("")}</ul>`).join("")+"<p>お金はゲームの中だけのものです。</p>";
+$("goalGo").onclick = () => $("goalBox").close(); $("goalMenu").onclick = () => { $("goalBox").close(); save(); go("menu"); };
 $("overMenu").onclick = () => { $("over").close(); go("menu"); }; $("overJob").onclick = () => { $("over").close(); go("job"); };
 addEventListener("resize", resize);
 addEventListener("blur", () => { if (!lock) stop(); });      // 固定中は、別のタブや窓を見ていても続ける
