@@ -906,7 +906,7 @@ fire.onkeydown = e => {                    // キーボード：スペースは�
 };
 fire.onkeyup = e => { if (e.key === " ") { e.preventDefault(); if (!lock) stop(); } };
 $("mute").onclick = () => { wake(); setVolume(volume ? 0 : before); tone(660,0,.15,.07); };
-$("soundBtn").onclick = $("menuSound").onclick = () => { wake(); $("soundBox").showModal(); }; $("soundOk").onclick = () => $("soundBox").close();
+$("soundBtn").onclick = $("menuSound").onclick = () => { wake(); $("soundBox").showModal(); guard(); }; $("soundOk").onclick = () => $("soundBox").close();
 $("volume").oninput = () => { wake(); setVolume(Number($("volume").value)); };
 $("volume").onchange = () => tone(660,0,.15,.07);              // 離したときに、今の大きさで鳴らす
 setVolume(volume);
@@ -929,7 +929,7 @@ function reset(keepAch){                 // keepAch：実績・解除と、選�
 let achOnly = false;                       // 確認の中身：true は実績の削除、false は遊んだデータのリセット
 function askReset(ofAch){ wake(); achOnly = ofAch;
   $("resetText").textContent = ofAch ? "実績と、解除した難易度・羊の色が消えます。所持金などの遊んだデータは残ります。元には戻せません。" : "所持金・持ち玉・大当たりの回数・羊のデータが最初に戻ります。実績と解除は残ります。元には戻せません。";
-  $("resetYes").textContent = ofAch ? "実績を削除する" : "リセットする"; $("resetBox").showModal(); }
+  $("resetYes").textContent = ofAch ? "実績を削除する" : "リセットする"; $("resetBox").showModal(); guard(); }
 $("menuReset").onclick = () => askReset(false); $("achWipe").onclick = () => askReset(true);
 function clearAch(){                       // 実績だけを消す。解除した色は使えなくなるので、羊は白に戻す
   const saved = hasSave();
@@ -985,7 +985,7 @@ $("diffBack").onclick = () => { wake(); backToHome(); };
 for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
 $("newNo").onclick = () => $("newBox").close();
 $("newYes").onclick = () => { $("newBox").close(); startNew(pendingDiff); };
-$("menuAch").onclick = $("titleAch").onclick = () => { wake(); achInfo(); $("achBox").showModal(); };
+$("menuAch").onclick = $("titleAch").onclick = () => { wake(); achInfo(); $("achBox").showModal(); guard(); };
 $("goJob").onclick = () => { wake(); go("job"); }; $("goShop").onclick = () => { wake(); go("shop"); }; $("goRanch").onclick = () => { wake(); go("ranch"); };
 const goBack = () => go(mode === "job" || mode === "shop" ? "ranch" : mode === "menu" ? "title" : "menu"); $("toMenu").onclick = goBack;
 function askLeave(){                       // 退店の確認
@@ -994,7 +994,12 @@ function askLeave(){                       // 退店の確認
 $("home").onclick = askLeave;
 $("leaveNo").onclick = () => $("leave").close(); $("leave").addEventListener("close", () => { if (mode === "pachi") guard(); });
 $("leaveYes").onclick = () => { save(); go("menu"); $("leave").close(); };
-addEventListener("popstate", () => { if (guarded()) return; if (subOpen()) { closeSub(); if (mode === "menu") guard(); return; } if (mode === "title") return; if (mode !== "pachi") return goBack(); askLeave(); guard(); });   // 打っているときの「戻る」は退店と同じ。続けて押してもサイトを出ない
+// 実績・設定の小窓：「戻る」は一番上の小窓を閉じて、元の画面に帰る
+const BOXES = ["resetBox","newBox","soundBox","achBox"];   // 上に重なる順
+const openBox = () => BOXES.map($).find(d => d.open);
+const onTitle = () => mode === "title" && !subOpen() && !openBox();   // 何も開いていないタイトル
+for (const id of BOXES) $(id).addEventListener("close", () => { if (onTitle() && !framed && guarded()) history.back(); });   // ボタンで閉じたら、足した履歴も戻す
+addEventListener("popstate", () => { if (guarded()) return; const box = mode !== "pachi" && openBox(); if (box) { box.close(); if (!onTitle()) guard(); return; } if (subOpen()) { closeSub(); if (mode === "menu") guard(); return; } if (mode === "title") return; if (mode !== "pachi") return goBack(); askLeave(); guard(); });   // 打っているときの「戻る」は退店と同じ。続けて押してもサイトを出ない
 $("how").onclick = () => { stop(); $("help").showModal(); $("help").scrollTop = 0; };
 $("helpText").innerHTML = [
   ["お金と玉", ["所持金（左上）で「玉を借りる」", "玉を打って、当たりで玉をふやす", "「お金に戻す」で、玉が所持金になる", "お金がなくなったら、牧場で毛刈りのバイト"]],
