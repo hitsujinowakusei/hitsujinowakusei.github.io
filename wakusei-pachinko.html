@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.40pre</div>
+<div id="ver">β1.0.41pre</div>
 
 <script>
 "use strict";
@@ -967,9 +967,9 @@ function setVolume(v){                    // 全体音量：全部の音をま�
   try { localStorage.setItem("wakusei-volume", v); } catch(e){}
 }
 // 皿が移る音（レベルアップ風）：並んだ音が上へ跳ね、最後に明るい音が重なる。皿の段ごとに一段上がる
-function dishSE(d){ const b = [262,294,330,349][d];   // 皿の段（0〜3）ごとの音：ド・レ・ミ・ファ
-  [1,1.25,1.5,2].forEach((x,j) => tone(x*b, j*.08, .1, .05, "triangle"));
-  [2,2.5,3].forEach(x => tone(x*b, .34, .3, .03, "sine"));
+function dishSE(d){ const b = [262,294,330,349][d];   // 皿の段（0〜3）ごとの基準の高さ：ド・レ・ミ・ファ
+  // コインの雨（I-4）：細かい粒が、たくさん鳴る。音は1オクターブ下
+  for (let j = 0; j < 16; j++) tone("square", b*1.5*(1+(j%3)*.25), j*.025, .04, .03);
 }
 // 音の高さが f0 から f1 へ上がる音（レーザーのような音）。at秒後に鳴り始め、len秒で消える
 function sweep(f0, f1, at, len, vol, type = "sine"){
