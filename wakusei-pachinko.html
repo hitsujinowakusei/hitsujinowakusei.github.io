@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.49pre</div>
+<div id="ver">β1.0.50pre</div>
 
 <script>
 "use strict";
@@ -209,9 +209,9 @@ const START = 30000;                     // 最初の所持金（円）
 const WAGE = {tuft:20, done:500, gold:5};  // バイト代：毛のかたまり1つ、1頭刈り終わったとき、金の羊は何倍か
 const UNIT = 100;                        // ステージ1の、1玉の値段（円）
 // ステージ：1玉の値段は RATES 倍。keep は継続の確率、rush は継続で打てる玉の数（かけ算はどこもほぼ同じ。後ろほど、めったに来ないかわりに大きい）
-// 昇格チャレンジ：full はゲージの満タン（当たって出た玉の数）、cost は挑戦に必要な割合、open は2秒ごとに扉が開く秒数、up は昇格したときのラッシュ
+// 昇格チャレンジ：full はゲージの満タン（当たって出た玉の数）、cost は挑戦に必要な割合、red は挑戦中に100倍の皿で赤くなる穴の数、open は2秒ごとに扉が開く秒数、up は昇格したときのラッシュ
 const RATES = [1,5,50,500];
-const STAGE = [{keep:1/2, rush:70, full:600, cost:.3, open:1, up:110}, {keep:1/3, rush:110, full:700, cost:.5, open:.9, up:150}, {keep:1/4, rush:150, full:800, cost:.8, open:.8, up:220}, {keep:1/6, rush:220}];
+const STAGE = [{keep:1/2, rush:70, full:600, cost:.3, red:5, open:1, up:110}, {keep:1/3, rush:110, full:700, cost:.5, red:4, open:.9, up:150}, {keep:1/4, rush:150, full:800, cost:.8, red:3, open:.8, up:220}, {keep:1/6, rush:220}];
 const PAY = {gate:0, side:1, low:1, jackpot:100};   // もらえる玉の数
 const OPEN = {side:1.2, low:2.4}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
 const LEND = 100;                         // 一度に借りる玉の数
@@ -411,7 +411,7 @@ function update(){
   $("lend").lastChild.textContent = `${yen(LEND*bet())} → ${LEND}玉`; $("cash").lastChild.textContent = have ? `${have.toLocaleString()}玉 → ${yen(have*bet())}` : "玉がありません"; $("lend").disabled = money < LEND*bet(); $("cash").disabled = have === 0;
   $("down").disabled = moving() || rate === 0;
   const S = STAGE[rate], c = $("chal"), ok = canChal(); c.className = chal ? "on" : ok ? "ready" : ""; c.classList.toggle("off", !ok && !chal);
-  const say = chal ? `チャンスボール<small>あと${goldLeft()}個・最後の皿で昇格</small>` : !S.cost ? "最高ステージ" : gauge >= S.full*S.cost ? `昇格チャレンジ！<small>${goldLeft()}個・最後の皿で昇格</small>` : `昇格チャレンジ<small>ゲージ ${Math.floor(gauge/S.full*100)}%（${S.cost*10}割で挑戦）</small>`;
+  const say = chal ? `チャンスボール<small>あと${goldLeft()}個・赤い穴${S.red}つ</small>` : !S.cost ? "最高ステージ" : gauge >= S.full*S.cost ? `昇格チャレンジ！<small>${goldLeft()}個・赤い穴${S.red}つ</small>` : `昇格チャレンジ<small>ゲージ ${Math.floor(gauge/S.full*100)}%（${S.cost*10}割で挑戦）</small>`;
   if (say !== chalSay) c.innerHTML = chalSay = say;      // 変わったときだけ書きかえる（押している途中で文字を作り直すと、クリックが消えるため）
   const f = $("fire"); f.className = lock ? "lock" : firing ? "hold" : ""; f.setAttribute("aria-pressed", lock);
   $("knob").textContent = lock ? "止める" : "打つ";
@@ -472,7 +472,7 @@ function gain(b, mult, x, y){
   pops.push({x, y, t:1, s:"+"+mult+"玉", big:mult >= 20}); save(); update();
 }
 
-/* 昇格チャレンジ：押すと、次の玉からチャンスボール（金色の玉）に切りかわる。打つたびにゲージが減り、ゲージがあるうちは打てる。最後の皿に1個でも入れば、次のステージへ */
+/* 昇格チャレンジ：押すと、次の玉からチャンスボール（金色の玉）に切りかわる。打つたびにゲージが減り、ゲージがあるうちは打てる。一番下の皿の、赤い穴に1個でも入れば、次のステージへ */
 const canChal = () => !chal && !!STAGE[rate].cost && gauge >= STAGE[rate].full*STAGE[rate].cost;      // ゲージが足りれば、ラッシュや抽選の途中でも挑戦できる
 const CHANCE = 5;                          // ゲージの目盛り1つで打てるチャンスボールの数
 const perGold = () => STAGE[rate].full/GAUGE_STEPS/CHANCE, goldLeft = () => Math.floor(gauge/perGold()+1e-6);      // 1個で減るゲージと、あと何個打てるか
@@ -497,7 +497,9 @@ function moveChal(dt){                       // ゲージがなくなって、�
   if (goldLeft() > 0 || balls.some(b => b.gold)) return;
   chal = null; st.ng++; note3 = "昇格ならず…"; noteT = 2.2; sweep(600, 90, 0, .7, .03); tone(110,.5,.5,.05); save(); update();
 }
-function goldIn(b){                        // チャンスボールが、最後（一番下）の皿に入った
+// 赤い穴：挑戦中だけ、100倍の皿の穴が赤くなる。大当たりの穴は必ず赤。ステージが上がるほど、数が減る
+const RED = [3,0,2,4,1], isRed = i => !!chal && RED.slice(0, STAGE[rate].red).includes(i);
+function goldIn(b){                        // チャンスボールが、赤い穴に入った
   if (!b.gold || !chal) return; const S = STAGE[rate];
   chal = null; st.ok++; money += (have+paying+balls.filter(q => q.payout).length)*bet(); have = paying = 0; for (const q of balls) q.payout = false; best = Math.max(best, money); rate++; gauge = 0; push = false; rush += S.up;      // 持ち玉は前の値段でお金に戻し、ラッシュは新しい値段で始まる
   flash = 2.5; joy = 6; note3 = `ステージ${rate+1}に昇格！`; noteT = 3; kyuin(4); sweep(160, 38, 0, .8, .035);
@@ -631,7 +633,7 @@ function enterSide(b){
 function enter(b, d){                      // 皿に入る。1段目はふちのどこかから、2段目からはすべり台の出口から回り始める
   const a = d ? -.1 : Math.random()*2*Math.PI, r = d ? 31 : 36, v = (d ? 120 + Math.random()*130 : 150 + Math.random()*70) * (Math.random() < .5 ? -1 : 1);
   b.dish = d; b.life = 0; b.slide = null; b.x = Math.cos(a)*r; b.y = Math.sin(a)*r; b.vx = -Math.sin(a)*v; b.vy = Math.cos(a)*v;
-  if (d === 3) goldIn(b);
+  if (d === 3 && b.gold && chal) { note3 = "赤い穴に入れ！"; noteT = 2; kyuin(2); }
   if (d === 3) [0,.25,.5].forEach(t => tone(196,t,.22,.08));      // 一番下の皿：まわりが暗くなる
   dishSE(d);   // 皿に入る音：皿ごとに、ドレミファの順に音が上がる（1枚目はド）
 }
@@ -644,8 +646,8 @@ function roll(b, dt){                      // 惑星の上：くぼんだ輪に�
   const v = Math.hypot(b.vx,b.vy);
   if (v < 14) { b.vx *= 1.05; b.vy *= 1.05; }                       // 止まりきる前に少し押す
   for (let i=0;i<HOLES[b.dish];i++) { const [hx,hy] = holeAt(b.dish,i);
-    if (v < 62 && (b.dish < 3 || b.life > 10) && Math.hypot(b.x-hx,b.y-hy) < DISH.hole-2) return drop(b, i === DISH.win[b.dish]); }   // 100倍の皿は、玉が入るのを10秒まで待つ
-  if (b.life > 15) drop(b, false);
+    if (v < 62 && (b.dish < 3 || b.life > 10) && Math.hypot(b.x-hx,b.y-hy) < DISH.hole-2) return drop(b, i === DISH.win[b.dish], i); }   // 100倍の皿は、玉が入るのを10秒まで待つ
+  if (b.life > 15) { const far = i => { const [hx,hy] = holeAt(b.dish,i); return Math.hypot(b.x-hx, b.y-hy); }; drop(b, false, [...Array(HOLES[b.dish]).keys()].sort((i,j) => far(i)-far(j))[0]); }      // 長くなったら、一番近い穴に落とす
 }
 function lottery(rest = .5){ if (!bonus.left) newSpin(rest); bonus.left++; update(); }      // 抽選を始める
 let chimeAt = -99;                       // 前に鳴らした時刻（秒）。クールタイム中は鳴らさない
@@ -663,7 +665,8 @@ function sendPayout(dt){                    // 1玉ずつ、0.05秒おきに出�
   balls.push({x, y, rail:-1, v0:0, v:0, vx:(Math.random()-.5)*40, vy:20, dish:-1, life:0, payout:true});   // 持ち玉から出た玉のしるし：穴に落ちたら持ち玉へ戻す
   tone(880,0,.02,.03,"square");
 }
-function drop(b, win){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
+function drop(b, win, i){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
+  if (b.dish === 3 && b.gold && isRed(i)) { goldIn(b); if (!win) { b.slide = {t:0, out:true}; return; } }      // 赤い穴なら昇格。大当たりの穴なら、大当たりももらえる
   if (!win) { if (b.dish === 3) { note3 = "抽選スタート！"; noteT = 1.4; lottery(); } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
   if (b.dish < 3) { chime(b.dish); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
   b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; lottery(3); joy = 6; pops.push({x:180, y:DISH.y[3]-20, t:1, s:"+"+PAY.jackpot+"玉", big:true}); payout(PAY.jackpot);
@@ -861,6 +864,8 @@ function draw(dt){
     }
     g.restore();
   }
+  if (chal) for (let i=0;i<HOLES[3];i++) if (isRed(i)) { const [hx,hy] = view(3, ...holeAt(3,i)), on = .6+.4*Math.sin(performance.now()/110);      // 赤い穴を光らせる
+    for (const [q,col,al] of [[10,"#ff2347",.35*on],[7.2,"#ff2347",1],[4.6,"#5a0012",1]]) { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.ellipse(hx,hy,q,q*.5,0,0,7); g.fill(); } g.globalAlpha = 1; }
   for (const b of balls) {
     if (b.hold > 0) continue;                       // 扉に入って、出るまでの間は見えない
     const ball = b.gold ? goldBall : plainBall;
@@ -1240,7 +1245,7 @@ addEventListener("popstate", () => { if (guarded()) return; const box = mode !==
 $("how").onclick = () => { stop(); $("help").showModal(); $("help").scrollTop = 0; };
 $("helpText").innerHTML = [
   ["お金と玉", ["所持金（左上）で「玉を借りる」", "玉を打って、当たりで玉をふやす", "「お金に戻す」で、玉が所持金になる", "玉は"+LEND+"玉ずつ借りる。借りられなくなったら、前のステージに戻るか、残りのお金で突っ張る", "突っ張って全部なくなるとゲームオーバー。牧場のバイトから、ステージ1でやり直し"]],
-  ["ステージと昇格", ["当たって玉が出ると、右のゲージがたまる。「挑戦」の線まで来たら「昇格チャレンジ」", "押すと、次の玉からチャンスボールになる。"+CHANCE+"個でゲージが1目盛り減り、なくなるまで打てる。一番下の皿に1個でも入れば昇格。1玉の値段が上がり、ラッシュが始まる", "後ろのステージほど、もこもこラッシュは出にくいが、玉の数が多い", "「−」で前のステージに戻れる。上がるには、もう一度チャレンジ"]],
+  ["ステージと昇格", ["当たって玉が出ると、右のゲージがたまる。「挑戦」の線まで来たら「昇格チャレンジ」", "押すと、次の玉からチャンスボールになる。"+CHANCE+"個でゲージが1目盛り減り、なくなるまで打てる。一番下の皿の赤い穴に1個でも入れば昇格。赤い穴は、ステージが上がるほど減る。1玉の値段が上がり、ラッシュが始まる", "後ろのステージほど、もこもこラッシュは出にくいが、玉の数が多い", "「−」で前のステージに戻れる。上がるには、もう一度チャレンジ"]],
   ["打ち方", ["「打つ」を長押しで打つ。押したまま右へずらして離すと、打ちっぱなし", "「強さ」で、玉が飛ぶ距離が変わる"]],
   ["皿に入れるには", ["「1」か「2」の穴に入ると、真ん中の扉が開く（2のほうが長い）", "開いている間に入った玉が、皿へ進む"]],
   ["皿の倍数", ["金色の穴に入ると、皿に書いてある数の玉がもらえて、次の皿へ", "一番下の皿では抽選もある。「継続」なら、玉がへらない「もこもこラッシュ」（"+STAGE[0].rush+"〜"+STAGE[3].rush+"玉分）"]],
