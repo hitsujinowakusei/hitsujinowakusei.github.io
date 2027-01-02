@@ -277,8 +277,8 @@ function gain(b, mult, x, y){
 }
 
 /* ---------- 4. 動き ---------- */
-// 強さは連続（0〜100）。出口の速さは、いちばん弱いところ150から、いちばん強いところ429まで
-const OUT_MIN = 150, OUT_MAX = 429;
+// 強さは連続（0〜100）。出口の速さは、いちばん弱いところ75から、いちばん強いところ429まで
+const OUT_MIN = 75, OUT_MAX = 429;
 function strength(){ const t = Number($("power").value)/100; return (OUT_MIN + (OUT_MAX-OUT_MIN)*t - 225)/2.1; }   // shootの式（225+強さ×2.1）に合わせて返す
 function shoot(power){                     // レールの下から打ち出す。強さは毎回わずかにばらつく。強さの表は出口での速さ（v）
   const out = (225 + power*2.1) * (1 + (Math.random()-.5)*.06);
