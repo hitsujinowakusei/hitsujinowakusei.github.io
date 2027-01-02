@@ -103,7 +103,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="screen">
     <canvas id="stage" aria-label="惑星の上に立つ羊"></canvas>
-    <div id="bar"><a class="chip" id="site" href="./">ひつじの惑星へ</a><button class="chip" id="toMenu" type="button" hidden>メニューへ</button><span class="chip" id="wallet"></span></div>
+    <div id="bar"><a class="chip" id="site" href="https://hitsujinowakusei.com/">ひつじの惑星へ</a><button class="chip" id="toMenu" type="button" hidden>メニューへ</button><span class="chip" id="wallet"></span></div>
     <div class="pane" id="titlePane">
       <button id="goCont" type="button">コンティニュー<small id="contNote"></small></button>
       <button id="goNew" type="button">ニューゲーム<small>難易度を選んで、最初から</small></button>
@@ -944,7 +944,7 @@ const framed = window.self !== window.top, guarded = () => history.state && hist
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
 function go(m){
   stop(); mode = m; $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
-  $("toMenu").hidden = m === "menu" || m === "title"; $("wallet").hidden = m === "title"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed || m !== "title"; job.down = false; wallet();
+  $("toMenu").hidden = m === "menu" || m === "title"; $("wallet").hidden = m === "title"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed; job.down = false; wallet();
   if (m === "job") { job.sum = job.count = 0; nextSheep(); jobInfo(); } if (m === "shop") shopInfo();
   if (m === "title") { if (!framed && guarded()) history.back(); } else guard();   // 「戻る」の基点はタイトル
 }
