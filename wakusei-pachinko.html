@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.43pre</div>
+<div id="ver">β1.0.44pre</div>
 
 <script>
 "use strict";
@@ -306,22 +306,58 @@ if (IS_PRE) {
   $("devBar").hidden = false;
   const btn = $("devGrid"), label = () => { btn.textContent = "グリッド表示：" + (DEBUG_GRID ? "入" : "切"); };
   label(); btn.onclick = () => { DEBUG_GRID = !DEBUG_GRID; label(); };
-  // 効果音確認メニュー（pre のみ）：今ゲームで使っている皿の音を、ゲームの音量で鳴らして聴く。ドレミファ（皿の順）も鳴らせる
-  const SE_TEST = [   // 今ゲームで使っている音（皿に入る音・I-4）だけ
-    ["今の音：皿に入る音（コインの雨・I-4）", {k:16,gap:.025,oct:.5,type:"square",spread:.25,len:.04,vol:.03}],
+  // 効果音確認メニュー（pre のみ）：今ゲームで鳴らしている効果音を、1つずつ鳴らして聴く。
+  // 音の中身は、ゲームの中の鳴らし方と同じにしてある（ゲームの音を変えたら、ここも直す）
+  const SE_LIST = [
+    ["皿に入る音（コインの雨・I-4、ド→ファ）", () => [0,1,2,3].forEach(d => dishSE(d))],
+    ["一番下の皿（暗くなる）", () => [0,.25,.5].forEach(t => tone(196,t,.22,.08))],
+    ["玉を入れる（ゲート）", () => tone(660,0,.12,.06)],
+    ["玉が出口から出る", () => tone(880,0,.12,.06)],
+    ["持ち玉が出る", () => tone(880,0,.02,.03,"square")],
+    ["はずれ（玉が消える）", () => tone(180,0,.16,.06)],
+    ["扉が開く", () => openDoor(1)],
+    ["扉が閉まる", () => tone(300,0,.1,.05)],
+    ["扉が全開（ゲージの満タン）", () => [523,659,784,1047,1319].forEach((f,i) => tone(f, i*.07, .14, .07))],
+    ["扉の開きっぱなし（チャレンジ中）", () => tone(1200,0,.06,.05)],
+    ["玉を撃つ（借りた玉）", () => tone(520,0,.03,.03,"square")],
+    ["玉を撃つ（ラッシュ中）", () => tone(700,0,.04,.04,"square")],
+    ["抽選の回転（カチカチ）", () => tone(500+3*14,0,.03,.03,"square")],
+    ["もこもこラッシュ開始", () => [660,880,1100,1320,1760].forEach((f,i) => tone(f, i*.09, .16, .08))],
+    ["大当たり（歓喜の歌）", () => [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08))],
+    ["皿の倍率の当たり・2倍", () => tone(700,0,.15,.08)],
+    ["皿の倍率の当たり・5倍", () => tone(700*Math.pow(2,4/12),0,.15,.08)],
+    ["皿の倍率の当たり・10倍", () => tone(700*Math.pow(2,7/12),0,.15,.08)],
+    ["お金が増える（玉の払い出し）", () => [880,1100,1320,1760].forEach((f,i) => tone(f, i*.07, .12, .06))],
+    ["お金を払う（玉を買う）", () => { tone(740,0,.06,.05); tone(990,.07,.08,.05); }],
+    ["チャレンジ開始（キラキラ）", () => { for (let i=0;i<10+4*4;i++) tone(1568*2**([0,4,7,12,7,4][i%6]/12), .1+i*.09, .09, .01, "square"); }],
+    ["チャレンジ開始（ドーン・ジャーン）", () => { sweep(160,38,0,.7,.03); [523,659,784,1047].forEach(f => tone(f, 0, .7, .014, "sawtooth")); }],
+    ["チャレンジ失敗", () => { sweep(600,90,0,.7,.03); tone(110,.5,.5,.05); }],
+    ["チャレンジできない", () => tone(180,0,.12,.05)],
+    ["ラッシュ（きらめき）", () => { for (let i=0;i<3;i++){ const a=i*.17, u=1+i*.09; sweep(520*u,2700*u,a,.17,.022,"sawtooth"); sweep(528*u,2760*u,a,.17,.012,"square"); sweep(1040*u,4300*u,a+.03,.13,.012); } }],
+    ["昇格！", () => { sweep(160,38,0,.8,.035); [523,659,784,1047,1319,1568,2093].forEach((f,i) => { tone(f, .5+i*.09, .3, .045); tone(f*1.5, .5+i*.09, .3, .008, "square"); }); }],
+    ["昇格ならず", () => { sweep(600,90,0,.7,.03); tone(110,.5,.5,.05); }],
+    ["ステージが戻る", () => sweep(500,220,0,.3,.03)],
+    ["クリア（ファンファーレ）", () => { [[523,0],[523,.15],[523,.3],[784,.45],[659,.8],[784,1],[1047,1.2]].forEach(([f,a]) => { tone(f,a,.4,.05); tone(f*1.25,a,.4,.025); tone(f/2,a,.4,.04); }); for (let i=0;i<14;i++) tone(1047*2**([0,4,7,12][i%4]/12), 1.6+i*.08, .18, .035); }],
+    ["実績解除", () => { tone(988,0,.1,.05); tone(1319,.1,.18,.05); }],
+    ["ボタン（牧場の毛刈り）", () => { tone(520,0,.12,.05); tone(480,.1,.16,.05); }],
+    ["毛刈り（1回ぶん）", () => tone(300+60,0,.05,.05,"square")],
+    ["バイト完了", () => [660,880,1100,1320].forEach((f,i) => tone(f,i*.08,.14,.06))],
+    ["買えないとき", () => tone(200,0,.15,.06)],
+    ["買ったとき（ショップ）", () => { tone(880,0,.1,.06); tone(1175,.08,.14,.06); }],
+    ["羊の色を選ぶ", () => tone(880,0,.1,.06)],
+    ["音量を離したとき", () => tone(660,0,.15,.07)],
+    ["ミュート", () => tone(660,0,.15,.07)],
+    ["リセット確定", () => tone(660,0,.15,.07)],
+    ["ロック（打ちっぱなし）", () => tone(880,0,.08,.05)],
   ];
-  const SE_BASE = [262,294,330,349];   // ド・レ・ミ・ファ
-  const seRain = (p, b, at) => { for (let j = 0; j < p.k; j++) tone(b*3*p.oct*(1+(j%3)*p.spread), at + j*p.gap, p.len, p.vol, p.type); };
   const seDlg = document.createElement("dialog"); seDlg.id = "devSe";
   seDlg.style.cssText = "background:#1b1830;color:#eee;border:0;border-radius:10px;padding:12px;max-width:92vw;max-height:80vh;overflow:auto";
-  const seTitle = document.createElement("div"); seTitle.textContent = "効果音確認（pre のみ）"; seTitle.style.cssText = "font-weight:700;margin-bottom:8px";
-  const seScale = document.createElement("button"); seScale.type = "button"; seScale.textContent = "ドレミファを皿の順に鳴らす（今の音）"; seScale.style.cssText = "margin:4px;padding:8px 12px";
-  seScale.onclick = () => { wake(); SE_BASE.forEach((b, d) => seRain(SE_TEST[0][1], b, d*.6)); };
-  seDlg.appendChild(seTitle); seDlg.appendChild(seScale); seDlg.appendChild(document.createElement("br"));
-  SE_TEST.forEach(([name, p]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.style.cssText = "margin:3px;padding:6px 9px;font-size:13px";
-    b.onclick = () => { wake(); SE_BASE.forEach((base, d) => seRain(p, base, d*.6)); }; seDlg.appendChild(b); });
+  const seTitle = document.createElement("div"); seTitle.textContent = "効果音確認（pre のみ・今ゲームで鳴らしている音）"; seTitle.style.cssText = "font-weight:700;margin-bottom:8px";
+  seDlg.appendChild(seTitle);
+  SE_LIST.forEach(([name, fn]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.style.cssText = "display:block;margin:3px 0;padding:6px 9px;font-size:13px;text-align:left;width:100%";
+    b.onclick = () => { wake(); fn(); }; seDlg.appendChild(b); });
   const seClose = document.createElement("button"); seClose.type = "button"; seClose.textContent = "閉じる"; seClose.style.cssText = "margin:8px 4px 0;padding:6px 12px";
-  seClose.onclick = () => seDlg.close(); seDlg.appendChild(document.createElement("br")); seDlg.appendChild(seClose);
+  seClose.onclick = () => seDlg.close(); seDlg.appendChild(seClose);
   document.body.appendChild(seDlg);
   const seOpen = document.createElement("button"); seOpen.id = "devSeBtn"; seOpen.type = "button"; seOpen.textContent = "効果音確認";
   seOpen.onclick = () => seDlg.showModal(); $("devBar").appendChild(seOpen);
@@ -988,7 +1024,7 @@ function setVolume(v){                    // 全体音量：全部の音をま�
 // 皿が移る音（レベルアップ風）：並んだ音が上へ跳ね、最後に明るい音が重なる。皿の段ごとに一段上がる
 function dishSE(d){ const b = [262,294,330,349][d];   // 皿の段（0〜3）ごとの基準の高さ：ド・レ・ミ・ファ
   // コインの雨（I-4）：細かい粒が、たくさん鳴る。音は1オクターブ下
-  for (let j = 0; j < 16; j++) tone("square", b*1.5*(1+(j%3)*.25), j*.025, .04, .03);
+  for (let j = 0; j < 16; j++) tone(b*1.5*(1+(j%3)*.25), j*.025, .04, .03, "square");
 }
 // 音の高さが f0 から f1 へ上がる音（レーザーのような音）。at秒後に鳴り始め、len秒で消える
 function sweep(f0, f1, at, len, vol, type = "sine"){
