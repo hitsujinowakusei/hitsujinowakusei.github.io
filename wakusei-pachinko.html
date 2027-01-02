@@ -395,13 +395,17 @@ function roll(b, dt){                      // 惑星の上：くぼんだ輪に�
   if (b.life > 15) drop(b, false);
 }
 function lottery(rest = .5){ if (!bonus.left) newSpin(rest); bonus.left++; update(); }      // 抽選を始める
+let chimeAt = -99;                       // 前に鳴らした時刻（秒）。クールタイム中は鳴らさない
+function chime(d){                        // 皿の倍率の当たりの音（d: 0＝2倍、1＝5倍、2＝10倍）。段が上がるほど音階が上がる
+  const now = performance.now()/1000; if (now - chimeAt < 1) return; chimeAt = now;      // 1秒のクールタイム
+  tone(700*Math.pow(2, [0,4,7][d]/12), 0, .15, .08);      // 700Hz、長3度上、完全5度上（半音4つ・7つ分）
+}
 function drop(b, win){                     // 穴に落ちた。当たりならすべり台へ、はずれなら消える
   if (!win) { if (b.dish === 3) { note3 = "抽選スタート！"; noteT = 1.4; lottery(); } b.slide = {t:0, out:true}; tone(180,0,.16,.06); return; }
-  if (b.dish < 3) { tone(700+b.dish*200,0,.15,.08); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
+  if (b.dish < 3) { chime(b.dish); if (PASS[b.dish]) gain(b, PASS[b.dish], CX, DISH.y[b.dish]-16); b.slide = {t:0, out:false}; return; }
   b.dead = true; flash = 2.5; note3 = "大当たり！"; noteT = 3; wins++; since = 0; lottery(3); gain(b, PAY.jackpot, 180, DISH.y[3]-20);
   if (RATES[rate] === 100) unlock("jp100"); if (PAY.jackpot*bet() >= ACH_YEN) unlock("jpyen"); if (PAY.jackpot*bet() >= 1e8) unlock("oku"); checkAch();
   if (ac) bgm.rest = ac.currentTime+2.7;     // 歓喜の歌の間は、BGMを休む
-  [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
   [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294].forEach((f,i) => tone(f, i*.16, .16, .08));    // 歓喜の歌
 }
 const SPIN = 2.4, SHOW = 1.1;              // 回っている秒数と、結果を見せる秒数
