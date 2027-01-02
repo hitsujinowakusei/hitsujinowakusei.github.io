@@ -331,6 +331,8 @@ function step(dt){                         // dt秒だけ進める
 }
 function fall(b, dt){                      // 釘の間を落ちる
   b.vy += GRAVITY*dt; b.x += b.vx*dt; b.y += b.vy*dt;
+  // 盤の外から落ちた玉は、釘・壁・扉・入り口にぶつからず、溝のルートをそのまま落ちる
+  if (b.flew) { if ((b.y > LOW+DEEP-R-9 && Math.abs(b.x-CX) < 17) || b.y > H+10 || b.life > 25) b.dead = true; return; }
   rim(b);
   b.still = Math.hypot(b.vx,b.vy) < 25 ? (b.still || 0) + dt : 0;                    // どこかで止まったら、軽くはじく
   if (b.still > .4) { b.still = 0; b.vx += (Math.random()-.5)*120; b.vy -= 70; }
@@ -344,16 +346,16 @@ function fall(b, dt){                      // 釘の間を落ちる
   for (const w of rails) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R+PIN); }      // 釘の坂
   if (b.y > 160 && b.y < 205) for (const w of wings()) { const [x,y] = near(w, b.x, b.y); hitPoint(b, x, y, R); }      // 入口の扉
   if (door.o > .5 && b.y > 172 && b.y < 192 && ((b.vx > 0 && b.x > 139 && b.x < 149) || (b.vx < 0 && b.x > 211 && b.x < 221))) { tone(660,0,.12,.06); b.side = b.x < CX ? -1 : 1; b.hold = .5; b.vx = b.vy = 0; return; }   // 開いた扉から入った玉は、0.5秒ほど消えてから皿へ出る
-  for (const p of pockets) if (p.type === "gate" ? b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5 : Math.abs(b.x-p.x) < p.w && b.y > p.y+1 && b.y < p.y+11) {      // 1と2は、箱の中までしっかり入ったら当たり
+  for (const p of pockets) if (p.type === "gate" ? !b.flew && b.vy > 0 && Math.abs(b.x-p.x) < p.w && Math.abs(b.y-p.y) < 5 : Math.abs(b.x-p.x) < p.w && b.y > p.y+1 && b.y < p.y+11) {      // 1と2は、箱の中までしっかり入ったら当たり
     if (PAY[p.type]) gain(b, PAY[p.type], p.x, p.y-8); tone(p.type === "gate" ? 660 : 880, 0, .12, .06);
-    if (p.type === "gate") { if (b.flew) b.dead = true; else enter(b, 0); } else { b.dead = true; openDoor(OPEN[p.type]); }   // 盤の上へ飛び出して落ちてきた玉は、入り口で回収する
+    if (p.type === "gate") enter(b, 0); else { b.dead = true; openDoor(OPEN[p.type]); }
     return;
   }
   if ((b.y > LOW+DEEP-R-9 && Math.abs(b.x-CX) < 17) || b.y > H+10 || b.life > 25) b.dead = true;      // 一番下の穴（アウト口）
 }
 function rim(b){                           // 丸いふち：外へ出ようとしたら、内がわへ押し戻す
   const dx = b.x-CX;
-  if (b.y >= LOW && (dx < 0 ? (b.y < GL.by || b.x < GL.fx) : (b.y < GR.by || b.x > GR.fx))) {   // 真ん中から下の直線のガイド（左右）の内がわに押し戻す
+  if (!b.flew && b.y >= LOW && (dx < 0 ? (b.y < GL.by || b.x < GL.fx) : (b.y < GR.by || b.x > GR.fx))) {   // 真ん中から下の直線のガイド（左右）の内がわに押し戻す
     const G = dx < 0 ? GL : GR;
     const [A,B] = b.y < G.by ? [[G.ax,G.ay],[G.bx,G.by]] : [[G.bx,G.by],[G.fx,G.fy]];
     const ux = B[0]-A[0], uy = B[1]-A[1], len = Math.hypot(ux,uy);
