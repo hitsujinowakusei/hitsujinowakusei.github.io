@@ -33,11 +33,9 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 #animals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 24px}
 #animals button{margin:0;padding:0;background:transparent;border:0;text-align:center;font-size:12px;color:var(--sub)}
 #animals img{width:100%;max-width:72px;aspect-ratio:1;border-radius:50%;border:2px solid var(--frame);display:block;margin:0 auto 4px}
-#colors{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}
-#colors button{margin:0;width:32px;height:32px;padding:0;border-radius:50%;border:2px solid var(--line);font-size:11px}
-#colors button[aria-pressed="true"]{border:3px solid #fff}
-#colors button.auto{width:auto;border-radius:16px;padding:0 12px;background:transparent}
-#colors input{width:40px;height:32px;padding:0;border:0;background:none;cursor:pointer}
+#colors{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:0 0 16px}
+#colors button{margin:0;width:100%;aspect-ratio:1;padding:0;border-radius:50%;border:2px solid var(--line)}
+#colors button[aria-pressed="true"]{border:3px solid #fff;box-shadow:0 0 0 2px var(--link)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -78,11 +76,14 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
       <button type="button" id="remove">アイコンを消す</button>
     </div>
     <p>下の絵からアイコンを選べます。</p>
-    <p>背景の色</p>
+    <p>背景の色(20色)</p>
     <div id="colors"></div>
     <div id="animals"></div>
     <button type="button" id="logout">ログアウト</button>
     <div id="admin" hidden>
+      <h1 style="margin-top:32px">mainを確認(管理者用)</h1>
+      <p><a href="https://hitsujinowakusei.github.io/">mainの内容で動くサイト</a>(GitHub Pages。Cloudflareを通らない。ここではログインできません)<br>
+      <a href="https://github.com/hitsujinowakusei/hitsujinowakusei.github.io/tree/main">mainのコード</a></p>
       <h1 style="margin-top:32px">登録した人(管理者用)</h1>
       <table><thead><tr><th>ID</th><th>種類</th><th>登録日</th></tr></thead><tbody id="users"></tbody></table>
     </div>
@@ -190,8 +191,7 @@ $("remove").addEventListener("click", async () => {
   catch (err) { $("message").textContent = err.message; }
 });
 
-// 背景の色。"" は「おまかせ」(絵ごとの色)
-const COLORS = [["白", "#ffffff"], ["ピンク", "#f4a6c0"], ["赤", "#d9534f"], ["オレンジ", "#f29b4b"], ["黄", "#f4d35e"], ["緑", "#5cab7d"], ["水色", "#69b3d6"], ["紺", "#1f2f5c"], ["黒", "#14141c"]];
+// 背景の色。"" はまだ選んでいない状態(絵ごとの色)
 let color = "";
 let chosen = null;   // いま使っている絵(色を変えたら作り直す)
 const previews = [];
@@ -226,25 +226,17 @@ function setColor(value) {
   if (chosen) useAnimal(chosen);
 }
 
-for (const [label, value] of [["おまかせ", ""], ...COLORS]) {
+for (const [label, value] of COLORS) {
   const button = document.createElement("button");
   button.type = "button";
   button.dataset.color = value;
   button.title = label;
   button.setAttribute("aria-label", label);
-  button.setAttribute("aria-pressed", value === "");
-  if (value) button.style.background = value;
-  else { button.className = "auto"; button.textContent = label; }
+  button.setAttribute("aria-pressed", "false");
+  button.style.background = value;
   button.addEventListener("click", () => setColor(value));
   $("colors").appendChild(button);
 }
-// 好きな色を自分で作る
-const custom = document.createElement("input");
-custom.type = "color";
-custom.value = "#7fb2ff";
-custom.setAttribute("aria-label", "好きな色");
-custom.addEventListener("change", () => setColor(custom.value));
-$("colors").appendChild(custom);
 
 // 絵を並べる
 for (const animal of ANIMALS) {
