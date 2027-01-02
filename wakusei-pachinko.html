@@ -99,7 +99,6 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane button small{font-size:2.3cqw;line-height:1.15;margin:0}
 #diffPane button:not(.tut):not(.low){font-size:3.8cqw;line-height:1.1}   /* 2行の説明でも縁に触れない大きさ */
 #diffPane .en{display:none}   /* 2列では英語の名前を出さない */
-#diffPane .no{position:absolute;right:2cqw;top:1cqw;font-size:2.6cqw;font-weight:800;opacity:.85}   /* 押す順の番号（読む順） */
 #titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
@@ -156,12 +155,12 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
       <button class="low" id="sheepBack" type="button">メニューへ戻る</button>
     </div>
     <div class="pane" id="diffPane" hidden><p>難易度を選んで、新しく始めます</p>
-      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="no" aria-hidden="true">1</span><span class="dtx">イージー<span class="en"> / Easy</span><small>最初5万円。皿の穴が大きい</small></span></button>
-      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="no" aria-hidden="true">2</span><span class="dtx">ノーマル<span class="en"> / Normal</span><small>中級：最初1万円。いまの遊び方</small></span></button>
-      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="no" aria-hidden="true">3</span><span class="dtx">ハード<span class="en"> / Hard</span><small>上級：最初5千円。皿の穴が小さい</small></span></button>
-      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい"><span class="no" aria-hidden="true">4</span><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
-      <button type="button" class="tut" data-diff="tutorial" data-note="初心者向け・1万円から"><span class="no" aria-hidden="true">5</span><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル<span class="en"> / Tutorial</span><small>初心者向け・1万円から</small></span></button>
-      <button type="button" class="d-free" id="diffFree" disabled><span class="no" aria-hidden="true">6</span><span class="dtx">フリー<small>準備中（無限に遊べる）</small></span></button>
+      <button type="button" class="d-easy" data-diff="easy" data-note="最初5万円。皿の穴が大きい"><span class="dtx">イージー<span class="en"> / Easy</span><small>最初5万円。皿の穴が大きい</small></span></button>
+      <button type="button" class="d-normal" data-diff="normal" data-need="g10" data-note="中級：最初1万円。いまの遊び方"><span class="dtx">ノーマル<span class="en"> / Normal</span><small>中級：最初1万円。いまの遊び方</small></span></button>
+      <button type="button" class="d-hard" data-diff="hard" data-need="g100" data-note="上級：最初5千円。皿の穴が小さい"><span class="dtx">ハード<span class="en"> / Hard</span><small>上級：最初5千円。皿の穴が小さい</small></span></button>
+      <button type="button" class="d-hardcore" data-diff="hardcore" data-need="g1000" data-secret="1" data-note="超級：最初3千円。皿の穴がさらに小さい"><span class="dtx">ハードコア<span class="en"> / Hardcore</span><small>超級：最初3千円。皿の穴がさらに小さい</small></span></button>
+      <button type="button" class="tut" data-diff="tutorial" data-note="初心者向け・1万円から"><span class="mark" aria-label="初心者マーク">🔰</span><span class="dtx">チュートリアル<span class="en"> / Tutorial</span><small>初心者向け・1万円から</small></span></button>
+      <button type="button" class="d-free" id="diffFree" disabled><span class="dtx">フリー<small>準備中（無限に遊べる）</small></span></button>
       <button class="low" id="diffBack" type="button">戻る</button>
     </div>
     <div class="pane" id="ranchPane" hidden>
@@ -184,7 +183,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.26pre</div>
+<div id="ver">β1.0.27pre</div>
 
 <script>
 "use strict";
