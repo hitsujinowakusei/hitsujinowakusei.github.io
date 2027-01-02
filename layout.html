@@ -35,7 +35,7 @@
     <div class="note">
       ・ドラッグできるのは、金色の動く釘（5本）、箱（1・2・3）、皿（4枚）です。<br>
       ・ふつうの釘、坂、壁、風車は、今の位置を表示するだけで動かせません。<br>
-      ・金色の点線の枠は、動く釘が動く範囲です。<br>
+      ・背景の黄色い帯は、動く釘が動く範囲です。<br>
       ・座標は 1px 単位（盤面の左上が 0,0）。小数は出しません。<br>
       ・このページは計画用です。ゲーム本体（wakusei-pachinko.html）には何も反映しません。
     </div>
@@ -99,6 +99,12 @@ function draw(){
   g.clearRect(0,0,W,H);
   // 背景
   g.fillStyle = "#101a44"; g.fillRect(0,0,W,H);
+  // 動く釘が動く範囲を、背景に薄い色の帯で描く（釘の半径ぶん広げる）
+  for (const it of items.filter(i => i.type==="mover")){
+    const x1 = it.x-it.sx-PIN-3, x2 = it.x+it.sx+PIN+3, y1 = it.y-it.sy-PIN-3, y2 = it.y+it.sy+PIN+3;
+    g.fillStyle = "rgba(255,217,92,.16)"; g.fillRect(x1, y1, x2-x1, y2-y1);
+    g.strokeStyle = "rgba(255,217,92,.55)"; g.lineWidth = 1; g.setLineDash([3,3]); g.strokeRect(x1, y1, x2-x1, y2-y1); g.setLineDash([]);
+  }
   // 目安の外枠（盤面の丸い形の外がわ）
   g.strokeStyle = "#2b3a7a"; g.lineWidth = 1;
   g.beginPath(); g.arc(G.CX, G.TOP, G.RO, Math.PI, 0); g.stroke();
@@ -137,8 +143,6 @@ function draw(){
 
   // 動く釘（金色）と、動く範囲（点線）
   for (const it of items.filter(i => i.type==="mover")){
-    g.strokeStyle = "rgba(255,217,92,.5)"; g.setLineDash([3,3]); g.lineWidth = 1;
-    g.beginPath(); g.moveTo(it.x-it.sx, it.y-it.sy); g.lineTo(it.x+it.sx, it.y+it.sy); g.stroke(); g.setLineDash([]);
     g.fillStyle = "#ffd95c"; g.beginPath(); g.arc(it.x, it.y, PIN+.6, 0, Math.PI*2); g.fill();
     if (sel===it){ g.strokeStyle = "#ffffff"; g.lineWidth = 1.5; g.beginPath(); g.arc(it.x, it.y, 6, 0, Math.PI*2); g.stroke(); }
     g.fillStyle = "#ffd95c"; g.font = "9px sans-serif"; g.textAlign = "left";
