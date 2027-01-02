@@ -1,5 +1,5 @@
 // ひつじの惑星のアカウント処理(Cloudflare Pages Functions + D1)
-// /api/register, /api/login, /api/logout, /api/me, /api/users(adminだけ)
+// /api/register, /api/login, /api/logout, /api/me, /api/icon, /api/users(adminだけ)
 //
 // Cloudflareの設定で必要なもの
 //   DB               … D1データベースのバインディング
@@ -12,6 +12,7 @@ const SESSION_DAYS = 30;
 const MAX_FAILS = 10;                 // この回数まちがえると
 const LOCK_MS = 15 * 60 * 1000;       // 15分ログインできない
 const COOKIE = "__Host-session";
+const MAX_ICON = 60000;               // アイコン(data URL)の長さの上限
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users(
@@ -19,6 +20,7 @@ const SCHEMA = [
     role TEXT NOT NULL DEFAULT 'user', created INTEGER NOT NULL,
     fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS icons(user_id INTEGER PRIMARY KEY, data TEXT NOT NULL)`,
 ];
 
 const json = (data, status = 200, headers = {}) =>
@@ -103,7 +105,9 @@ export async function onRequest({ request, env }) {
 
     if (method === "GET" && path === "me") {
       const u = await currentUser(env.DB, request);
-      return json({ user: u ? { name: u.name, role: u.role } : null });
+      if (!u) return json({ user: null });
+      const icon = await env.DB.prepare("SELECT data FROM icons WHERE user_id = ?").bind(u.id).first();
+      return json({ user: { name: u.name, role: u.role, icon: icon ? icon.data : null } });
     }
 
     if (method === "GET" && path === "users") {
@@ -113,7 +117,7 @@ export async function onRequest({ request, env }) {
       return json({ users: results });
     }
 
-    if (method !== "POST" || !["register", "login", "logout"].includes(path)) return fail(404, "見つかりません");
+    if (method !== "POST" || !["register", "login", "logout", "icon"].includes(path)) return fail(404, "見つかりません");
 
     // ほかのサイトからの送信は受け付けない
     if (request.headers.get("origin") !== url.origin) return fail(403, "このサイトから操作してください");
@@ -126,6 +130,19 @@ export async function onRequest({ request, env }) {
 
     let body;
     try { body = await request.json(); } catch (e) { return fail(400, "送られた内容が読めません"); }
+
+    // 自分のアイコンを変える(null なら消す)
+    if (path === "icon") {
+      const u = await currentUser(env.DB, request);
+      if (!u) return fail(401, "ログインしてください");
+      const icon = body?.icon;
+      if (icon === null) await env.DB.prepare("DELETE FROM icons WHERE user_id = ?").bind(u.id).run();
+      else if (typeof icon === "string" && icon.length <= MAX_ICON && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(icon))
+        await env.DB.prepare("INSERT INTO icons(user_id, data) VALUES(?1, ?2) ON CONFLICT(user_id) DO UPDATE SET data = ?2").bind(u.id, icon).run();
+      else return fail(400, "この画像は使えません");
+      return json({ icon });
+    }
+
     if (typeof body?.name !== "string" || !/^[a-z0-9_]{3,20}$/.test(body.name)) return fail(400, "IDは半角の英小文字・数字・_ で3〜20文字です");
     if (typeof body.key !== "string" || !/^[0-9a-f]{64}$/.test(body.key)) return fail(400, "送られた内容が読めません");
 
