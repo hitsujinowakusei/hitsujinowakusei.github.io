@@ -74,7 +74,7 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #toast{position:absolute;left:50%;top:118cqw;transform:translateX(-50%);z-index:9;background:#14203d;color:#ffd34d;border:.5cqw solid #ffd34d;border-radius:3cqw;padding:1.6cqw 4cqw;font-size:3.6cqw;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #toast.on{opacity:1}
 #diffPane button:disabled{opacity:.45}
-#titlePane{gap:4cqw;padding-top:8cqw}#titlePane button:disabled{opacity:.4}
+#titlePane{gap:4cqw;padding-top:8cqw;grid-template-columns:1fr 1fr}#titlePane>button{grid-column:1/-1}#titlePane>#titleAch,#titlePane>#goSet{grid-column:auto}#titlePane button:disabled{opacity:.4}
 #sheepPane button{display:flex;align-items:center;gap:3cqw;height:14.5cqw;padding:0 4cqw;text-align:left;border-radius:4cqw;background:#2b3a7a;font-size:5cqw;font-weight:700;border:.6cqw solid transparent}
 #sheepPane button canvas{width:16cqw;height:10cqw;flex:none}
 #sheepPane button small{font-size:3.2cqw;font-weight:600;opacity:.85}
@@ -113,7 +113,6 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div class="pane" id="setPane" hidden><p>設定</p>
       <button id="menuSound" type="button">音の設定</button>
       <button id="menuReset" type="button">データをリセット<small>実績と解除は残ります</small></button>
-      <button id="menuWipe" type="button">全部削除<small>実績と解除も消します</small></button>
       <button class="low" id="setBack" type="button">戻る</button>
     </div>
     <div class="pane" id="menuPane" hidden>
@@ -142,7 +141,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
     <div class="pane" id="shopPane" hidden></div>
   </div>
 </div>
-<dialog id="achBox"><h2>実績</h2><ul id="achList"></ul><form method="dialog"><button>閉じる</button></form></dialog>
+<dialog id="achBox"><h2>実績</h2><ul id="achList"></ul><button class="sub" type="button" id="achWipe">実績を削除</button><form method="dialog"><button>閉じる</button></form></dialog>
 <dialog id="help"><h2>遊び方</h2><div id="helpText"></div><form method="dialog"><button>閉じる</button></form></dialog>
 <dialog id="cashBox" class="sheet"><h2>お金に戻す</h2><p id="cashText"></p>
   <button type="button" id="cashYes"></button><button class="sub" type="button" id="cashHalf"></button><button class="sub" type="button" id="cashNo">閉じる</button></dialog>
@@ -314,7 +313,7 @@ function checkAch(){                       // 買いものや大当たりのあ�
   if (!ach.all && ["jp100","jpyen","oku","wear"].every(id => ach[id])) unlock("all");
   if (!ach.clear && ach.all) unlock("clear");
 }
-function achLabel(){ $("menuAch").textContent = $("titleAch").textContent = `実績（${ACH.filter(a => ach[a.id]).length}/${ACH.length}）`; }
+function achLabel(){ $("menuAch").textContent = $("titleAch").textContent = `実績（${[...ACH, ...GOALS].filter(a => ach[a.id]).length}/${ACH.length + GOALS.length}）`; }
 function achInfo(){ $("achList").innerHTML = ACH.map(a => `<li><b>${ach[a.id] ? "✓" : "□"} ${a.name}</b><br><small>${a.desc}</small></li>`).join("") + GOALS.map(g => `<li><b>${ach[g.id] ? "✓" : "□"} ${g.name}</b><br><small>所持金が${yen(g.yen)}に届くと解除</small></li>`).join(""); }
 function gain(b, mult, x, y){
   have += mult; if (mult >= 3) joy = mult >= 20 ? 6 : 1.5;
@@ -927,10 +926,19 @@ function reset(keepAch){                 // keepAch：実績・解除と、選�
   if (kept) { Object.assign(ach, kept.ach); sheep.color = kept.color; try { localStorage.setItem("wakusei-pachinko", JSON.stringify(kept)); } catch(e){} }
   achLabel(); stop(); queued = false; wallet();
 }
-let wipeAll = false;                       // 全部削除（実績も消す）か、遊んだデータだけのリセットか
-function askReset(all){ wake(); wipeAll = all; $("resetText").textContent = all ? "実績と解除した難易度・羊の色もふくめて、全部消えます。元には戻せません。音の設定はそのままです。" : "所持金・持ち玉・大当たりの回数・羊のデータが最初に戻ります。実績と解除は残ります。元には戻せません。"; $("resetYes").textContent = all ? "全部削除する" : "リセットする"; $("resetBox").showModal(); }
-$("menuReset").onclick = () => askReset(false); $("menuWipe").onclick = () => askReset(true); $("resetNo").onclick = () => $("resetBox").close();
-$("resetYes").onclick = () => { reset(!wipeAll); $("resetBox").close(); tone(660,0,.15,.07); };
+let achOnly = false;                       // 確認の中身：true は実績の削除、false は遊んだデータのリセット
+function askReset(ofAch){ wake(); achOnly = ofAch;
+  $("resetText").textContent = ofAch ? "実績と、解除した難易度・羊の色が消えます。所持金などの遊んだデータは残ります。元には戻せません。" : "所持金・持ち玉・大当たりの回数・羊のデータが最初に戻ります。実績と解除は残ります。元には戻せません。";
+  $("resetYes").textContent = ofAch ? "実績を削除する" : "リセットする"; $("resetBox").showModal(); }
+$("menuReset").onclick = () => askReset(false); $("achWipe").onclick = () => askReset(true);
+function clearAch(){                       // 実績だけを消す。解除した色は使えなくなるので、羊は白に戻す
+  const saved = hasSave();
+  for (const k in ach) delete ach[k];
+  sheep.color = "";
+  if (saved) save(); else try { localStorage.removeItem("wakusei-pachinko"); } catch(e){}
+  achLabel(); refreshDiff(); refreshSheep(); titleInfo(); achInfo();
+} $("resetNo").onclick = () => $("resetBox").close();
+$("resetYes").onclick = () => { achOnly ? clearAch() : reset(true); $("resetBox").close(); tone(660,0,.15,.07); };
 // 画面の切りかえ。タイトル以外に入ると、ブラウザの履歴を1つ足す（「戻る」で1つ前の画面に帰れるように）
 const framed = window.self !== window.top, guarded = () => history.state && history.state.guard;
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
