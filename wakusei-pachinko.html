@@ -278,12 +278,11 @@ function gain(b, mult, x, y){
 
 /* ---------- 4. 動き ---------- */
 // 強さは連続（0〜100）。出口の速さは、いちばん弱いところ75から、いちばん強いところ429まで
-const OUT_MIN = 75, OUT_MAX = 429;
-function strength(){ const t = Number($("power").value)/100; return (OUT_MIN + (OUT_MAX-OUT_MIN)*t - 225)/2.1; }   // shootの式（225+強さ×2.1）に合わせて返す
-function shoot(power){                     // レールの下から打ち出す。強さは毎回わずかにばらつく。強さの表は出口での速さ（v）
-  const out = (225 + power*2.1) * (1 + (Math.random()-.5)*.06);
-  const v0 = Math.sqrt(out*out + 2*RAIL_DECEL*RAIL_S);   // 一定の減速でレールを進み、出口で速さoutになる初速
-  balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v0, v:out, vx:0, vy:0, dish:-1, life:0});
+const V0_MIN = 450, V0_MAX = 676;   // 打ち出しの速さ。450は出口まで届かず戻る。676で出口の速さ429
+function strength(){ const t = Number($("power").value)/100; return V0_MIN + (V0_MAX-V0_MIN)*t; }   // 今の打ち出しの速さ
+function shoot(v0){                        // レールの下から打ち出す。v0は打ち出しの速さ。毎回わずかにばらつく
+  v0 *= (1 + (Math.random()-.5)*.06);
+  balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v0, v:0, vx:0, vy:0, dish:-1, life:0});
 }
 function ride(b, dt){                      // レールの中：一定の減速で上がる。出口まで届かなければ、レールを下へ戻って、発射のところで消える
   const r = (RI+RO)/2, up = LOW+40-TOP;
