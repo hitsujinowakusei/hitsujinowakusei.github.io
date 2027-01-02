@@ -124,7 +124,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 dialog{overscroll-behavior:contain}
 @media (max-height:700px){dialog{padding:14px 18px;max-height:calc(100dvh - 16px)}dialog h2{font-size:18px;margin-bottom:4px}dialog p{font-size:14px;line-height:1.5;margin:5px 0}dialog button{padding:9px;font-size:15px;margin-top:7px}.score{font-size:12.5px;margin:4px 0}.score td{padding:2px}#goalSheep{width:96px;height:70px}#goalTitle{font-size:20px}}   /* 低い画面では、小窓を小さくして収める */
 @media (orientation:landscape) and (max-height:500px){dialog.sheet{width:min(360px,94vw)}}
-/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.72pre」 */
+/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.73pre」 */
 #ver{position:fixed;left:6px;bottom:4px;z-index:10;font-size:12px;font-weight:700;color:#aab4cc;pointer-events:none}
 #devBar{position:fixed;top:0;left:0;right:0;z-index:50;background:#7a1030;color:#fff;font:12px/1.2 sans-serif;padding:3px 6px;display:flex;gap:8px;align-items:center}#devBar[hidden]{display:none}#devBar button{font:inherit;padding:2px 8px;border-radius:4px;border:1px solid #fff;background:#fff3;color:#fff}
 </style>
@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.72pre</div>
+<div id="ver">β1.0.73pre</div>
 
 <script>
 "use strict";
@@ -274,13 +274,17 @@ const curl = (x1,y1,cx,cy,x2,y2,n) => { const at = t => [(1-t)**2*x1+2*t*(1-t)*c
   for (let i=0;i<n;i++) { const [x,y] = at(i/(n-1)); nail(x,y); if (i) { const [a,b] = at((i-1)/(n-1)); rails.push([a,b,x,y], [W-a,b,W-x,y]); } } };
 // 「1」の上：同じ間隔でならべた千鳥格子の釘（左右対称）
 nail(49,281); nail(63,281); nail(77,281); nail(42,293); nail(56,293); nail(70,293); nail(84,293); nail(49,305); nail(63,305); nail(77,305); nail(42,317); nail(56,317); nail(70,317); nail(84,317); nail(49,329); nail(91,329);
+// 「2」への道：上下2列の釘の間を、玉がすり抜けながら真ん中へ向かう。下の列はすき間が玉より広く、途中でこぼれることもある
+nail(106,374); nail(116.7,378.8); nail(127.9,383); nail(139.7,386.4); nail(152.1,389); nail(165,391);
+nail(70.4,363.9); nail(75,367.8); nail(79.8,371.4); nail(89.3,377.9); nail(94.5,381); nail(99.8,383.9); nail(105.1,386.7); nail(115.6,391.5); nail(121.2,393.8); nail(126.8,396); nail(132.5,398); nail(143.5,401.4); nail(149.3,403.1); nail(155.1,404.6); nail(161,406);
+for (const s of [[70.4,363.9,75,367.8],[75,367.8,79.8,371.4],[89.3,377.9,94.5,381],[94.5,381,99.8,383.9],[99.8,383.9,105.1,386.7],[115.6,391.5,121.2,393.8],[121.2,393.8,126.8,396],[126.8,396,132.5,398],[143.5,401.4,149.3,403.1],[149.3,403.1,155.1,404.6],[155.1,404.6,161,406]]) rails.push(s, [W-s[0],s[1],W-s[2],s[3]]);      // 飛び石の上は、引っかからずに転がる
 const springs = [[160,120,170,110], [W-160,120,W-170,110], [CX,110,CX,120]];      // 三枚ばね：真ん中に来た玉を、左右の扉へはね分ける
 for (const s of springs) slope(...s, 2);
-curl(117,106,124,120,125,134,6); curl(121,146,126,154,126,166,4); curl(74,142,76,153,84,160,5); curl(39,226,42,238,50,245,5); curl(84,228,82,239,72,247,5); curl(126,386,142,390,160,404,7);      // 密：風車と入り口の上の連釘
-nail(157,90); nail(173,84); nail(64,158); nail(51,165); nail(63,170); nail(50,177); nail(62,182); nail(61,194); nail(80,200); nail(69,214.5); nail(93,208.5); nail(58,229); nail(66,362); nail(78,367); nail(110,393); nail(122,398); nail(134,403); nail(137,415); nail(149,420);      // 密：ななめの散らし釘のかたまり
+curl(117,106,124,120,125,134,6); curl(121,146,126,154,126,166,4); curl(74,142,76,153,84,160,5); curl(39,226,42,238,50,245,5); curl(84,228,82,239,72,247,5);      // 密：風車と入り口の上の連釘
+nail(157,90); nail(173,84); nail(64,158); nail(51,165); nail(63,170); nail(50,177); nail(62,182); nail(61,194); nail(80,200); nail(69,214.5); nail(93,208.5); nail(58,229);      // 密：ななめの散らし釘のかたまり
 for (const p of pockets) if (p.type !== "gate") {              // 「1」「2」の箱：左右のふちと底は固く、上の口からしか入れない
   const a = p.x-p.w-PIN, b = p.x+p.w+PIN; rails.push([a,p.y-3,a,p.y+11], [b,p.y-3,b,p.y+11], [a,p.y+11,b,p.y+11]); }
-const mills = [[94,182],[266,182],[60,264],[300,264],[80,388],[280,388]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
+const mills = [[94,182],[266,182],[60,264],[300,264]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
 const BLADE = 12;                         // 風車の羽根の長さ
 // 動く釘：横へ動く2本（左右対称）と、縦へ動く3本。位置は時間で決まり、当たりも描くのも同じ位置を使う
 const movers = [[101,141,8,0],[259,141,-8,0],[140,150,0,5],[220,150,0,5],[180,99,8,0]];   // [中心x, 中心y, 横の振れ幅, 縦の振れ幅]
