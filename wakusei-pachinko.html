@@ -124,7 +124,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 dialog{overscroll-behavior:contain}
 @media (max-height:700px){dialog{padding:14px 18px;max-height:calc(100dvh - 16px)}dialog h2{font-size:18px;margin-bottom:4px}dialog p{font-size:14px;line-height:1.5;margin:5px 0}dialog button{padding:9px;font-size:15px;margin-top:7px}.score{font-size:12.5px;margin:4px 0}.score td{padding:2px}#goalSheep{width:96px;height:70px}#goalTitle{font-size:20px}}   /* 低い画面では、小窓を小さくして収める */
 @media (orientation:landscape) and (max-height:500px){dialog.sheet{width:min(360px,94vw)}}
-/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.69pre」 */
+/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.70pre」 */
 #ver{position:fixed;left:6px;bottom:4px;z-index:10;font-size:12px;font-weight:700;color:#aab4cc;pointer-events:none}
 #devBar{position:fixed;top:0;left:0;right:0;z-index:50;background:#7a1030;color:#fff;font:12px/1.2 sans-serif;padding:3px 6px;display:flex;gap:8px;align-items:center}#devBar[hidden]{display:none}#devBar button{font:inherit;padding:2px 8px;border-radius:4px;border:1px solid #fff;background:#fff3;color:#fff}
 </style>
@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.69pre</div>
+<div id="ver">β1.0.70pre</div>
 
 <script>
 "use strict";
@@ -214,7 +214,7 @@ const RATES = [1,5,50,500];
 // 挑戦に必要な玉の数（full×cost）は、ステージごとに約10倍：180・1800・18000玉（ゲージは当たりで増えるので直線）
 const STAGE = [{keep:1/2, rush:70, full:600, cost:.3, red:3, open:1, up:110}, {keep:1/3, rush:110, full:3600, cost:.5, red:2, open:.9, up:150}, {keep:1/4, rush:150, full:22500, cost:.8, red:1, open:.8, up:220}, {keep:1/6, rush:220}];
 const PAY = {gate:0, side:1, low:1, jackpot:100};   // もらえる玉の数
-const OPEN = {side:2.8, low:0.6}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
+const OPEN = {side:0.9, low:0.6}, OPEN_MAX = 6;  // 「1」「2」の穴に入ると、扉が開く秒数。続けて入ると足し算になる（最大6秒）
 const LEND = 100;                         // 一度に借りる玉の数
 const FULL = 200, WIDE = 6;               // メーターが満タンになる玉の数と、そのとき扉が開く秒数
 const INTERVAL = .42;                    // 打ち出す間隔（秒）
@@ -269,24 +269,16 @@ const line = (x1, y1, x2, y2, n) => { for (let i=0;i<n;i++) one(x1+(x2-x1)*i/(n-
 const row  = (x1, y1, x2, y2, n) => { line(x1,y1,x2,y2,n); line(W-x1,y1,W-x2,y2,n); };
 const arc = (r, a, b) => { const n = Math.max(1, Math.round(Math.abs(b-a)*Math.PI/180*r/11.5)); for (let i=0;i<=n;i++) { const q = (a+(b-a)*i/n)*Math.PI/180; one(CX+Math.sin(q)*r, TOP-Math.cos(q)*r); } };   // ふちに沿った列。角度は真上が0度
 const slope = (x1,y1,x2,y2,n) => { line(x1,y1,x2,y2,n); rails.push([x1,y1,x2,y2]); };      // 坂：列のすき間に引っかからず、上をなめらかに転がる
-// 釘の並べ方：正村ゲージの写真の「弓なりの連釘」「風車6つ」「斜めにずらした散らし釘」「ハカマ」だけを手本にした、自作の配置。ヨロイ釘は使わない
+// 釘の並べ方：正村ゲージの「疎密」を手本にした、自作の配置。風車と入り口の上は弓なりの連釘でつめ、その間はななめの散らし釘をかためて置き、風車と扉のまわりは広くあける
 const curl = (x1,y1,cx,cy,x2,y2,n) => { const at = t => [(1-t)**2*x1+2*t*(1-t)*cx+t*t*x2, (1-t)**2*y1+2*t*(1-t)*cy+t*t*y2];      // 弓なりの連釘：左右対称に、n本を曲線に並べる
   for (let i=0;i<n;i++) { const [x,y] = at(i/(n-1)); nail(x,y); if (i) { const [a,b] = at((i-1)/(n-1)); rails.push([a,b,x,y], [W-a,b,W-x,y]); } } };
 const springs = [[160,120,170,110], [W-160,120,W-170,110], [CX,110,CX,120]];      // 三枚ばね：真ん中に来た玉を、左右の扉へはね分ける
 for (const s of springs) slope(...s, 2);
-nail(173,84); nail(157,90);                                    // 天の4本：最初に当たって、玉を散らす
-curl(107,106, 120,118, 122,140, 6); curl(117,147, 125,155, 125,173, 5);      // 大きい逆八：真ん中の玉を、扉の前へ集める
-curl(95,205, 84,205, 75,213, 5);                 // 上の風車の下：左右打ちの玉を、外へ流す
-curl(36,224, 38,238, 49,246, 5);                               // 下の風車へ寄せる弓なり
-curl(75,220, 78,234, 88,246, 6); curl(77,254, 78,266, 89,276, 5); curl(79,285, 80,298, 89,308, 5);      // 塔ぎわの弓なり：真ん中に落ちた玉を、「1」によけて下へ流す
-nail(40,276); nail(54,284); nail(48,298); nail(63,300);        // 散らし釘：斜めの列
-curl(36,304, 42,317, 57,324, 6); curl(88,308, 86,315, 81,324, 3);                 // 「1」のハカマと命釘
-nail(44,344); nail(58,351); nail(72,358); nail(90,354);        // 散らし釘：斜めの列
-curl(114,385, 122,388, 130,393, 3); curl(144,396, 152,399, 160,404, 3);      // 「2」のハカマ
-nail(104,402); nail(122,410);
+curl(117,106,124,120,125,134,6); curl(121,146,126,154,126,166,4); curl(74,142,76,153,84,160,5); curl(39,226,42,238,50,245,5); curl(84,228,82,239,72,247,5); curl(38,304,44,317,57,324,6); curl(88,304,87,316,81,324,5); curl(126,386,142,390,160,404,7);      // 密：風車と入り口の上の連釘
+nail(157,90); nail(173,84); nail(64,158); nail(51,165); nail(63,170); nail(50,177); nail(62,182); nail(61,194); nail(80,200); nail(69,214.5); nail(93,208.5); nail(58,229); nail(42,282); nail(54,286); nail(66,290); nail(78,294); nail(52,298); nail(64,302); nail(66,362); nail(78,367); nail(110,393); nail(122,398); nail(134,403); nail(137,415); nail(149,420);      // 密：ななめの散らし釘のかたまり
 for (const p of pockets) if (p.type !== "gate") {              // 「1」「2」の箱：左右のふちと底は固く、上の口からしか入れない
   const a = p.x-p.w-PIN, b = p.x+p.w+PIN; rails.push([a,p.y-3,a,p.y+11], [b,p.y-3,b,p.y+11], [a,p.y+11,b,p.y+11]); }
-const mills = [[94,182],[W-94,182],[60,262],[W-60,262],[80,386],[W-80,386]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
+const mills = [[94,182],[266,182],[60,264],[300,264],[80,388],[280,388]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
 const BLADE = 12;                         // 風車の羽根の長さ
 // 動く釘：横へ動く2本（左右対称）と、縦へ動く3本。位置は時間で決まり、当たりも描くのも同じ位置を使う
 const movers = [[101,141,8,0],[259,141,-8,0],[140,150,0,5],[220,150,0,5],[180,99,8,0]];   // [中心x, 中心y, 横の振れ幅, 縦の振れ幅]
@@ -1284,7 +1276,7 @@ $("helpText").innerHTML = [
   ["お金と玉", ["所持金（左上）で「玉を借りる」", "玉を打って、当たりで玉をふやす", "「お金に戻す」で、玉が所持金になる", "玉は"+LEND+"玉ずつ借りる。借りられなくなったら、前のステージに戻るか、残りのお金で突っ張る", "突っ張って全部なくなるとゲームオーバー。牧場のバイトから、ステージ1でやり直し"]],
   ["ステージと昇格", ["当たって玉が出ると、右のゲージがたまる。「挑戦」の線まで来たら「昇格チャレンジ」", "押すと、次の玉からチャンスボールになる。"+CHANCE+"個でゲージが1目盛り減り、なくなるまで打てる。一番下の皿の赤い穴に1個でも入れば昇格。赤い穴は、ステージが上がるほど減る（3・2・1つ）。1玉の値段が上がり、ラッシュが始まる", "後ろのステージほど、もこもこラッシュは出にくいが、玉の数が多い", "「−」で前のステージに戻れる。上がるには、もう一度チャレンジ"]],
   ["打ち方", ["「打つ」を長押しで打つ。押したまま右へずらして離すと、打ちっぱなし", "「強さ」で、玉が飛ぶ距離が変わる"]],
-  ["皿に入れるには", ["弱めか、かなり強めに打つと左右に落ちて、「1」に入りやすい。「1」は扉が長く開く（「2」は少しだけ）", "扉が開いたら、中くらいの強さで真ん中へ。開いている間に入った玉が、皿へ進む"]],
+  ["皿に入れるには", ["「1」に入ると、扉が少しのあいだ開く。弱めか、かなり強めに打つと入りやすい", "扉が開いたら、中くらいの強さで真ん中へ。開いている間に入った玉が、皿へ進む"]],
   ["皿の倍数", ["金色の穴に入ると、皿に書いてある数の玉がもらえて、次の皿へ", "一番下の皿では抽選もある。「継続」なら、玉がへらない「もこもこラッシュ」（"+STAGE[0].rush+"〜"+STAGE[3].rush+"玉分）"]],
   ["右下のメーター", [FULL+"玉使うと満タンになり、扉が"+WIDE+"秒開きっぱなし"]]
 ].map(([h,l]) => `<h3>${h}</h3><ul>${l.map(t => `<li>${t}</li>`).join("")}</ul>`).join("")+"<p>お金はゲームの中だけのものです。</p>";
