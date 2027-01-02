@@ -124,7 +124,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 dialog{overscroll-behavior:contain}
 @media (max-height:700px){dialog{padding:14px 18px;max-height:calc(100dvh - 16px)}dialog h2{font-size:18px;margin-bottom:4px}dialog p{font-size:14px;line-height:1.5;margin:5px 0}dialog button{padding:9px;font-size:15px;margin-top:7px}.score{font-size:12.5px;margin:4px 0}.score td{padding:2px}#goalSheep{width:96px;height:70px}#goalTitle{font-size:20px}}   /* 低い画面では、小窓を小さくして収める */
 @media (orientation:landscape) and (max-height:500px){dialog.sheet{width:min(360px,94vw)}}
-/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.59pre」 */
+/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.60pre」 */
 #ver{position:fixed;left:6px;bottom:4px;z-index:10;font-size:12px;font-weight:700;color:#aab4cc;pointer-events:none}
 #devBar{position:fixed;top:0;left:0;right:0;z-index:50;background:#7a1030;color:#fff;font:12px/1.2 sans-serif;padding:3px 6px;display:flex;gap:8px;align-items:center}#devBar[hidden]{display:none}#devBar button{font:inherit;padding:2px 8px;border-radius:4px;border:1px solid #fff;background:#fff3;color:#fff}
 </style>
@@ -200,7 +200,7 @@ dialog{overscroll-behavior:contain}
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2 id="overTitle"></h2><p id="overText"></p><div id="overScore"></div><button type="button" id="overDown"></button><button class="sub" type="button" id="overPush"></button><button type="button" id="overJob">牧場へ向かう</button><button class="sub" type="button" id="overMenu">メニューへ</button></dialog>
 <dialog id="goalBox"><canvas id="goalSheep" width="300" height="220"></canvas><h2 id="goalTitle"></h2><p id="goalText"></p><div id="goalScore"></div><p id="goalRec"></p><div class="two"><button class="sub" type="button" id="goalMenu">メニューへ</button><button type="button" id="goalGo">続ける</button></div><canvas id="party"></canvas></dialog>
-<div id="ver">β1.0.59pre</div>
+<div id="ver">β1.0.60pre</div>
 
 <script>
 "use strict";
@@ -290,7 +290,7 @@ for (const p of pockets) if (p.type !== "gate") {              // 「1」「2」
 const mills = [[60,260],[W-60,260],[100,120],[270,140]].map(([x,y]) => ({x, y, a:Math.random()*3, w:0}));     // 風車
 const BLADE = 12;                         // 風車の羽根の長さ
 // 動く釘：横へ動く2本（左右対称）と、縦へ動く3本。位置は時間で決まり、当たりも描くのも同じ位置を使う
-const movers = [[46,150,8,0],[314,150,-8,0],[40,172,0,5],[320,172,0,5],[105,195,0,5]];   // [中心x, 中心y, 横の振れ幅, 縦の振れ幅]
+const movers = [[101,141,8,0],[259,141,-8,0],[140,150,0,5],[220,150,0,5],[180,99,8,0]];   // [中心x, 中心y, 横の振れ幅, 縦の振れ幅]
 let moverT = 0;                           // 動く釘の時計（秒）
 function moverAt(m){ const s = Math.sin(moverT*1.3 + m[0]*.1); return [m[0] + m[2]*s, m[1] + m[3]*s]; }   // 今の位置（ゆっくり往復する）
 const holeAt = (d,i) => { const a = TURN[d]*Math.PI/180 + i*2*Math.PI/HOLES[d]; return [Math.cos(a)*DISH.ring, Math.sin(a)*DISH.ring]; };
