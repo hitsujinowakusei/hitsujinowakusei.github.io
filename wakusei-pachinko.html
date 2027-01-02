@@ -306,10 +306,16 @@ function gain(b, mult, x, y){
 
 /* ---------- 4. 動き ---------- */
 // 強さは連続（0〜100）。出口の速さは、いちばん弱いところ75から、いちばん強いところ429まで
-const V0_MIN = 450, V0_MAX = 676;   // 打ち出しの速さ。450は出口まで届かず戻る。676で出口の速さ429
-function strength(){ const t = Number($("power").value)/100; return V0_MIN + (V0_MAX-V0_MIN)*t; }   // 今の打ち出しの速さ
+const STOP = 2/12;                  // 強さの目盛り2まで（左はしが0）は、盤に届かずレールを戻る
+const V0_MIN = 450, V0_STOP = 505;  // 目盛り2までの打ち出しの速さ。ばらついても出口まで届かない
+const OUT_MIN = 75, OUT_MAX = 429;  // 目盛り2より上の、出口での速さ（強さ0〜100で75〜429）
+const NEED = 2*RAIL_DECEL*RAIL_S;
+function strength(){ const t = Number($("power").value)/100;   // 今の打ち出しの速さ
+  if (t <= STOP) return V0_MIN + (V0_STOP-V0_MIN)*t/STOP;
+  const out = OUT_MIN + (OUT_MAX-OUT_MIN)*t; return Math.sqrt(out*out + NEED); }
 function shoot(v0){                        // レールの下から打ち出す。v0は打ち出しの速さ。毎回わずかにばらつく
-  v0 *= (1 + (Math.random()-.5)*.06);
+  const k = 1 + (Math.random()-.5)*.06;
+  v0 = v0 > V0_STOP ? Math.sqrt((v0*v0 - NEED)*k*k + NEED) : v0*k;   // 盤に届く玉は、出口での速さをばらつかせる
   balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v0, v:0, vx:0, vy:0, dish:-1, life:0});
 }
 function ride(b, dt){                      // レールの中：一定の減速で上がる。出口まで届かなければ、レールを下へ戻って、発射のところで消える
