@@ -288,7 +288,7 @@ function ride(b, dt){                      // レールの中：一定の減速�
   const r = (RI+RO)/2, up = LOW+40-TOP;
   if (b.u === undefined) b.u = b.v0;
   b.u -= RAIL_DECEL*dt; b.rail += b.u*dt;
-  if (b.rail <= 0 && b.u < 0) { b.dead = true; return; }
+  if (b.rail <= 0 && b.u < 0) { b.dead = true; have++; update(); save(); return; }   // 出口へ届かずに戻った玉は、持ち玉に1つ戻す
   if (b.rail < up) { b.x = CX-r; b.y = LOW+40-b.rail; return; }
   const a = Math.min(EXIT+.06, (b.rail-up)/r);
   b.x = CX - Math.cos(a)*r; b.y = TOP - Math.sin(a)*r;
