@@ -79,12 +79,12 @@ dialog .two{display:flex;gap:10px}dialog .two button{flex:1}dialog .sub{backgrou
 #diffPane button[hidden]{display:none}
 #diffPane .dsheep{width:10cqw;height:6.25cqw;flex:none}   /* 羊は、どのボタンも同じ大きさ */
 #diffPane .dtx{flex:1;min-width:0}
-#diffPane .d-easy{background:#5fd0a0;color:#14203d}
-#diffPane .d-normal{background:#ffd84a;color:#14203d}
-#diffPane .d-hard{background:#ff5a6a}
-#diffPane .d-hardcore{background:#2a0f2e}
-#diffPane .tut{background:#e8eefc;color:#14203d;border-color:#ffd84a}
-#diffPane .d-free{background:#5ab8ff;color:#14203d}
+#diffPane .d-easy{background:#7fbfa6;color:#14203d}
+#diffPane .d-normal{background:#e6cf74;color:#14203d}
+#diffPane .d-hard{background:#d9737c}
+#diffPane .d-hardcore{background:#3a2f42}
+#diffPane .tut{background:#e6ebf3;color:#14203d;border-color:#e6cf74}
+#diffPane .d-free{background:#7fb1d6;color:#14203d}
 /* 初心者マーク：案Jの形（🔰だけを、羊の頭の横に置く。白い丸はなし） */
 #diffPane .mark{position:absolute;left:7.4cqw;top:5cqw;font-size:2.5cqw;line-height:1;pointer-events:none}
 /* 下のボタンだけ2列で詰める。上の形（惑星の下に出る）は前のまま */
@@ -181,7 +181,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.19pre</div>
+<div id="ver">β1.0.20pre</div>
 
 <script>
 "use strict";
