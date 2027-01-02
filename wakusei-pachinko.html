@@ -84,6 +84,8 @@ dialog{border:0;border-radius:16px;padding:20px 22px;width:min(320px,90vw);color
 dialog::backdrop{background:rgba(5,9,20,.7)}
 dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:8px 0;font-size:15px;line-height:1.7}
 dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;background:#ffd34d;font-size:17px}
+/* バージョン表示（左下）。main では「β1.0.0」、pre では「β1.0.0pre」 */
+#ver{position:fixed;left:6px;bottom:4px;z-index:10;font-size:12px;font-weight:700;color:#aab4cc;pointer-events:none}
 </style>
 </head>
 <body>
@@ -153,6 +155,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
+<div id="ver">β1.0.0pre</div>
 
 <script>
 "use strict";
