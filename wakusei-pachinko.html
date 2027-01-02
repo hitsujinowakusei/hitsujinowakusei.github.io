@@ -185,7 +185,7 @@ dialog button{width:100%;margin-top:10px;padding:12px;border-radius:10px;backgro
 <dialog id="newBox"><h2>新しく始めますか？</h2><p>今の保存データ（所持金・持ち玉・羊など）が消えます。元には戻せません。実績と解除した難易度・羊の色は残ります。</p>
   <div class="two"><button class="sub" type="button" id="newNo">キャンセル</button><button type="button" id="newYes">消して始める</button></div></dialog>
 <dialog id="over"><h2>所持金が足りない！</h2><p id="overText"></p><div class="two"><button class="sub" type="button" id="overMenu">メニューへ</button><button type="button" id="overJob">牧場へ向かう</button></div></dialog>
-<div id="ver">β1.0.28pre</div>
+<div id="ver">β1.0.29pre</div>
 
 <script>
 "use strict";
@@ -990,8 +990,24 @@ $("resetYes").onclick = () => { achOnly ? clearAch() : reset(true); $("resetBox"
 // 画面の切りかえ。タイトル以外に入ると、ブラウザの履歴を1つ足す（「戻る」で1つ前の画面に帰れるように）
 const framed = window.self !== window.top, guarded = () => history.state && history.state.guard;
 const guard = () => { if (!framed && !guarded()) history.pushState({guard:1}, ""); };
+// 画面スリープ防止：打っている間（pachi）だけ、画面を消えないようにする。使えない端末では何もしない
+let wakeLock = null;
+async function keepAwake(on){
+  try {
+    if (!("wakeLock" in navigator)) return;
+    if (on) {
+      if (wakeLock || document.hidden) return;
+      const w = await navigator.wakeLock.request("screen");
+      if (mode !== "pachi") { w.release(); return; }   // 取得中に画面を離れたら、すぐ手放す
+      wakeLock = w; w.addEventListener("release", () => { if (wakeLock === w) wakeLock = null; });
+    } else if (wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+  } catch (e) {}   // 失敗しても遊びは続ける
+}
+// 別のタブから戻ってきたとき、打っていれば取り直す（ブラウザは隠れると自動で手放すため）
+document.addEventListener("visibilitychange", () => { if (!document.hidden && mode === "pachi") keepAwake(true); });
+
 function go(m){
-  stop(); mode = m; $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
+  stop(); mode = m; keepAwake(m === "pachi"); $("diffPane").hidden = $("sheepPane").hidden = $("setPane").hidden = true; $("screen").hidden = m === "pachi"; for (const q of ["title","menu","ranch","job","shop"]) $(q+"Pane").hidden = m !== q;
   $("toMenu").hidden = m === "menu" || m === "title"; $("wallet").hidden = m === "title"; $("ver").hidden = m !== "title"; $("toMenu").textContent = m === "ranch" ? "メニューへ" : "牧場へ"; $("site").hidden = framed; job.down = false; wallet();
   if (m === "job") { job.sum = job.count = 0; nextSheep(); jobInfo(); } if (m === "shop") shopInfo();
   if (m === "title") { if (!framed && guarded()) history.back(); } else guard();   // 「戻る」の基点はタイトル
