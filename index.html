@@ -89,15 +89,17 @@ footer a{color:var(--link)}
   <span>個人でつくったゲームを置いています。</span>
   <a href="https://github.com/hitsujinowakusei">GitHub</a>
 </div></footer>
+<script src="animals.js"></script>
 <script>
 // ログインしていたら、右上のボタンを名前に変える(つながらないときはボタンのまま)
 fetch("/api/me").then(r => r.json()).then(d => {
   if (!d.user) return;
   const a = document.getElementById("account");
   a.textContent = d.user.name + " さん";
-  if (d.user.icon) {
+  const url = iconUrl(d.user.icon);
+  if (url) {
     const img = document.createElement("img");
-    img.src = d.user.icon;
+    img.src = url;
     img.alt = "";
     a.prepend(img);
   }

@@ -12,7 +12,8 @@ const SESSION_DAYS = 30;
 const MAX_FAILS = 10;                 // この回数まちがえると
 const LOCK_MS = 15 * 60 * 1000;       // 15分ログインできない
 const COOKIE = "__Host-session";
-const MAX_ICON = 60000;               // アイコン(data URL)の長さの上限
+// アイコンは animals.js の絵だけ。画像そのものは受け取らない
+const ICON = /^(ねずみ|うし|とら|うさぎ|たつ|へび|うま|ひつじ|さる|とり|いぬ|いのしし|ねこ|パンダ|ペンギン|かえる)\|(#[0-9a-f]{6})?$/;
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users(
@@ -107,7 +108,7 @@ export async function onRequest({ request, env }) {
       const u = await currentUser(env.DB, request);
       if (!u) return json({ user: null });
       const icon = await env.DB.prepare("SELECT data FROM icons WHERE user_id = ?").bind(u.id).first();
-      return json({ user: { name: u.name, role: u.role, icon: icon ? icon.data : null } });
+      return json({ user: { name: u.name, role: u.role, icon: icon && ICON.test(icon.data) ? icon.data : null } });
     }
 
     if (method === "GET" && path === "users") {
@@ -137,9 +138,9 @@ export async function onRequest({ request, env }) {
       if (!u) return fail(401, "ログインしてください");
       const icon = body?.icon;
       if (icon === null) await env.DB.prepare("DELETE FROM icons WHERE user_id = ?").bind(u.id).run();
-      else if (typeof icon === "string" && icon.length <= MAX_ICON && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(icon))
+      else if (typeof icon === "string" && ICON.test(icon))
         await env.DB.prepare("INSERT INTO icons(user_id, data) VALUES(?1, ?2) ON CONFLICT(user_id) DO UPDATE SET data = ?2").bind(u.id, icon).run();
-      else return fail(400, "この画像は使えません");
+      else return fail(400, "このアイコンは使えません");
       return json({ icon });
     }
 
