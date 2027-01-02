@@ -285,15 +285,15 @@ function shoot(power){                     // レールの下から打ち出す�
   const v0 = Math.sqrt(out*out + 2*RAIL_DECEL*RAIL_S);   // 一定の減速でレールを進み、出口で速さoutになる初速
   balls.push({x:CX-(RI+RO)/2, y:LOW+40, rail:0, v0, v:out, vx:0, vy:0, dish:-1, life:0});
 }
-function ride(b, dt){                      // レールの中：まっすぐ上がり、円にそって右上へ飛び出す
+function ride(b, dt){                      // レールの中：一定の減速で上がる。出口まで届かなければ、レールを下へ戻って、発射のところで消える
   const r = (RI+RO)/2, up = LOW+40-TOP;
-  // 一定の減速で進む：どの位置でも同じ重力分だけ遅くなる（速さは道のりの平方根で決まる）
-  const sp = Math.sqrt(Math.max(0, b.v0*b.v0 - 2*RAIL_DECEL*b.rail));
-  b.rail += sp*dt;
+  if (b.u === undefined) b.u = b.v0;
+  b.u -= RAIL_DECEL*dt; b.rail += b.u*dt;
+  if (b.rail <= 0 && b.u < 0) { b.dead = true; return; }
   if (b.rail < up) { b.x = CX-r; b.y = LOW+40-b.rail; return; }
   const a = Math.min(EXIT+.06, (b.rail-up)/r);
   b.x = CX - Math.cos(a)*r; b.y = TOP - Math.sin(a)*r;
-  if (a > EXIT+.05) { b.v = sp; b.vx = Math.sin(a)*b.v; b.vy = -Math.cos(a)*b.v; b.rail = -1; }
+  if (a > EXIT+.05 && b.u > 0) { b.v = b.u; b.vx = Math.sin(a)*b.v; b.vy = -Math.cos(a)*b.v; b.rail = -1; }
 }
 // 入口の扉：閉じているときは屋根の形で玉をはじき、開くと左右へ横向きに広がって玉を拾う
 const door = {t:0, o:0};                   // tは残り秒数、oは開きぐあい（0で閉、1で全開）
