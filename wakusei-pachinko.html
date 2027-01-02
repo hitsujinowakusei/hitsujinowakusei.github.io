@@ -997,7 +997,7 @@ $("goCont").onclick = () => { wake(); go("menu"); }; $("goTitle").onclick = () =
 $("goSheep").onclick = () => { wake(); refreshSheep(); openSub("sheepPane"); };
 $("sheepBack").onclick = () => { wake(); backToHome(); };
 // 難易度の各ボタンに、羊を1頭ずつ置く（drawSheep のあとで描く）
-for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; const q = cv.getContext("2d"); q.translate(80,52); q.scale(.9,.9); drawSheep(q,0,0,1,{}); b.prepend(cv); }
+for (const b of document.querySelectorAll("[data-diff]")) { const cv = document.createElement("canvas"); cv.className = "dsheep"; cv.width = 160; cv.height = 100; const q = cv.getContext("2d"); /* 絵が枠からはみ出さない大きさ（はみ出すと上と下が切れる） */ q.translate(80,50); q.scale(.72,.72); drawSheep(q,0,0,1,{}); b.prepend(cv); }
 $("goNew").onclick = () => { wake(); refreshDiff(); openSub("diffPane"); };
 $("diffBack").onclick = () => { wake(); backToHome(); };
 for (const b of document.querySelectorAll("[data-diff]")) b.onclick = () => { wake(); if (!hasSave()) return startNew(b.dataset.diff); pendingDiff = b.dataset.diff; $("newBox").showModal(); };
